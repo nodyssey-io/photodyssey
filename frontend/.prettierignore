@@ -1,0 +1,6 @@
+dist/
+source/generated/
+openapi.json
+package-lock.json
+test-results/
+playwright-report/

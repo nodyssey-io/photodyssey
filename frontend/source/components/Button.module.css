@@ -1,0 +1,36 @@
+.button {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.button[data-hovered] {
+  background: var(--color-hover);
+}
+
+.button[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.button[data-disabled],
+.button[data-pending] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.primary,
+.primary[data-hovered] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.quiet {
+  border-color: transparent;
+  background: transparent;
+}

@@ -1,0 +1,73 @@
+.calendar {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.previous,
+.next {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  transform: rotate(-45deg);
+}
+
+.next {
+  transform: rotate(135deg);
+}
+
+.grid {
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.grid th {
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.cell {
+  display: grid;
+  place-content: center;
+  width: 2.25rem;
+  height: 2rem;
+  border-radius: var(--radius);
+  cursor: default;
+}
+
+.cell[data-outside-month] {
+  display: none;
+}
+
+.cell[data-hovered] {
+  background: var(--color-hover);
+}
+
+.cell[data-selected] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.cell[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}

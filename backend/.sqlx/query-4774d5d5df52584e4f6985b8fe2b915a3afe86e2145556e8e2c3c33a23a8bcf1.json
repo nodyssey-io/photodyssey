@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT account_identities.subject AS \"subject!\",\n                      account_identities.password_hash AS \"password_hash!\"\n               FROM accounts\n               JOIN account_identities\n                 ON account_identities.account_identifier = accounts.identifier\n               WHERE accounts.username_key = ?\n                 AND account_identities.provider = ?\n                 AND account_identities.password_hash IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "subject!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_identities",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "name": "password_hash!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_identities",
+            "name": "password_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "4774d5d5df52584e4f6985b8fe2b915a3afe86e2145556e8e2c3c33a23a8bcf1"
+}

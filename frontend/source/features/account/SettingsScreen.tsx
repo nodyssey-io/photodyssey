@@ -1,0 +1,18 @@
+import { FormattedMessage } from 'react-intl';
+import { useDocumentTitle } from '../../localization/context';
+import { LocalizationForm } from './LocalizationForm';
+import { PasswordChangeForm } from './PasswordChangeForm';
+import styles from './SettingsScreen.module.css';
+
+export function SettingsScreen() {
+  useDocumentTitle({ id: 'settings.title' });
+  return (
+    <div className={styles.settings}>
+      <h1>
+        <FormattedMessage id="settings.title" />
+      </h1>
+      <LocalizationForm />
+      <PasswordChangeForm />
+    </div>
+  );
+}

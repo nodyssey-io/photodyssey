@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: fifth draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: sixth draft, 2026-12-23. Phase 0 (section 13) is implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -166,6 +166,7 @@ Versions are the latest stable ones on 2026-12-23. Section 14 states what was ve
 | Passkeys | `webauthn-rs` 0.6 | Server side of WebAuthn | |
 | Cloudflare identity | `jsonwebtoken` 12 | Verifies the signed Access token | |
 | Google, Apple (later) | `openidconnect` 4 | Standard protocol | |
+| Session and link token hash | `blake3` 1 | Tokens are random, so a fast hash is enough; already used for files | `sha2` |
 | Bytes as text | `data-encoding` 2 | Project rule: **never use `base64` directly** (transitive is fine) | |
 | Dates | `jiff` 1 | Distinguishes civil dates from instants | `chrono` |
 | Logs | `tracing` | Structured | |
@@ -178,7 +179,7 @@ SQLite must be on a local disk, never on a network share. Do not add `rusqlite` 
 
 | Need | Choice | Reason | Main alternative |
 | --- | --- | --- | --- |
-| Build | Vite 8, TypeScript **6.0** | `typescript-eslint` 8.77 does not accept 7 yet | TypeScript 7 |
+| Build | Vite 8, TypeScript **6.0**, ESLint **9** | `typescript-eslint` 8.77 does not accept TypeScript 7 yet, nor `eslint-plugin-jsx-a11y` ESLint 10 | TypeScript 7 |
 | Routing | TanStack Router | Filters typed and kept in the URL | React Router 8 |
 | Server state | TanStack Query 5 | Cache, optimistic updates | SWR |
 | Grid, film strip | TanStack Virtual 3 | Only visible thumbnails exist in the page | Own implementation |
@@ -208,7 +209,7 @@ frontend/
 docs/ARCHITECTURE.md
 ```
 
-One Rust crate to start with. Dependencies point inwards; `domain` depends on nothing.
+Directories are created when a phase needs them. One Rust crate to start with. Dependencies point inwards; `domain` depends on nothing.
 
 Texts are returned as a tree of `ContentNode` (paragraph, emphasis, link, tag...), not as HTML. One parser decides, nothing is injected into the page, and redaction works on a structure. An admin also receives the raw text for editing.
 
@@ -333,7 +334,7 @@ An `Account` is separate from its sign-in methods. Each method implements one `I
 | Passkey | 1 or 2 | Bound to the domain name: changing it invalidates every passkey |
 | Google, Apple | Later | OpenID Connect |
 
-- **An unknown identity never creates an account.** The first admin is created by a command on the server; the others are invited by an admin. Being accepted by Google is not being an admin.
+- **An unknown identity never creates an account.** Admins are created by a command on the server (`photodyssey account create`); inviting one from the interface comes later. Being accepted by Google is not being an admin.
 - All admins have the same rights. Changes record their author.
 - Session: random 256-bit token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie, only its hash stored. Writes also check the `Origin` header.
 - Providers are enabled in the configuration. The server refuses to start if none is.
@@ -416,6 +417,8 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 
 - **Two settings**: `language` (`fr`, `en`) and `regionalFormat` (`fr-FR`, `en-GB`, `en-US`...), because weeks start on Sunday in `en-US` and Monday in `en-GB`. The first day of the week can be overridden. Defaults come from the browser; saved with the account, or in the browser for a guest.
 - **Messages**: `fr.json` and `en.json`, explicit keys, ICU plurals, always delivered together. Continuous integration checks identical keys and forbids literal text in components.
+- **Order of precedence**: account, then the choice kept in the browser, then the browser's languages, then English.
+- **Language and region that differ** (French interface, `en-US` format): dates written in words use the language with that region, numeric dates use the regional format as it is.
 - **Dates**: one `localization/` module wraps `Intl` and `@internationalized/date`. It handles partial dates ("juillet 1987") and the month names of the date tree. Date entry uses segmented fields; the API uses ISO dates.
 - **Ref types** are translated (section 3.3). **Ref names** are user content and are not, but aliases let `Japan` and `Japon` find the same ref.
 - **Sorting** ignores case and accents, with numbers in natural order (`jour 2` before `jour 10`).

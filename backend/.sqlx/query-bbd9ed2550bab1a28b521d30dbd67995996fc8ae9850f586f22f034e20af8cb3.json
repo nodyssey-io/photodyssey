@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT account_identifier AS \"account_identifier!\" FROM account_identities\n               WHERE provider = ? AND subject = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "account_identifier!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_identities",
+            "name": "account_identifier"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "bbd9ed2550bab1a28b521d30dbd67995996fc8ae9850f586f22f034e20af8cb3"
+}

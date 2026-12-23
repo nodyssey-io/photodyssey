@@ -24,7 +24,21 @@ The guest restriction applies to everything derived from a photo too (annotation
 
 ## Commands
 
-No code has been scaffolded yet. Add the build, lint and test commands here (including how to run a single test) once they exist and have been run.
+Run from the repository root; `just` lists every recipe.
+
+- `just install`: install the frontend dependencies.
+- `just create-account <username> "<display name>"`: create an admin in `.development-data/` (asks for a password of at least 12 characters).
+- `just backend` and `just frontend`, in two terminals: development servers. Open http://localhost:5173, not `127.0.0.1`: the backend refuses writes from any other origin.
+- `just check` (or `just check-backend`, `just check-frontend`): formatting, lint, tests and build, as in continuous integration.
+- `just end-to-end`: browser tests against the real backend.
+- `just format`: format everything.
+- One backend test: `cd backend && cargo test <part of its name>`.
+- One frontend test file: `cd frontend && npm test -- source/localization/dates.test.ts`.
+
+Two kinds of generated files are committed and must be refreshed in the same change:
+
+- `just generate-client` after any API change: `frontend/openapi.json` and `frontend/source/generated/` come from the Rust types.
+- `just prepare-queries` after any change to a query or migration: `backend/.sqlx/` lets the crate compile without a database.
 
 ## Agent workflow
 

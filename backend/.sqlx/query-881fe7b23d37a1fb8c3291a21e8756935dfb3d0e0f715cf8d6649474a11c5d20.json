@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE account_identities SET password_hash = ?\n             WHERE account_identifier = ? AND provider = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "881fe7b23d37a1fb8c3291a21e8756935dfb3d0e0f715cf8d6649474a11c5d20"
+}

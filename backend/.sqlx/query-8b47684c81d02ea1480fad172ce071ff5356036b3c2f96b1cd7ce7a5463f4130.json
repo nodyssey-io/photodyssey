@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT password_hash AS \"password_hash!\" FROM account_identities\n               WHERE account_identifier = ? AND provider = ? AND password_hash IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "password_hash!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "account_identities",
+            "name": "password_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "8b47684c81d02ea1480fad172ce071ff5356036b3c2f96b1cd7ce7a5463f4130"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT identifier AS \"identifier!\" FROM accounts WHERE username_key = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "identifier"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "cfb16a2a2126cea6003ec86b54f8623c59ee178dae1cb0501d4393b6f8b8f5d0"
+}

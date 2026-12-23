@@ -1,0 +1,172 @@
+//! Errors, as RFC 9457 problem details.
+
+use std::any::Any;
+
+use axum::extract::rejection::JsonRejection;
+use axum::extract::{FromRequest, Request};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use utoipa::ToSchema;
+
+use crate::authentication::AuthenticationError;
+use crate::services::AccountError;
+use crate::storage::StorageError;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemCode {
+    MalformedRequest,
+    AuthenticationRequired,
+    InvalidCredentials,
+    OriginNotAllowed,
+    InvalidCurrentPassword,
+    NotFound,
+    InvalidPreferences,
+    PasswordTooShort,
+    TooManyAttempts,
+    InternalError,
+}
+
+impl ProblemCode {
+    fn status(self) -> StatusCode {
+        match self {
+            Self::MalformedRequest => StatusCode::BAD_REQUEST,
+            Self::AuthenticationRequired | Self::InvalidCredentials => StatusCode::UNAUTHORIZED,
+            Self::OriginNotAllowed | Self::InvalidCurrentPassword => StatusCode::FORBIDDEN,
+            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::InvalidPreferences | Self::PasswordTooShort => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
+            Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::MalformedRequest => "The request is malformed",
+            Self::AuthenticationRequired => "Authentication is required",
+            Self::InvalidCredentials => "Wrong username or password",
+            Self::OriginNotAllowed => "The origin of the request is not allowed",
+            Self::InvalidCurrentPassword => "The current password is wrong",
+            Self::NotFound => "Not found",
+            Self::InvalidPreferences => "The preferences are invalid",
+            Self::PasswordTooShort => "The password is too short",
+            Self::TooManyAttempts => "Too many failed attempts",
+            Self::InternalError => "Internal error",
+        }
+    }
+}
+
+/// Body of every error response.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct Problem {
+    #[serde(rename = "type")]
+    #[schema(example = "about:blank")]
+    kind: &'static str,
+    title: &'static str,
+    status: u16,
+    code: ProblemCode,
+    #[serde(skip)]
+    retry_after_seconds: Option<u64>,
+}
+
+impl Problem {
+    #[must_use]
+    pub fn new(code: ProblemCode) -> Self {
+        Self {
+            kind: "about:blank",
+            title: code.title(),
+            status: code.status().as_u16(),
+            code,
+            retry_after_seconds: None,
+        }
+    }
+
+    pub(super) fn too_many_attempts(retry_after_seconds: u64) -> Self {
+        Self {
+            retry_after_seconds: Some(retry_after_seconds),
+            ..Self::new(ProblemCode::TooManyAttempts)
+        }
+    }
+
+    fn internal(error: &dyn std::error::Error) -> Self {
+        tracing::error!(%error, "request failed");
+        Self::new(ProblemCode::InternalError)
+    }
+}
+
+impl IntoResponse for Problem {
+    fn into_response(self) -> Response {
+        let status = self.code.status();
+        let body = serde_json::to_vec(&self).unwrap_or_default();
+        let mut response = (
+            status,
+            [(header::CONTENT_TYPE, "application/problem+json")],
+            body,
+        )
+            .into_response();
+        if let Some(seconds) = self.retry_after_seconds {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(seconds));
+        }
+        response
+    }
+}
+
+impl From<ProblemCode> for Problem {
+    fn from(code: ProblemCode) -> Self {
+        Self::new(code)
+    }
+}
+
+impl From<StorageError> for Problem {
+    fn from(error: StorageError) -> Self {
+        Self::internal(&error)
+    }
+}
+
+impl From<AuthenticationError> for Problem {
+    fn from(error: AuthenticationError) -> Self {
+        match error {
+            AuthenticationError::Rejected => Self::new(ProblemCode::InvalidCredentials),
+            _ => Self::internal(&error),
+        }
+    }
+}
+
+impl From<AccountError> for Problem {
+    fn from(error: AccountError) -> Self {
+        match error {
+            AccountError::PasswordTooShort(_) => Self::new(ProblemCode::PasswordTooShort),
+            AccountError::InvalidCurrentPassword => Self::new(ProblemCode::InvalidCurrentPassword),
+            _ => Self::internal(&error),
+        }
+    }
+}
+
+/// `axum::Json` whose rejections are problem details.
+pub(super) struct JsonBody<T>(pub T);
+
+impl<S: Send + Sync, T: DeserializeOwned> FromRequest<S> for JsonBody<T> {
+    type Rejection = Problem;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Problem> {
+        axum::Json::<T>::from_request(request, state)
+            .await
+            .map(|axum::Json(value)| Self(value))
+            .map_err(|_: JsonRejection| Problem::new(ProblemCode::MalformedRequest))
+    }
+}
+
+pub(super) async fn not_found() -> Problem {
+    Problem::new(ProblemCode::NotFound)
+}
+
+#[allow(clippy::needless_pass_by_value)] // Signature imposed by `CatchPanicLayer`.
+pub(super) fn panicked(_: Box<dyn Any + Send + 'static>) -> Response {
+    tracing::error!("a request handler panicked");
+    Problem::new(ProblemCode::InternalError).into_response()
+}

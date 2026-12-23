@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM sessions WHERE account_identifier = ? AND token_hash IS NOT ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "8aef1a59c0b518af6d7e9b4184ca51cd8053bd48bf70b9e9e3afe2f98d5a8d81"
+}

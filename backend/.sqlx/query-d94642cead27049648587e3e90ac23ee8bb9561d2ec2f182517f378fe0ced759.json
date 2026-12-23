@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE accounts SET language = ?, regional_format = ?, first_day_of_week = ?\n             WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "d94642cead27049648587e3e90ac23ee8bb9561d2ec2f182517f378fe0ced759"
+}
