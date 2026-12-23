@@ -1229,3 +1229,34 @@ async fn a_separate_share_host_answers_guests_only() {
         .await
         .assert_problem(403, "origin_not_allowed");
 }
+
+#[tokio::test]
+async fn edited_texts_reach_guests_at_once_but_only_those_of_the_shared_refs() {
+    let mut library = Library::new("photos", &[]).await;
+    library.add(&[photo("tower.jpg", &[])]).await;
+    let city = library.create("City", "Paris", None).await;
+    let place = library.create("Place", "Tower", Some(&city)).await;
+    let person = library.create("Person", "Alice", None).await;
+    library.attach(&["tower.jpg"], &[&place, &person]).await;
+    let guest = library
+        .share(
+            &city,
+            &Options {
+                captions: true,
+                ..Options::NOTHING
+            },
+        )
+        .await;
+    for text in ["First", "Second"] {
+        for identifier in [&city, &place, &person] {
+            library
+                .change(identifier, json!({ "description": text }))
+                .await;
+        }
+        for (identifier, shown) in [(&city, true), (&place, true), (&person, false)] {
+            let detail = library.seen(&guest, &format!("/refs/{identifier}")).await;
+            let said = &detail["text"]["content"][0]["children"][0]["text"];
+            assert_eq!(said.as_str(), shown.then_some(text), "{}", detail["name"]);
+        }
+    }
+}
