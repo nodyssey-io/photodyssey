@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: third draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: fourth draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -21,7 +21,10 @@ Status: third draft, 2026-12-23. No code exists yet. This document is the refere
 - D13. A share is live: a photo added later to a shared album is published. Only an explicit attachment publishes a photo, never a mention in a text.
 - D14. In a share, following a ref (a person, a city) shows its photos **within the share**, never the whole library.
 - D15. HEIC, video and HDR JPEG must be supported.
-- D16. No Obsidian integration and no export. An MCP server may come later.
+- D16. Guests do not see the names of other albums that contain a shared photo.
+- D17. A share is a public URL, whatever serves it. The Cloudflare terms (section 8.1) are an accepted risk.
+- D18. Reference machine: Core i7, 32 GB of memory, ZFS raidz1 disks. Small NAS devices are not a target.
+- D19. No Obsidian integration and no export. An MCP server may come later.
 
 **Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
 
@@ -107,7 +110,7 @@ Alternatives considered: *flat refs with slashes in the name* (simple, but Paris
 
 Built-in types have an English key in stored text and a **translated display name**: `Country` is shown as "Pays" in French, and typing `[[Pays/` also completes to it. User-created types have one name and optional translations. Each type has an icon and a colour.
 
-Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 4).
+Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 3).
 
 ### 3.4 How a photo carries a ref
 
@@ -241,9 +244,9 @@ JSON under `/api`, described by the generated OpenAPI document.
 2. Same path, size and modification date as before: nothing to do.
 3. Otherwise compute the hash, then read the metadata and generate the images as background jobs.
 
-Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. Scans run on a schedule and on request; notifications are only an accelerator because they are unreliable on network shares.
+Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. On local disks, file notifications pick up new photos within moments. A scheduled scan remains the reference, because notifications can be lost, for example while the server is stopped.
 
-**Order of magnitude** (estimate, not measured): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo adds some 40 hours of one core. The first import therefore runs in the background for hours or days, with visible progress, a limit on the number of cores and a pause button.
+**Order of magnitude** (estimate, not measured): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo adds some 40 hours of one core. On the reference machine (D18), with 6 cores at work, that is roughly **one night**, video conversion excluded. The import runs in the background with visible progress, a limit on the number of cores and a pause button.
 
 ### 7.2 Identity of a photo
 
@@ -292,7 +295,7 @@ Colour profiles are converted or preserved, otherwise wide-gamut photos look dul
 
 - **HEIC**: most browsers cannot display it, so guests and admins always see the generated images.
 - **HDR JPEG** is understood here as a JPEG with a *gain map* (Ultra HDR, ISO 21496-1): a normal image plus a brightness map that HDR screens apply. An ordinary resize silently drops the map. The 1920 and 3840 sizes must keep it; 400-pixel thumbnails stay standard. A screen or browser without HDR shows the normal image, so one file serves everyone. iPhone HEIC files use a comparable map; keeping it is a goal, not a promise. A prototype on real files comes first in phase 1.
-- **Video**: the poster image is generated at import. A video that browsers can play (H.264 in MP4) is sent as is; others, such as the HEVC of iPhones, need a 1080p H.264 version. It is produced in the background at low priority, or on first viewing, and kept in a cache with a size limit. Conversion is by far the heaviest work for a home server; hardware encoding is used if available (question 8).
+- **Video**: the poster image is generated at import. A video that browsers can play (H.264 in MP4) is sent as is; others, such as the HEVC of iPhones, need a 1080p H.264 version. It is produced in the background at low priority, or on first viewing, and kept in a cache with a size limit. Conversion is by far the heaviest work for a home server; hardware encoding is used if available. Most Core i7 processors include it (Quick Sync), except models without integrated graphics; the exact model is to be checked.
 - **Live Photos**: iPhones store a photo and a short MOV side by side. They are recognised by their shared content identifier and form **one item**, otherwise the library fills with three-second videos.
 - A shared video sent as is would carry its position and date. Metadata is removed from anything sent to a guest, by rewriting the container without converting the picture.
 
@@ -302,7 +305,17 @@ Capture date, camera, lens, exposure, dimensions and coordinates have their own 
 
 `Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
 
-**Backup**: a scheduled consistent copy of the database, ideally to another disk. Originals have their own backup; generated images can be rebuilt.
+**Backup**: a scheduled consistent copy of the database. Generated images can be rebuilt. raidz1 survives the loss of one disk, but not a deletion, a theft or a fire: the database copy, like the originals, should also go to another machine.
+
+### 7.7 Installation on ZFS
+
+Recommendations for the installation guide, not requirements of the application:
+
+- **Separate datasets** for the originals (mounted read-only in the container), the database and the generated files. Only the database needs frequent snapshots, and the generated files need none.
+- **The database on an SSD if there is one**: raidz1 is good at reading large files, less so at many small writes. Otherwise, a dataset with a small `recordsize` (16K to start with, to be measured).
+- **The database file and its write-ahead log in the same dataset**, so that a snapshot captures both at the same instant.
+- **An unmounted dataset looks like an empty directory**, which is exactly the case where section 7.2 suspends the scan.
+- ZFS uses free memory as a cache, so the workers' memory limits (section 4.1) must leave room for it.
 
 ## 8. Authentication and share links
 
@@ -326,7 +339,7 @@ An `Account` is separate from its sign-in methods. Each method implements one `I
 
 Cloudflare caches some file extensions by default, including `.jpg`. Image addresses therefore have no extension and are sent as `Cache-Control: private`.
 
-**Risk with Cloudflare's terms.** On Free, Pro and Business plans, they require a paid service to serve video through the content delivery network, and reserve the right to limit an account that serves "a disproportionate percentage of pictures". A photo application is exposed to this, and video more so. The application must therefore **never depend on Cloudflare**: Access is one identity provider among others, and the guest host name can be served another way (a reverse proxy at home, or a small rented server linked by a private tunnel). The user decides which risk to accept (question 7).
+**Risk with Cloudflare's terms.** On Free, Pro and Business plans, they require a paid service to serve video through the content delivery network, and reserve the right to limit an account that serves "a disproportionate percentage of pictures". A photo application is exposed to this, and video more so. The application must therefore **never depend on Cloudflare**: Access is one identity provider among others, and the guest host name can be served another way (a reverse proxy at home, or a small rented server linked by a private tunnel). The user accepts this risk (D17). In practice, the public base URL of shares is a plain configuration value, and changing what serves it requires no code change.
 
 ### 8.2 Share links
 
@@ -370,7 +383,7 @@ A guest browses the shared photos as if they were the whole library (D14). In a 
 | --- | --- |
 | A shared text mentions a ref that no shared photo carries, for example the album text mentions Bob, who is in no photo | Shown as plain text, without link |
 | Text of a ref that is only visible, not shared: the description of `Person/Alice` | **Not sent**: it was written about Alice in general. Guests see her name and photos |
-| Other albums containing the same photos | **Not shown** (proposal): the name of another album says something about the rest of the library. Only the shared album and its sub-albums appear, without the parent album |
+| Other albums containing the same photos | **Not shown** (D16): the name of another album says something about the rest of the library. Only the shared album and its sub-albums appear, without the parent album |
 
 To make the last rule general, each ref type has a `visible_to_guests` setting: on for all types except `Album`. An admin can turn it off, for example for `Keyword` if tags serve as private working notes. A ref of such a type is absent from lists and tags, and plain text in a caption.
 
@@ -525,12 +538,10 @@ Each phase is usable, in both languages, with its tests.
 ## 15. Open questions
 
 1. **Hierarchy**: is the single-parent tree of section 3.2 right, with a parent showing the photos of its descendants?
-2. **Other albums**: when a shared photo also belongs to another album, is it right to hide that album from guests (section 9.1)?
-3. **Navigation**: is "deeper" the right default for an admin, with "sideways" one gesture away (section 11.1)?
-4. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
-5. **Guests**: strictly read-only, or able to comment or mark favourites?
-6. **Order in an album**: always chronological, or can it be arranged by hand?
-7. **Cloudflare**: accept the risk described in section 8.1, or serve guests another way?
-8. **Server**: which processor and graphics unit, how much memory, and are the photos on a local disk or a network share?
+2. **Navigation**: is "deeper" the right default for an admin, with "sideways" one gesture away (section 11.1)?
+3. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
+4. **Guests**: strictly read-only, or able to comment or mark favourites?
+5. **Order in an album**: always chronological, or can it be arranged by hand?
+6. **Server details**: exact processor model, and is there an SSD?
 
 **Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.
