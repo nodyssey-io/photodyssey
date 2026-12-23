@@ -40,8 +40,45 @@ async function columns(page: Page) {
 }
 
 // Every test needs the contract played, whether it speaks to it or not.
-test.beforeEach(({ backend }) => {
+test.beforeEach(async ({ backend, page }) => {
   expect(backend.requests).toEqual([]);
+  // Touches depend on timing and on the platform: a failure must say what the page received.
+  await page.addInitScript(() => {
+    const received: string[] = [];
+    Object.assign(window, { received });
+    const note = (...details: unknown[]) => {
+      received.push([Math.round(performance.now()), ...details].join(' '));
+    };
+    const types = ['touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup'];
+    for (const type of [...types, 'pointercancel', 'click', 'contextmenu', 'popstate', 'scroll']) {
+      window.addEventListener(
+        type,
+        (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          const place = target?.closest('[id], [data-testid]');
+          note(type, place?.id ?? place?.getAttribute('data-testid') ?? '', location.search);
+        },
+        { capture: true, passive: true },
+      );
+    }
+    for (const name of ['pushState', 'replaceState', 'go', 'back'] as const) {
+      const original = history[name].bind(history) as (...values: unknown[]) => void;
+      Object.assign(history, {
+        [name]: (...values: unknown[]) => {
+          note(name, name === 'go' ? values[0] : values[2]);
+          original(...values);
+        },
+      });
+    }
+  });
+});
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const received = await page.evaluate(
+    () => (window as unknown as { received: string[] }).received,
+  );
+  console.log(received.slice(-40).join('\n'));
 });
 
 test('the grid runs edge to edge, pinching changes its density', async ({ page }) => {

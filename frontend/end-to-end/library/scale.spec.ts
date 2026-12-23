@@ -84,7 +84,9 @@ test('scrolling 300,000 photos', async ({ page, backend }, testInfo) => {
 
   expect(Math.max(nodesAtStart, nodesAfterScrolling, nodesAtEnd)).toBeLessThan(1500);
   // Generous bounds: they catch a change of nature, not a slower machine.
-  expect(reading.dropped).toBeLessThan(reading.frames * 0.15);
+  // Shared machines without a graphics unit drop frames by themselves, hence no strict count.
+  expect(reading.median).toBeLessThan(25);
+  expect(reading.percentile95).toBeLessThan(60);
   expect(flinging.median).toBeLessThan(40);
 });
 
