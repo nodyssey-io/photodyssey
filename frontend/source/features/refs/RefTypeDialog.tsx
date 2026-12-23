@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
+import { SelectField } from '../../components/SelectField';
 import {
   createRefType,
   deleteRefType,
@@ -14,7 +15,11 @@ import {
   type RefColor,
   type RefIcon as IconName,
   type RefType,
+  type SortOrder,
 } from '../../generated';
+import { DEFAULT_DISPLAY } from '../library/display';
+import { GROUPINGS, groupingNames, orderNames } from '../library/DisplayControls';
+import type { Grouping } from '../library/geometry';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { callApi } from '../account/api';
 import { invalidateAnnotations } from './api';
@@ -70,6 +75,10 @@ export function RefTypeDialog({ refType, initialKey = '', onClose }: RefTypeDial
   const [icon, setIcon] = useState<IconName>(refType?.icon ?? 'tag');
   const [color, setColor] = useState<RefColor>(refType?.color ?? 'gray');
   const [visible, setVisible] = useState(refType?.visibleToGuests ?? true);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(
+    refType?.sortOrder ?? DEFAULT_DISPLAY.sortOrder,
+  );
+  const [grouping, setGrouping] = useState<Grouping>(refType?.grouping ?? DEFAULT_DISPLAY.grouping);
   const [error, setError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -97,10 +106,10 @@ export function RefTypeDialog({ refType, initialKey = '', onClose }: RefTypeDial
         ? callApi(
             updateRefType({
               path: { key: refType.key },
-              body: { names, icon, color, visibleToGuests: visible },
+              body: { names, icon, color, visibleToGuests: visible, sortOrder, grouping },
             }),
           )
-        : callApi(createRefType({ body: { key, names, icon, color } })),
+        : callApi(createRefType({ body: { key, names, icon, color, sortOrder, grouping } })),
     );
   };
 
@@ -195,6 +204,28 @@ export function RefTypeDialog({ refType, initialKey = '', onClose }: RefTypeDial
             </label>
           ))}
         </fieldset>
+        <SelectField
+          label={intl.formatMessage({ id: 'types.sortOrder' })}
+          value={sortOrder}
+          options={(['ascending', 'descending'] as const).map((value) => ({
+            value,
+            label: intl.formatMessage(orderNames[value]),
+          }))}
+          onChange={(value) => {
+            setSortOrder(value as SortOrder);
+          }}
+        />
+        <SelectField
+          label={intl.formatMessage({ id: 'types.grouping' })}
+          value={grouping}
+          options={GROUPINGS.map((value) => ({
+            value,
+            label: intl.formatMessage(groupingNames[value]),
+          }))}
+          onChange={(value) => {
+            setGrouping(value as Grouping);
+          }}
+        />
         {refType && (
           <label className={styles.row}>
             <input

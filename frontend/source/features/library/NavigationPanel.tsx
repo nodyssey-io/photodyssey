@@ -11,7 +11,7 @@ import {
   WHOLE_LIBRARY,
   type LibraryFilter,
 } from '../navigationTrail/libraryFilter';
-import { CreateRefDialog } from '../refs/CreateRefDialog';
+import { useAnnotationCommands } from '../refs/annotationCommands';
 import { RefSections } from '../refs/RefSections';
 import { RefTypesDialog } from '../refs/RefTypeDialog';
 import { useRefTypes } from '../refs/useRefTypes';
@@ -33,7 +33,8 @@ export function NavigationPanel({ filter, onFilter, onDropSelection }: Navigatio
   const errorMessage = useErrorMessage();
   const { numbers } = useLocalization();
   const { refTypes } = useRefTypes();
-  const [dialog, setDialog] = useState<'ref' | 'types' | null>(null);
+  const [dialog, setDialog] = useState<'types' | null>(null);
+  const commands = useAnnotationCommands();
   const nodes = useMemo(() => (tree.data ? dateNodes(tree.data) : null), [tree.data]);
   const everything = !filter.date && filter.refs.length === 0;
   const sections = refTypes.some((type) => type.refCount > 0);
@@ -82,7 +83,7 @@ export function NavigationPanel({ filter, onFilter, onDropSelection }: Navigatio
           <Button
             variant="quiet"
             onPress={() => {
-              setDialog('ref');
+              commands.createRef({});
             }}
           >
             <FormattedMessage id="refForm.create" />
@@ -96,17 +97,6 @@ export function NavigationPanel({ filter, onFilter, onDropSelection }: Navigatio
             <FormattedMessage id="types.title" />
           </Button>
         </div>
-      )}
-      {dialog === 'ref' && (
-        <CreateRefDialog
-          onClose={() => {
-            setDialog(null);
-          }}
-          onCreated={(created) => {
-            setDialog(null);
-            onFilter(onlyRef(created.identifier));
-          }}
-        />
       )}
       {dialog === 'types' && (
         <RefTypesDialog

@@ -14,9 +14,11 @@ import { useAnnotationCommands } from '../refs/annotationCommands';
 import { MediaRefs } from '../refs/MediaRefs';
 import { SelectionRefs } from '../refs/SelectionRefs';
 import { useAccountIdentifier } from '../refs/useAccount';
+import { ViewSummary, type ShownView } from '../refs/ViewSummary';
 import { mediaItemQuery, originalAddress } from './api';
 import styles from './InformationPanel.module.css';
 import type { Subject } from './subject';
+import { useDateRange } from './useDateRange';
 
 const hemispheres: Record<'north' | 'south' | 'east' | 'west', MessageDescriptor> = defineMessages({
   north: { id: 'information.north' },
@@ -25,8 +27,16 @@ const hemispheres: Record<'north' | 'south' | 'east' | 'west', MessageDescriptor
   west: { id: 'information.west' },
 });
 
-export function InformationPanel({ subject }: { subject: Subject }) {
-  const { dates, numbers } = useLocalization();
+export function InformationPanel({
+  subject,
+  view,
+}: {
+  subject: Subject;
+  /** The filtered view, told when nothing is selected in it; absent for the whole library. */
+  view?: ShownView | undefined;
+}) {
+  const { numbers } = useLocalization();
+  const formatRange = useDateRange();
   const commands = useAnnotationCommands();
   const account = useAccountIdentifier();
   // Text typed for another photo, and not saved, is not forgotten.
@@ -51,9 +61,15 @@ export function InformationPanel({ subject }: { subject: Subject }) {
     return (
       <>
         {reminder}
-        <p className={styles.muted}>
-          <FormattedMessage id="information.nothing" />
-        </p>
+        {view ? (
+          <div className={styles.information}>
+            <ViewSummary {...view} />
+          </div>
+        ) : (
+          <p className={styles.muted}>
+            <FormattedMessage id="information.nothing" />
+          </p>
+        )}
       </>
     );
   }
@@ -66,11 +82,6 @@ export function InformationPanel({ subject }: { subject: Subject }) {
     );
   }
 
-  const day = (value: string) => {
-    const [year = 0, month, date] = value.slice(0, 10).split('-').map(Number);
-    if (month === undefined) return { year };
-    return date === undefined ? { year, month } : { year, month, day: date };
-  };
   return (
     <div className={styles.information}>
       {reminder}
@@ -80,13 +91,7 @@ export function InformationPanel({ subject }: { subject: Subject }) {
           values={{ count: subject.count, formattedCount: numbers.integer(subject.count) }}
         />
       </p>
-      {subject.range && (
-        <p>
-          {subject.range.first.slice(0, 10) === subject.range.last.slice(0, 10)
-            ? dates.partialDate(day(subject.range.first))
-            : dates.dateRange(day(subject.range.first), day(subject.range.last))}
-        </p>
-      )}
+      {subject.range && <p>{formatRange(subject.range.first, subject.range.last)}</p>}
       <SelectionRefs target={subject.target} />
     </div>
   );

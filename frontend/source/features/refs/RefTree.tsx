@@ -12,7 +12,9 @@ import {
   Virtualizer,
   type Key,
 } from 'react-aria-components';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { useContextMenu } from '../../components/ContextMenu';
+import { Icon } from '../../components/Icon';
 import type { RefEntry } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { matchesMedia } from '../library/useMediaQuery';
@@ -20,6 +22,7 @@ import { useStepModifier } from '../navigationTrail/useStepModifier';
 import { refChildrenQuery } from './api';
 import { SELECTION_DRAG_TYPE } from './dragAndDrop';
 import { RefIcon } from './RefIcon';
+import { RefMenu } from './RefMenu';
 import { fullPathName, parentHints } from './refLabels';
 import styles from './RefTree.module.css';
 import { useRefTypes } from './useRefTypes';
@@ -46,6 +49,7 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
   const [expanded, setExpanded] = useState<Set<Key>>(new Set());
   const [target, setTarget] = useState<string | null>(null);
   const options = matchesMedia('(pointer: coarse)') ? touchLayoutOptions : layoutOptions;
+  const intl = useIntl();
 
   const parents = [...new Set([...expanded].map(identifierOf))];
   const loaded = useQueries({
@@ -59,6 +63,17 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
     ]),
   );
   const hints = parentHints(refs);
+
+  // The menu is about the ref of the row the event comes from.
+  const known = new Map(
+    [...refs, ...[...children.values()].flat()].map((ref) => [ref.identifier, ref]),
+  );
+  const context = useContextMenu((element) => {
+    const row = element.closest('[role="row"]');
+    const identifier = row?.querySelector<HTMLElement>('[data-ref]')?.dataset.ref;
+    const value = identifier ? known.get(identifier) : undefined;
+    return row && value ? { value, element: row } : null;
+  });
 
   const rows = (list: readonly RefEntry[], route: string): number =>
     list.reduce((sum, ref) => {
@@ -88,6 +103,7 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
               className={`${styles.row ?? ''} ${target === key ? (styles.target ?? '') : ''}`}
               style={{ paddingInlineStart: `${String((level - 1) * 0.9)}rem` }}
               title={fullPathName(ref)}
+              data-ref={ref.identifier}
               onDragOver={(event) => {
                 if (!onDropSelection) return;
                 if (!event.dataTransfer.types.includes(SELECTION_DRAG_TYPE)) return;
@@ -125,6 +141,15 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
                 </span>
               )}
               <span className={styles.count}>{numbers.integer(ref.mediaCount)}</span>
+              <Button
+                className={styles.more ?? ''}
+                aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name: ref.name })}
+                onPress={(event) => {
+                  context.openBeside({ value: ref, element: event.target });
+                }}
+              >
+                <Icon name="more" />
+              </Button>
             </div>
           )}
         </TreeItemContent>
@@ -135,10 +160,20 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
   const items = refs.map((ref) => item(ref, '', hints.get(ref.identifier)));
 
   return (
+    // The rows take the keys and the pointer; here they are only listened to.
     <div
       className={styles.holder}
       style={{ height: rows(refs, '') * options.rowHeight }}
-      {...modifier.handlers}
+      {...context.handlers}
+      // Both listen to the start of a press.
+      onPointerDownCapture={(event) => {
+        context.handlers.onPointerDownCapture(event);
+        modifier.handlers.onPointerDownCapture(event);
+      }}
+      onKeyDownCapture={(event) => {
+        context.handlers.onKeyDownCapture(event);
+        modifier.handlers.onKeyDownCapture(event);
+      }}
     >
       <Virtualizer layout={ListLayout} layoutOptions={options}>
         <Tree
@@ -148,12 +183,14 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
           expandedKeys={expanded}
           onExpandedChange={setExpanded}
           onAction={(key) => {
+            if (context.held.current) return;
             onChoose(identifierOf(key), modifier.held.current);
           }}
         >
           {items}
         </Tree>
       </Virtualizer>
+      {context.menu && <RefMenu menu={context.menu} onClose={context.close} />}
     </div>
   );
 }

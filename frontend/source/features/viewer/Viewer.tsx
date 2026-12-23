@@ -7,7 +7,7 @@ import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { FilmStrip } from '../library/FilmStrip';
 import type { MonthCount } from '../library/geometry';
-import type { LibraryFilter } from '../navigationTrail/libraryFilter';
+import type { ListedFilter } from '../library/api';
 import { useMediaLabel } from '../library/MediaCell';
 import type { Selection } from '../library/selection';
 import { useTimelineItems } from '../library/useTimelineItems';
@@ -21,7 +21,7 @@ export interface ViewerHandle {
 interface ViewerProps {
   ref: Ref<ViewerHandle>;
   months: readonly MonthCount[];
-  filter: LibraryFilter;
+  filter: ListedFilter;
   index: number;
   selection: Selection;
   screen: boolean;

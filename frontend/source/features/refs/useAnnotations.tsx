@@ -6,18 +6,34 @@ import { BulkCaptionDialog } from '../captions/BulkCaptionDialog';
 import { CaptionDialog } from '../captions/CaptionDialog';
 import { openCaption } from '../captions/captionEditing';
 import { captionKey } from '../captions/saveCaption';
+import type { RefEntry } from '../../generated';
 import { mediaItemQuery } from '../library/api';
 import { commandForKey, isTypingTarget } from '../library/keyboard';
 import type { AnnotationCommands, AnnotationTarget } from './annotationCommands';
 import { AttachDialog } from './AttachDialog';
+import { CreateRefDialog } from './CreateRefDialog';
+import { EditRefDialog } from './EditRefDialog';
 import { undoOperation } from './operations';
+import type { NewRef } from './RefCreationForm';
+import type { Cover } from './refForm';
+import { DeleteRefDialog, MergeRefDialog } from './RemoveRefDialogs';
 import { useAccountIdentifier } from './useAccount';
 
 type Open =
   | { kind: 'attach'; target: AnnotationTarget }
   | { kind: 'caption'; target: AnnotationTarget }
   | { kind: 'one'; identifier: string }
+  | { kind: 'createRef'; initial: NewRef }
+  | { kind: 'editRef' | 'mergeRef' | 'deleteRef'; refNode: RefEntry }
   | null;
+
+/** What the dialogs of a ref need from the screen. */
+export interface RefDialogContext {
+  /** The photo offered as cover. */
+  selectedPhoto: Cover | null;
+  onDeleted: (identifier: string) => void;
+  onMerged: (identifier: string, into: string) => void;
+}
 
 export function useAnnotations() {
   const queryClient = useQueryClient();
@@ -35,6 +51,18 @@ export function useAnnotations() {
       showCaption: (identifier) => {
         setOpen({ kind: 'one', identifier });
       },
+      createRef: (initial) => {
+        setOpen({ kind: 'createRef', initial });
+      },
+      editRef: (refNode) => {
+        setOpen({ kind: 'editRef', refNode });
+      },
+      mergeRef: (refNode) => {
+        setOpen({ kind: 'mergeRef', refNode });
+      },
+      deleteRef: (refNode) => {
+        setOpen({ kind: 'deleteRef', refNode });
+      },
     }),
     [],
   );
@@ -43,6 +71,12 @@ export function useAnnotations() {
   useEffect(() => {
     const listen = (event: KeyboardEvent) => {
       const target = event.composedPath()[0] ?? null;
+      // With the focus nowhere, the photo area hears nothing.
+      if (target === document.body && commandForKey(event, 'grid')?.kind === 'newRef') {
+        event.preventDefault();
+        setOpen({ kind: 'createRef', initial: {} });
+        return;
+      }
       if (commandForKey(event, 'grid', isTypingTarget(target))?.kind !== 'undo') return;
       if (target instanceof Element && target.closest('[role="dialog"]')) return;
       event.preventDefault();
@@ -64,11 +98,39 @@ export function useAnnotations() {
   const close = () => {
     setOpen(null);
   };
-  const dialogs = (
+  const dialogs = (context: RefDialogContext) => (
     <>
       {open?.kind === 'attach' && <AttachDialog target={open.target} onClose={close} />}
       {open?.kind === 'caption' && <BulkCaptionDialog target={open.target} onClose={close} />}
       {open?.kind === 'one' && <CaptionDialog identifier={open.identifier} onClose={close} />}
+      {open?.kind === 'createRef' && <CreateRefDialog initial={open.initial} onClose={close} />}
+      {open?.kind === 'editRef' && (
+        <EditRefDialog
+          identifier={open.refNode.identifier}
+          selectedPhoto={context.selectedPhoto}
+          onClose={close}
+        />
+      )}
+      {open?.kind === 'mergeRef' && (
+        <MergeRefDialog
+          refNode={open.refNode}
+          onClose={close}
+          onMerged={(into) => {
+            close();
+            context.onMerged(open.refNode.identifier, into);
+          }}
+        />
+      )}
+      {open?.kind === 'deleteRef' && (
+        <DeleteRefDialog
+          refNode={open.refNode}
+          onClose={close}
+          onDeleted={() => {
+            close();
+            context.onDeleted(open.refNode.identifier);
+          }}
+        />
+      )}
     </>
   );
 

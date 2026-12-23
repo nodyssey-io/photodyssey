@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET sort_order = ?, grouping = ? WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "4094d392870ef9d998679d8eec4c328a35b0e1515ddad9c9e8f9301ab7844da1"
+}

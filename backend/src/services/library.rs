@@ -9,7 +9,7 @@ use super::Annotations;
 use crate::configuration::LibrarySettings;
 use crate::domain::{
     Clock, DateFilter, DateRange, FailureReason, MediaDetail, MediaIdentifier, MediaSummary,
-    MonthKey, SourceDirectoryIdentifier,
+    MonthKey, SortOrder, SourceDirectoryIdentifier,
 };
 use crate::imaging::ImageSize;
 use crate::indexing::{Format, Indexer, original_path, path_from_bytes};
@@ -88,10 +88,52 @@ pub struct DateTree {
 pub struct MonthCount {
     pub month: MonthKey,
     pub count: u64,
+    /// Days that have items, in the order of the timeline; none for undated items.
+    pub days: Vec<DayCount>,
 }
 
 pub struct Timeline {
     pub months: Vec<MonthCount>,
+}
+
+impl Timeline {
+    /// Adds a day, or the undated items, after what is older or newer in the order days are
+    /// counted in: newest first, undated last.
+    pub(super) fn add(&mut self, day: Option<String>, count: u64) -> Result<(), StorageError> {
+        let month = match &day {
+            Some(day) => month_of(day).ok_or(StorageError::Corrupted("capture day"))?,
+            None => MonthKey::Undated,
+        };
+        if self.months.last().is_none_or(|last| last.month != month) {
+            self.months.push(MonthCount {
+                month,
+                count: 0,
+                days: Vec::new(),
+            });
+        }
+        if let Some(last) = self.months.last_mut() {
+            last.count += count;
+            last.days.extend(day.map(|day| DayCount { day, count }));
+        }
+        Ok(())
+    }
+
+    /// Puts a timeline counted newest first in the order asked for. Undated items stay last.
+    #[must_use]
+    pub fn in_order(mut self, order: SortOrder) -> Self {
+        if order == SortOrder::Ascending {
+            let dated = self
+                .months
+                .iter()
+                .take_while(|month| month.month != MonthKey::Undated)
+                .count();
+            self.months[..dated].reverse();
+            for month in &mut self.months {
+                month.days.reverse();
+            }
+        }
+        self
+    }
 }
 
 pub struct MediaPlace {
@@ -404,35 +446,26 @@ impl Library {
     }
 
     pub async fn timeline(&self, filter: &DateFilter) -> Result<Timeline, LibraryError> {
-        let mut months: Vec<MonthCount> = Vec::new();
+        let mut timeline = Timeline { months: Vec::new() };
         if let Some(range) = filter.range() {
             for day in self.database.count_days(&range).await? {
-                let month = month_of(&day.day).ok_or(StorageError::Corrupted("capture day"))?;
-                match months.last_mut() {
-                    Some(last) if last.month == month => last.count += day.count,
-                    _ => months.push(MonthCount {
-                        month,
-                        count: day.count,
-                    }),
-                }
+                timeline.add(Some(day.day), day.count)?;
             }
         }
         if filter.includes_undated() {
             let count = self.database.count_undated().await?;
             if count > 0 {
-                months.push(MonthCount {
-                    month: MonthKey::Undated,
-                    count,
-                });
+                timeline.add(None, count)?;
             }
         }
-        Ok(Timeline { months })
+        Ok(timeline)
     }
 
     pub async fn timeline_month(
         &self,
         month: MonthKey,
         filter: &DateFilter,
+        order: SortOrder,
     ) -> Result<Vec<MediaSummary>, LibraryError> {
         Ok(match month.range() {
             None if filter.includes_undated() => self.database.list_undated().await?,
@@ -440,7 +473,7 @@ impl Library {
                 Some(range) => {
                     let range = month.intersection(&range);
                     if range.lower < range.upper {
-                        self.database.list_captured(&range).await?
+                        self.database.list_captured(&range, order).await?
                     } else {
                         Vec::new()
                     }

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO ref_types\n             (key, name_en, name_fr, icon, color, visible_to_guests, built_in, position,\n              sort_order, grouping)\n         VALUES (?, ?, ?, ?, ?, 1, 0, 1000, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "373bff3e35e409c160fcd29026fd5eebfb17fa17e862d47ae39d9cc1d1b6218d"
+}

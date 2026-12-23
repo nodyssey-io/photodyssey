@@ -496,6 +496,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 - The same labels are used in completion and in search results.
 - Long sections have a filter field, which also searches aliases and parent names, and only visible rows are rendered.
 - For a guest, only visible refs appear, in the sections as in the parent labels.
+- A context menu (right click, long press, menu key, or a discreet button) creates a ref inside this one, edits, merges or deletes it. Sharing joins it in phase 3.
 
 ### 11.3 Keyboard
 
@@ -509,7 +510,10 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Tab | Show or hide the panels |
 | Escape | One step back: full screen, full page, grid, empty selection |
 | Command or Control + `A` | Select all |
-| Proposed: `R`, `C`, `/`, `?` | Attach a ref, edit the caption, search, list the shortcuts |
+| `R`, `C`, `N` | Attach a ref, edit the caption, create a ref |
+| Command or Control + `Z` | Undo the last operation |
+| `?` | List the shortcuts |
+| Proposed: `/` | Search |
 
 **Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
 
@@ -517,7 +521,19 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 
 Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an "Undo" notice. Completion searches names and aliases of all types, shows the parents to distinguish homonyms, puts recent refs first and ends with "create". Dragging photos onto a ref in the left panel does the same.
 
-### 11.5 Guest and mobile
+**Creating refs** never changes the view: a new ref is empty, and going to it would lose the context. `N` opens the creation dialog, which can stay open to add several refs of the same type under the same parent. Creating from `R` offers the type and an optional parent.
+
+**With nothing selected**, the right panel describes the view itself: number of photos, dates, and the refs they carry with their counts, each of which goes deeper.
+
+**Notices** of successful operations disappear after a few seconds; failures stay until closed.
+
+### 11.5 Order and grouping
+
+Photos are shown newest or oldest first, grouped by month, by day or not at all. Each ref type has a default (albums: oldest first; others: newest first; by month) and each ref can depart from it. In a trail, the last ref decides. This is stored on the server, so that a shared album is seen as its author arranged it. For the library and dates, it is a preference of the device. Undated photos always come last.
+
+Regrouping keeps the photos in sight where they are; changing the order follows the current photo.
+
+### 11.6 Guest and mobile
 
 Guests get the same navigation with everything folded and no editing. The film strip remains available.
 
@@ -598,7 +614,7 @@ None of these blocks the start of development.
 
 1. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
 2. **Guests**: strictly read-only, or able to comment or mark favourites?
-3. **Order in an album**: always chronological, or can it be arranged by hand?
+3. **Order in an album**: ascending or descending is settled (section 11.5); can it also be arranged by hand?
 4. **Lightroom ratings**: the samples contain some. They are kept with the raw metadata; should they be shown?
 
 **Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.

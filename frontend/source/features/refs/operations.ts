@@ -14,6 +14,7 @@ import { invalidateAnnotations } from './api';
 export type OperationNotice =
   | { kind: 'applied'; identifier: string | null; changed: number; stillCarried: number }
   | { kind: 'undone'; changed: number; skipped: number }
+  | { kind: 'created'; identifier: string; name: string }
   | { kind: 'failed'; error: unknown };
 
 interface State {
@@ -51,6 +52,18 @@ export function useOperationState(account: string): State {
 
 export const dismissNotice = (account: string) => {
   change(account, () => ({ notice: null }));
+};
+
+export const announceCreation = (
+  account: string,
+  { identifier, name }: { identifier: string; name: string },
+) => {
+  change(account, () => ({ notice: { kind: 'created', identifier, name } }));
+};
+
+/** A failure of something else than a mass operation, told the same way. */
+export const announceFailure = (account: string, error: unknown) => {
+  change(account, () => ({ notice: { kind: 'failed', error } }));
 };
 
 /** Resolves to false when the operation failed; the notice says why. */

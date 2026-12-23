@@ -86,3 +86,45 @@ describe('grid geometry', () => {
     expect(visibleContent(large, 4_000_000, 4_001_000).rows.length).toBeLessThan(12);
   });
 });
+
+describe('other groupings', () => {
+  const withDays = [
+    {
+      month: '2026-07',
+      count: 6,
+      days: [
+        { day: '2026-07-02', count: 5 },
+        { day: '2026-07-09', count: 1 },
+      ],
+    },
+    { month: '2026-06', count: 3, days: [{ day: '2026-06-30', count: 3 }] },
+    { month: 'undated', count: 5, days: null },
+  ];
+  const byDay = layoutGrid(withDays, { ...settings, grouping: 'day' });
+  const continuous = layoutGrid(withDays, { ...settings, grouping: 'none' });
+
+  it('cuts a section per day, the undated in one', () => {
+    expect(byDay.sections.map(({ month, day, count }) => [month, day, count])).toEqual([
+      ['2026-07', '2026-07-02', 5],
+      ['2026-07', '2026-07-09', 1],
+      ['2026-06', '2026-06-30', 3],
+      ['undated', undefined, 5],
+    ]);
+    expect(byDay.totalCount).toBe(14);
+  });
+
+  it('makes one grid without headings', () => {
+    expect(continuous.sections).toHaveLength(1);
+    expect(continuous.headerHeight).toBe(0);
+    expect(continuous.totalHeight).toBe(4 * 110);
+    expect(itemPosition(continuous, 9)).toMatchObject({ top: 220, left: 110 });
+    expect(verticalNeighbour(continuous, 5, 1)).toBe(9);
+  });
+
+  it('keeps the same photo in place from one grouping to another', () => {
+    const anchor = anchorAt(continuous, 225);
+    expect(anchor).toEqual({ month: '2026-06', offsetInMonth: 2, delta: 5 });
+    const position = itemPosition(byDay, 8)?.top ?? 0;
+    expect(offsetOfAnchor(byDay, anchor)).toBe(position + 5);
+  });
+});

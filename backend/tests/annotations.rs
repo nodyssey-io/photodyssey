@@ -311,6 +311,7 @@ async fn every_new_route_needs_a_session() {
         (Method::PUT, item.clone()),
         (Method::DELETE, item.clone()),
         (Method::GET, format!("{item}/children")),
+        (Method::PUT, format!("{item}/display")),
         (Method::POST, format!("{item}/merge")),
         (Method::GET, format!("{item}/backlinks")),
         (Method::GET, format!("{item}/counts")),
@@ -332,6 +333,7 @@ async fn every_new_route_needs_a_session() {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)] // One story, read from top to bottom.
 async fn ref_types() {
     let fixture = Fixture::empty().await;
     let types = fixture.get("/ref-types").await;
@@ -361,14 +363,25 @@ async fn ref_types() {
     assert_eq!(types[2]["names"], json!({ "en": "Country", "fr": "Pays" }));
     assert_eq!(types[0]["visibleToGuests"], false);
     assert_eq!(types[1]["visibleToGuests"], true);
+    for one in types {
+        let order = if one["key"] == "Album" {
+            "ascending"
+        } else {
+            "descending"
+        };
+        assert_eq!(one["sortOrder"], order, "{}", one["key"]);
+        assert_eq!(one["grouping"], "month", "{}", one["key"]);
+    }
 
-    let new = |key: &str, fr: Value| json!({ "key": key, "names": { "en": null, "fr": fr }, "icon": "star", "color": "pink" });
+    let new = |key: &str, fr: Value| json!({ "key": key, "names": { "en": null, "fr": fr }, "icon": "star", "color": "pink", "sortOrder": "ascending", "grouping": "day" });
     let created = fixture
         .post("/ref-types", &new(" Boat ", json!("Bateau")))
         .await;
     assert_eq!(created["key"], "Boat");
     assert_eq!(created["builtIn"], false);
     assert_eq!(created["refCount"], 0);
+    assert_eq!(created["sortOrder"], "ascending");
+    assert_eq!(created["grouping"], "day");
     for (body, status, code) in [
         (new("boat", Value::Null), 409, "ref_type_exists"),
         (new("BATEAU", Value::Null), 409, "ref_type_exists"),
@@ -384,7 +397,7 @@ async fn ref_types() {
 
     let change = json!({
         "names": { "en": "Ship", "fr": "Navire" }, "icon": "tag", "color": "red",
-        "visibleToGuests": false,
+        "visibleToGuests": false, "sortOrder": "ascending", "grouping": "none",
     });
     let updated = fixture
         .success(Method::PUT, "/ref-types/Boat", Some(&change))
@@ -396,6 +409,21 @@ async fn ref_types() {
         .await;
     assert_eq!(built_in["names"]["fr"], "Pays");
     assert_eq!(built_in["color"], "red");
+    assert_eq!(built_in["sortOrder"], "ascending");
+    assert_eq!(built_in["grouping"], "none");
+    let listed = fixture.get("/ref-types").await;
+    assert_eq!(listed["refTypes"][2]["grouping"], "none");
+    let mut unknown = change.clone();
+    unknown["grouping"] = json!("week");
+    fixture
+        .refused(
+            Method::PUT,
+            "/ref-types/Country",
+            unknown,
+            400,
+            "malformed_request",
+        )
+        .await;
     fixture
         .refused(Method::PUT, "/ref-types/Nope", change, 404, "not_found")
         .await;
@@ -425,6 +453,85 @@ async fn ref_types() {
             Value::Null,
             404,
             "not_found",
+        )
+        .await;
+}
+
+#[tokio::test]
+async fn the_display_of_a_ref() {
+    let fixture = Fixture::empty().await;
+    let trip = fixture.create("Album", "Trip", None).await;
+    let other = fixture.create("Album", "Other", None).await;
+    let display = |identifier: &str| format!("/refs/{identifier}/display");
+    let detail = fixture.detail(&trip).await;
+    assert_eq!(detail["sortOrder"], Value::Null);
+    assert_eq!(detail["grouping"], Value::Null);
+
+    let chosen = json!({ "sortOrder": "descending", "grouping": "day" });
+    let set = fixture
+        .success(Method::PUT, &display(&trip), Some(&chosen))
+        .await;
+    assert_eq!(set["sortOrder"], "descending");
+    assert_eq!(set["grouping"], "day");
+    assert_eq!(set["revision"], detail["revision"]);
+
+    // An edit started before the display changed does not conflict, and keeps it.
+    let mut body = fixture.unchanged(&trip).await;
+    body["revision"] = detail["revision"].clone();
+    body["name"] = json!("Journey");
+    let renamed = fixture
+        .success(Method::PUT, &format!("/refs/{trip}"), Some(&body))
+        .await;
+    assert_eq!(renamed["sortOrder"], "descending");
+    assert_eq!(renamed["grouping"], "day");
+
+    let merged = fixture
+        .post(&format!("/refs/{trip}/merge"), &json!({ "into": other }))
+        .await;
+    assert_eq!(merged["sortOrder"], Value::Null);
+    assert_eq!(merged["grouping"], Value::Null);
+    let one = fixture
+        .success(
+            Method::PUT,
+            &display(&other),
+            Some(&json!({ "sortOrder": null, "grouping": "none" })),
+        )
+        .await;
+    assert_eq!(one["sortOrder"], Value::Null);
+    assert_eq!(one["grouping"], "none");
+    let source = fixture.create("Album", "Source", None).await;
+    fixture
+        .success(Method::PUT, &display(&source), Some(&chosen))
+        .await;
+    let kept = fixture
+        .post(&format!("/refs/{source}/merge"), &json!({ "into": other }))
+        .await;
+    assert_eq!(kept["sortOrder"], Value::Null);
+    assert_eq!(kept["grouping"], "none");
+    let back = json!({ "sortOrder": null, "grouping": null });
+    let followed = fixture
+        .success(Method::PUT, &display(&other), Some(&back))
+        .await;
+    assert_eq!(followed["grouping"], Value::Null);
+
+    for identifier in [UNKNOWN, "nonsense", trip.as_str()] {
+        fixture
+            .refused(
+                Method::PUT,
+                &display(identifier),
+                chosen.clone(),
+                404,
+                "not_found",
+            )
+            .await;
+    }
+    fixture
+        .refused(
+            Method::PUT,
+            &display(&other),
+            json!({ "sortOrder": "newest", "grouping": null }),
+            400,
+            "malformed_request",
         )
         .await;
 }
@@ -1287,11 +1394,26 @@ async fn filters_summaries_and_counts() {
     assert_eq!(
         timeline["months"],
         json!([
-            { "month": "2026-07", "count": 1 },
-            { "month": "2026-06", "count": 1 },
-            { "month": "undated", "count": 1 },
+            { "month": "2026-07", "count": 1, "days": null },
+            { "month": "2026-06", "count": 1, "days": null },
+            { "month": "undated", "count": 1, "days": null },
         ])
     );
+    let oldest_first = fixture
+        .get(&format!("/timeline?refs={japan}&order=ascending&days=true"))
+        .await;
+    assert_eq!(
+        oldest_first["months"],
+        json!([
+            { "month": "2026-06", "count": 1, "days": [{ "day": "2026-06-14", "count": 1 }] },
+            { "month": "2026-07", "count": 1, "days": [{ "day": "2026-07-14", "count": 1 }] },
+            { "month": "undated", "count": 1, "days": null },
+        ])
+    );
+    let first = fixture
+        .get(&format!("/timeline/2026-07?refs={japan}&order=ascending"))
+        .await;
+    assert_eq!(first["items"][0]["identifier"], fixture.photos[0].as_str());
     let month = fixture
         .get(&format!("/timeline/2026-07?refs={japan},{ann}"))
         .await;

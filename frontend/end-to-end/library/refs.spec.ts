@@ -132,7 +132,8 @@ test('"select all" under a filter acts on the filter, but for what is excluded',
     date: '2026-07',
     refs: [refIdentifier(9)],
     direct: false,
-    excluded: [identifierOf(1)],
+    // An album is shown oldest first.
+    excluded: [identifierOf(10)],
   });
   // What left the view is no longer selected.
   await expect(grid(page).getByRole('option')).toHaveCount(1);

@@ -114,3 +114,25 @@
   color: var(--color-text-muted);
   font-size: 0.8rem;
 }
+
+.parent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+/* Level with the input, below its label. */
+.parent > button {
+  margin-top: 1.5rem;
+}
+
+.created {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.body[hidden] {
+  display: none;
+}

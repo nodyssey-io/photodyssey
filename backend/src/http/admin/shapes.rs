@@ -1,11 +1,67 @@
 //! JSON shapes of refs and annotated texts.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use crate::domain;
 use crate::markup;
 use crate::services;
 use crate::storage::Origin;
+
+/// The order of capture dates; items without a date come last in both.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum SortOrder {
+    Ascending,
+    Descending,
+}
+
+/// What photos are gathered under.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Grouping {
+    Month,
+    Day,
+    None,
+}
+
+impl From<SortOrder> for domain::SortOrder {
+    fn from(order: SortOrder) -> Self {
+        match order {
+            SortOrder::Ascending => Self::Ascending,
+            SortOrder::Descending => Self::Descending,
+        }
+    }
+}
+
+impl From<domain::SortOrder> for SortOrder {
+    fn from(order: domain::SortOrder) -> Self {
+        match order {
+            domain::SortOrder::Ascending => Self::Ascending,
+            domain::SortOrder::Descending => Self::Descending,
+        }
+    }
+}
+
+impl From<Grouping> for domain::Grouping {
+    fn from(grouping: Grouping) -> Self {
+        match grouping {
+            Grouping::Month => Self::Month,
+            Grouping::Day => Self::Day,
+            Grouping::None => Self::None,
+        }
+    }
+}
+
+impl From<domain::Grouping> for Grouping {
+    fn from(grouping: domain::Grouping) -> Self {
+        match grouping {
+            domain::Grouping::Month => Self::Month,
+            domain::Grouping::Day => Self::Day,
+            domain::Grouping::None => Self::None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]

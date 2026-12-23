@@ -6,12 +6,12 @@ use super::annotations::{AnnotationError, Annotations};
 use super::restructure::{Restructure, Text};
 use super::texts::{self, Annotated, Label, analyse, label, materialise};
 use crate::domain::{
-    Catalog, MediaIdentifier, MediaSummary, RefIdentifier, RefNumber, RefType, RefTypeNames, fold,
-    name_key, ref_name, ref_type_name,
+    Catalog, Grouping, MediaIdentifier, MediaSummary, RefIdentifier, RefNumber, RefType,
+    RefTypeNames, SortOrder, fold, name_key, ref_name, ref_type_name,
 };
 use crate::storage::refs::{
     bump_revision, description_refs, insert_ref, insert_ref_type, mark_used, ref_uses, set_aliases,
-    set_cover, stored_ref,
+    set_cover, set_display, stored_ref,
 };
 use crate::storage::{NewRefTypeRecord, TextOwner, Transaction};
 
@@ -39,6 +39,18 @@ pub struct RefDetail {
     pub description: Annotated,
     pub revision: i64,
     pub cover: Option<MediaSummary>,
+    /// Without a value, the one of the type applies.
+    pub sort_order: Option<SortOrder>,
+    pub grouping: Option<Grouping>,
+}
+
+/// What is chosen for a ref type besides its names.
+#[derive(Debug, Clone, Copy)]
+pub struct RefTypeStyle<'a> {
+    pub icon: &'a str,
+    pub color: &'a str,
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 #[derive(Debug, Clone)]
@@ -206,8 +218,7 @@ impl Annotations {
         &self,
         key: &str,
         names: &RefTypeNames,
-        icon: &str,
-        color: &str,
+        style: RefTypeStyle<'_>,
     ) -> Result<RefTypeEntry, AnnotationError> {
         let key = ref_type_name(key).ok_or(AnnotationError::InvalidName)?;
         let names = translations(names)?;
@@ -223,8 +234,10 @@ impl Annotations {
         let record = NewRefTypeRecord {
             key: &key,
             names: &names,
-            icon,
-            color,
+            icon: style.icon,
+            color: style.color,
+            sort_order: style.sort_order,
+            grouping: style.grouping,
         };
         insert_ref_type(&mut transaction, &record).await?;
         self.commit_type(transaction, &key).await
@@ -248,8 +261,7 @@ impl Annotations {
         &self,
         key: &str,
         names: &RefTypeNames,
-        icon: &str,
-        color: &str,
+        style: RefTypeStyle<'_>,
         visible_to_guests: bool,
     ) -> Result<RefTypeEntry, AnnotationError> {
         let mut transaction = self.database.write().await?;
@@ -270,8 +282,10 @@ impl Annotations {
             }
             ref_type.names = names;
         }
-        icon.clone_into(&mut ref_type.icon);
-        color.clone_into(&mut ref_type.color);
+        style.icon.clone_into(&mut ref_type.icon);
+        style.color.clone_into(&mut ref_type.color);
+        ref_type.sort_order = style.sort_order;
+        ref_type.grouping = style.grouping;
         ref_type.visible_to_guests = visible_to_guests;
         crate::storage::refs::update_ref_type(&mut transaction, &ref_type).await?;
         self.commit_type(transaction, key).await
@@ -365,6 +379,8 @@ impl Annotations {
             description: texts::show(catalog, &stored.description, &mentioned),
             revision: stored.revision,
             cover,
+            sort_order: stored.sort_order,
+            grouping: stored.grouping,
         })
     }
 
@@ -376,6 +392,20 @@ impl Annotations {
         let catalog = self.database.catalog(&mut transaction).await?;
         let number = number_of(&catalog, identifier)?;
         self.detail(&mut transaction, &catalog, number).await
+    }
+
+    /// Chooses how the photos of a ref are shown, or leaves it to its type.
+    pub async fn set_ref_display(
+        &self,
+        identifier: RefIdentifier,
+        sort_order: Option<SortOrder>,
+        grouping: Option<Grouping>,
+    ) -> Result<RefDetail, AnnotationError> {
+        let mut transaction = self.database.write().await?;
+        let catalog = self.database.catalog(&mut transaction).await?;
+        let number = number_of(&catalog, identifier)?;
+        set_display(&mut transaction, number, sort_order, grouping).await?;
+        self.commit_ref(transaction, number).await
     }
 
     /// Commits a change of the tree and returns what a ref now is.

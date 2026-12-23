@@ -4,7 +4,11 @@
 export interface MonthCount {
   month: string;
   count: number;
+  /** In the order shown, when the days were asked for. */
+  days?: readonly { day: string; count: number }[] | null | undefined;
 }
+
+export type Grouping = 'month' | 'day' | 'none';
 
 export interface GridSettings {
   /** Width available to the cells. */
@@ -14,12 +18,17 @@ export interface GridSettings {
   columns?: number | undefined;
   gap: number;
   headerHeight: number;
+  /** By month unless said otherwise. */
+  grouping?: Grouping | undefined;
 }
 
 export interface GridSection {
+  /** The month, or that of the first item when everything is one section. */
   month: string;
+  /** Present when the section is one day. */
+  day?: string | undefined;
   count: number;
-  /** Position of the month's first item among all items. */
+  /** Position of the section's first item among all items. */
   firstIndex: number;
   top: number;
   rows: number;
@@ -34,10 +43,32 @@ export interface GridLayout {
   totalCount: number;
   totalHeight: number;
   sections: GridSection[];
+  /** Where each month starts, however the sections are cut. */
+  months: { month: string; count: number; firstIndex: number }[];
+}
+
+interface Group {
+  month: string;
+  day?: string | undefined;
+  count: number;
+}
+
+function groupsOf(months: readonly MonthCount[], grouping: Grouping): Group[] {
+  if (grouping === 'none') {
+    const count = months.reduce((sum, month) => sum + month.count, 0);
+    return [{ month: months[0]?.month ?? 'undated', count }];
+  }
+  return months.flatMap(({ month, count, days }) =>
+    grouping === 'day' && days
+      ? days.map((each) => ({ month, day: each.day, count: each.count }))
+      : [{ month, count }],
+  );
 }
 
 export function layoutGrid(months: readonly MonthCount[], settings: GridSettings): GridLayout {
-  const { width, gap, headerHeight } = settings;
+  const { width, gap, grouping = 'month' } = settings;
+  // One continuous grid has no headings.
+  const headerHeight = grouping === 'none' ? 0 : settings.headerHeight;
   const columns = Math.max(
     1,
     settings.columns ?? Math.floor((width + gap) / (settings.cellSize + gap)),
@@ -45,15 +76,23 @@ export function layoutGrid(months: readonly MonthCount[], settings: GridSettings
   const cellSize = Math.max(1, (width - (columns - 1) * gap) / columns);
   let top = 0;
   let firstIndex = 0;
-  const sections = months
+  const sections = groupsOf(months, grouping)
+    .filter((group) => group.count > 0)
+    .map((group) => {
+      const rows = Math.ceil(group.count / columns);
+      const height = headerHeight + rows * (cellSize + gap);
+      const section: GridSection = { ...group, firstIndex, top, rows, height };
+      top += height;
+      firstIndex += group.count;
+      return section;
+    });
+  let monthStart = 0;
+  const starts = months
     .filter((month) => month.count > 0)
     .map(({ month, count }) => {
-      const rows = Math.ceil(count / columns);
-      const height = headerHeight + rows * (cellSize + gap);
-      const section: GridSection = { month, count, firstIndex, top, rows, height };
-      top += height;
-      firstIndex += count;
-      return section;
+      const start = { month, count, firstIndex: monthStart };
+      monthStart += count;
+      return start;
     });
   return {
     columns,
@@ -63,7 +102,12 @@ export function layoutGrid(months: readonly MonthCount[], settings: GridSettings
     totalCount: firstIndex,
     totalHeight: top,
     sections,
+    months: starts,
   };
+}
+
+export function monthOfIndex(layout: GridLayout, index: number) {
+  return layout.months[lastNotAfter(layout.months, index, (month) => month.firstIndex)];
 }
 
 /** The last element whose key is not after the value, or -1. */
@@ -193,14 +237,16 @@ export function anchorAt(layout: GridLayout, offset: number): Anchor | null {
   const section = sectionAt(layout, offset);
   if (!section || offset <= 0) return null;
   const index = indexAt(layout, offset);
+  const month = monthOfIndex(layout, index);
+  if (!month) return null;
   const top = itemPosition(layout, index)?.top ?? section.top;
-  return { month: section.month, offsetInMonth: index - section.firstIndex, delta: offset - top };
+  return { month: month.month, offsetInMonth: index - month.firstIndex, delta: offset - top };
 }
 
 export function offsetOfAnchor(layout: GridLayout, anchor: Anchor | null): number {
   if (!anchor) return 0;
-  const section = layout.sections.find((candidate) => candidate.month === anchor.month);
-  if (!section) return 0;
-  const index = section.firstIndex + Math.min(anchor.offsetInMonth, section.count - 1);
-  return (itemPosition(layout, index)?.top ?? section.top) + anchor.delta;
+  const month = layout.months.find((candidate) => candidate.month === anchor.month);
+  if (!month) return 0;
+  const index = month.firstIndex + Math.min(anchor.offsetInMonth, month.count - 1);
+  return (itemPosition(layout, index)?.top ?? 0) + anchor.delta;
 }

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use super::names::{fold, name_key};
-use super::{RefIdentifier, RefNumber};
+use super::{Grouping, RefIdentifier, RefNumber, SortOrder};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RefTypeNames {
@@ -19,6 +19,9 @@ pub struct RefType {
     pub icon: String,
     pub color: String,
     pub visible_to_guests: bool,
+    /// How the photos of its refs are shown, unless a ref says otherwise.
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 impl RefType {
@@ -375,6 +378,8 @@ mod tests {
             icon: "tag".to_owned(),
             color: "gray".to_owned(),
             visible_to_guests: true,
+            sort_order: SortOrder::Descending,
+            grouping: Grouping::Month,
         };
         let node = |number, ref_type: &str, name: &str, parent: Option<i64>| RefNode {
             number: RefNumber(number),

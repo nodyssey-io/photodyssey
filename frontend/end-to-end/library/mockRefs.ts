@@ -37,6 +37,8 @@ interface MockRef {
   description: string;
   revision: number;
   cover: number | null;
+  sortOrder?: RefType['sortOrder'] | null;
+  grouping?: RefType['grouping'] | null;
 }
 
 interface Caption {
@@ -69,6 +71,8 @@ export class MockRefs {
     color,
     visibleToGuests: key !== 'Album',
     refCount: 0,
+    sortOrder: key === 'Album' ? 'ascending' : 'descending',
+    grouping: 'month',
   }));
   refs: MockRef[] = [];
   /** Refs attached by hand, by item number. */
@@ -287,6 +291,8 @@ export class MockRefs {
       description: this.annotate(ref.description),
       revision: ref.revision,
       cover: ref.cover === null ? null : this.library().item(ref.cover),
+      sortOrder: ref.sortOrder ?? null,
+      grouping: ref.grouping ?? null,
     };
   }
 
@@ -418,11 +424,19 @@ export class MockRefs {
       });
     }
     if (path === '/ref-types') {
-      const added = body() as Pick<RefType, 'key' | 'names' | 'icon' | 'color'>;
+      const added = body() as Pick<
+        RefType,
+        'key' | 'names' | 'icon' | 'color' | 'sortOrder' | 'grouping'
+      >;
       if (this.type(added.key)) return problem(409, 'ref_type_exists');
       const type = { ...added, builtIn: false, visibleToGuests: true, refCount: 0 };
       this.types.push(type);
       return ok(type, 201);
+    }
+    if (path.startsWith('/ref-types/') && method === 'PUT') {
+      const key = decodeURIComponent(path.slice('/ref-types/'.length));
+      const type = this.types.find((each) => each.key === key);
+      return type ? ok(Object.assign(type, body())) : problem(404, 'not_found');
     }
     if (path.startsWith('/ref-types/') && method === 'DELETE') {
       const key = decodeURIComponent(path.slice('/ref-types/'.length));
@@ -487,6 +501,9 @@ export class MockRefs {
           );
           return ok({ here: here.length, library: this.count(ref.identifier) });
         }
+        case 'display':
+          Object.assign(ref, body());
+          return ok(this.refDetail(ref));
         case 'merge': {
           const { into } = body() as { into: string };
           const target = this.find(into);

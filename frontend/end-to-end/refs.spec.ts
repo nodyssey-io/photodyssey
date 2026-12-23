@@ -12,11 +12,15 @@ const test = base.extend<{ photoDirectory: string }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright reads the parameter to find fixtures
   photoDirectory: async ({}, use) => {
     const directory = await mkdtemp(join(tmpdir(), 'photodyssey-photos-'));
-    for (const color of PHOTOS) {
+    for (const [day, color] of PHOTOS.entries()) {
+      const file = join(directory, `${color}.jpg`);
       execFileSync('ffmpeg', [
         ...['-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=${color}:s=320x240`],
-        ...['-frames:v', '1', join(directory, `${color}.jpg`)],
+        ...['-frames:v', '1', file],
       ]);
+      // A day apart, so that the order of the view can be seen.
+      const taken = `-DateTimeOriginal=2026:07:${String(10 + day)} 12:00:00`;
+      execFileSync('exiftool', ['-quiet', '-overwrite_original', taken, file]);
     }
     await use(directory);
     await rm(directory, { recursive: true, force: true });
@@ -84,7 +88,8 @@ test('photos are attached to a new ref, captioned, filtered, and the attaching u
   await expect(cells).toHaveCount(2);
   await page.reload();
   await expect(cells).toHaveCount(2);
-  await cells.nth(0).click();
+  // An album is shown oldest first: the captioned photo, the newest, is the last one.
+  await cells.nth(1).click();
   await expect(page.getByText('A day by the sea')).toBeVisible();
 
   // The attaching of before the reload is no longer offered; attach the third, then undo.
@@ -96,6 +101,19 @@ test('photos are attached to a new ref, captioned, filtered, and the attaching u
   await expect(dialog).toBeHidden();
   await summer.first().click();
   await expect(cells).toHaveCount(3);
+
   await page.keyboard.press('ControlOrMeta+z');
   await expect(cells).toHaveCount(2);
+
+  // An album is shown oldest first; the other way round is remembered for it.
+  const dates = () =>
+    cells.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label') ?? ''));
+  const oldest = message(language, 'display.oldestFirst');
+  const newest = message(language, 'display.newestFirst');
+  const ascending = await dates();
+  await page.getByRole('button', { name: oldest }).click();
+  await expect.poll(dates).toEqual([...ascending].reverse());
+  await page.reload();
+  await expect(page.getByRole('button', { name: newest })).toBeVisible();
+  await expect.poll(dates).toEqual([...ascending].reverse());
 });

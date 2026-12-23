@@ -1,6 +1,6 @@
 import { useIntl } from 'react-intl';
 import { useLayoutEffect, useState } from 'react';
-import type { LibraryFilter } from '../navigationTrail/libraryFilter';
+import type { ListedFilter } from './api';
 import styles from './FilmStrip.module.css';
 import type { MonthCount } from './geometry';
 import { MediaMarks, Thumbnail, useMediaLabel } from './MediaCell';
@@ -11,7 +11,7 @@ const CELL = 76;
 
 interface FilmStripProps {
   months: readonly MonthCount[];
-  filter: LibraryFilter;
+  filter: ListedFilter;
   index: number;
   selection: Selection;
   onChoose: (index: number) => void;

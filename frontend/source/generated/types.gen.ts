@@ -98,6 +98,11 @@ export type DirectoryListing = {
     path: string | null;
 };
 
+/**
+ * What photos are gathered under.
+ */
+export type Grouping = 'month' | 'day' | 'none';
+
 export type HealthState = 'ok';
 
 export type HealthStatus = {
@@ -249,9 +254,11 @@ export type NewRefSegment = {
 
 export type NewRefType = {
     color: RefColor;
+    grouping: Grouping;
     icon: RefIcon;
     key: string;
     names: RefTypeNames;
+    sortOrder: SortOrder;
 };
 
 export type PasswordChangeRequest = {
@@ -311,7 +318,17 @@ export type RefCounts = {
 export type RefDetail = RefEntry & {
     cover: MediaSummary | null;
     description: AnnotatedText;
+    grouping: Grouping | null;
     revision: number;
+    sortOrder: SortOrder | null;
+};
+
+/**
+ * How the photos of a ref are shown; `null` follows its type.
+ */
+export type RefDisplay = {
+    grouping: Grouping | null;
+    sortOrder: SortOrder | null;
 };
 
 export type RefEntry = RefLabel & {
@@ -363,17 +380,24 @@ export type RefSuggestionList = {
 export type RefType = {
     builtIn: boolean;
     color: RefColor;
+    grouping: Grouping;
     icon: RefIcon;
     key: string;
     names: RefTypeNames;
     refCount: number;
+    /**
+     * How the photos of its refs are shown, unless a ref says otherwise.
+     */
+    sortOrder: SortOrder;
     visibleToGuests: boolean;
 };
 
 export type RefTypeChange = {
     color: RefColor;
+    grouping: Grouping;
     icon: RefIcon;
     names: RefTypeNames;
+    sortOrder: SortOrder;
     visibleToGuests: boolean;
 };
 
@@ -406,6 +430,11 @@ export type SelectionSummary = {
 export type SelectionSummaryRequest = {
     selection: MediaSelection;
 };
+
+/**
+ * The order of capture dates; items without a date come last in both.
+ */
+export type SortOrder = 'ascending' | 'descending';
 
 export type SourceDirectory = {
     /**
@@ -455,6 +484,14 @@ export type Timeline = {
     totalCount: number;
 };
 
+export type TimelineDayCount = {
+    count: number;
+    /**
+     * `2026-07-14`.
+     */
+    day: string;
+};
+
 export type TimelineMonth = {
     items: Array<MediaSummary>;
     month: string;
@@ -462,6 +499,10 @@ export type TimelineMonth = {
 
 export type TimelineMonthCount = {
     count: number;
+    /**
+     * In the order of the timeline, when asked for; `null` for undated items.
+     */
+    days: Array<TimelineDayCount> | null;
     /**
      * `2026-07` or `undated`.
      */
@@ -1137,6 +1178,30 @@ export type GetRefCountsResponses = {
 
 export type GetRefCountsResponse = GetRefCountsResponses[keyof GetRefCountsResponses];
 
+export type SetRefDisplayData = {
+    body: RefDisplay;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}/display';
+};
+
+export type SetRefDisplayErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type SetRefDisplayError = SetRefDisplayErrors[keyof SetRefDisplayErrors];
+
+export type SetRefDisplayResponses = {
+    200: RefDetail;
+};
+
+export type SetRefDisplayResponse = SetRefDisplayResponses[keyof SetRefDisplayResponses];
+
 export type MergeRefData = {
     body: RefMerge;
     path: {
@@ -1378,6 +1443,14 @@ export type GetTimelineData = {
          * The last ref only matches items that carry it itself.
          */
         direct?: boolean;
+        /**
+         * Newest first without it. Items without a date come last in both orders.
+         */
+        order?: SortOrder;
+        /**
+         * Also count the items of each day.
+         */
+        days?: boolean;
     };
     url: '/api/admin/timeline';
 };
@@ -1418,6 +1491,10 @@ export type GetTimelineMonthData = {
          * The last ref only matches items that carry it itself.
          */
         direct?: boolean;
+        /**
+         * Newest first without it. Items without a date come last in both orders.
+         */
+        order?: SortOrder;
     };
     url: '/api/admin/timeline/{month}';
 };

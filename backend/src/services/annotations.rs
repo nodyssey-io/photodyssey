@@ -4,12 +4,12 @@ use std::collections::HashSet;
 
 use jiff::{SignedDuration, Timestamp};
 
-use super::library::{MonthCount, Timeline};
+use super::library::Timeline;
 use super::refs::number_of;
 use super::texts::{self, Annotated, Label, analyse, label, materialise};
 use crate::domain::{
     Catalog, Clock, DateFilter, InvalidText, MAXIMUM_TEXT_LENGTH, MediaIdentifier, MediaSummary,
-    MonthKey, OperationIdentifier, RefIdentifier, RefNumber, typed_text,
+    MonthKey, OperationIdentifier, RefIdentifier, RefNumber, SortOrder, typed_text,
 };
 use crate::storage::annotations::{
     attach, attached_items, caption_overview, detach, find_operation, insert_operation,
@@ -240,21 +240,11 @@ impl Annotations {
             .database
             .count_filtered_days(&mut transaction, &filter)
             .await?;
-        let mut months: Vec<MonthCount> = Vec::new();
+        let mut timeline = Timeline { months: Vec::new() };
         for (day, count) in days {
-            let month = match day {
-                Some(day) => day
-                    .get(..7)
-                    .and_then(MonthKey::parse)
-                    .ok_or(StorageError::Corrupted("capture day"))?,
-                None => MonthKey::Undated,
-            };
-            match months.last_mut() {
-                Some(last) if last.month == month => last.count += count,
-                _ => months.push(MonthCount { month, count }),
-            }
+            timeline.add(day, count)?;
         }
-        Ok(Timeline { months })
+        Ok(timeline)
     }
 
     /// The items of one month of a filter that has refs.
@@ -262,6 +252,7 @@ impl Annotations {
         &self,
         month: MonthKey,
         filter: &Filter,
+        order: SortOrder,
     ) -> Result<Vec<MediaSummary>, AnnotationError> {
         let mut transaction = self.database.read().await?;
         let catalog = self.database.catalog(&mut transaction).await?;
@@ -279,7 +270,7 @@ impl Annotations {
         };
         Ok(self
             .database
-            .list_filtered(&mut transaction, range.as_ref(), &filter)
+            .list_filtered(&mut transaction, range.as_ref(), &filter, order)
             .await?)
     }
 

@@ -12,7 +12,8 @@ use std::time::{Duration, SystemTime};
 
 use photodyssey::configuration::LibrarySettings;
 use photodyssey::domain::{
-    DateFilter, MediaIdentifier, MediaSummary, MonthKey, SourceDirectoryIdentifier, system_clock,
+    DateFilter, MediaIdentifier, MediaSummary, MonthKey, SortOrder, SourceDirectoryIdentifier,
+    system_clock,
 };
 use photodyssey::imaging::ImageSize;
 use photodyssey::services::{Library, SourceDirectory};
@@ -322,7 +323,7 @@ impl TestLibrary {
         {
             items.extend(
                 self.library
-                    .timeline_month(month.month, &DateFilter::All)
+                    .timeline_month(month.month, &DateFilter::All, SortOrder::Descending)
                     .await
                     .unwrap(),
             );
@@ -335,6 +336,7 @@ impl TestLibrary {
             .timeline_month(
                 MonthKey::parse(month).unwrap(),
                 &DateFilter::parse(Some(filter)).unwrap(),
+                SortOrder::Descending,
             )
             .await
             .unwrap()

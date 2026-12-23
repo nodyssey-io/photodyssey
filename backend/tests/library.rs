@@ -251,9 +251,9 @@ async fn dates_and_timeline() {
     assert_eq!(
         fixture.ok("/timeline").await,
         json!({ "totalCount": 4, "months": [
-            { "month": "2026-07", "count": 2 },
-            { "month": "2025-12", "count": 1 },
-            { "month": "undated", "count": 1 },
+            { "month": "2026-07", "count": 2, "days": null },
+            { "month": "2025-12", "count": 1, "days": null },
+            { "month": "undated", "count": 1, "days": null },
         ] })
     );
     for (filter, total) in [("2026", 2), ("2026-07-02", 1), ("undated", 1), ("2024", 0)] {
@@ -306,6 +306,62 @@ async fn dates_and_timeline() {
         "/timeline?date=",
         "/timeline/2026",
         "/timeline/2026-07?date=july",
+    ] {
+        fixture
+            .get(path)
+            .await
+            .assert_problem(400, "malformed_request");
+    }
+}
+
+#[tokio::test]
+async fn the_timeline_in_either_order_and_by_day() {
+    let (fixture, _) = Fixture::with_photos().await;
+    let day = |day: &str| json!({ "day": day, "count": 1 });
+    let july = |days: Value| json!({ "month": "2026-07", "count": 2, "days": days });
+    let december = json!({ "month": "2025-12", "count": 1, "days": [day("2025-12-31")] });
+    let undated = json!({ "month": "undated", "count": 1, "days": null });
+    assert_eq!(
+        fixture.ok("/timeline?days=true").await,
+        json!({ "totalCount": 4, "months": [
+            july(json!([day("2026-07-14"), day("2026-07-02")])), december, undated,
+        ] })
+    );
+    assert_eq!(
+        fixture.ok("/timeline?order=ascending&days=true").await,
+        json!({ "totalCount": 4, "months": [
+            december, july(json!([day("2026-07-02"), day("2026-07-14")])), undated,
+        ] })
+    );
+    assert_eq!(
+        fixture.ok("/timeline?order=descending&days=false").await,
+        fixture.ok("/timeline").await
+    );
+    assert_eq!(
+        fixture
+            .ok("/timeline?date=undated&order=ascending&days=true")
+            .await,
+        json!({ "totalCount": 1, "months": [undated] })
+    );
+
+    let newest_first = fixture.ok("/timeline/2026-07").await;
+    assert_eq!(
+        fixture.ok("/timeline/2026-07?order=descending").await,
+        newest_first
+    );
+    let oldest_first = fixture.ok("/timeline/2026-07?order=ascending").await;
+    let mut reversed = newest_first["items"].as_array().unwrap().clone();
+    reversed.reverse();
+    assert_eq!(oldest_first["items"], json!(reversed));
+    assert_eq!(
+        fixture.ok("/timeline/undated?order=ascending").await,
+        fixture.ok("/timeline/undated").await
+    );
+
+    for path in [
+        "/timeline?order=oldest",
+        "/timeline?days=yes",
+        "/timeline/2026-07?order=",
     ] {
         fixture
             .get(path)

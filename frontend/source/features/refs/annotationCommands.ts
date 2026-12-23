@@ -1,7 +1,8 @@
 // The annotation dialogs that any part of the screen can open.
 
 import { createContext, useContext } from 'react';
-import type { MediaSelection } from '../../generated';
+import type { MediaSelection, RefEntry } from '../../generated';
+import type { NewRef } from './RefCreationForm';
 
 /** What an operation applies to, as it was when asked for. */
 export interface AnnotationTarget {
@@ -14,6 +15,10 @@ export interface AnnotationCommands {
   writeCaption: (target: AnnotationTarget) => void;
   /** Opens the editor of one photo, wherever that photo is. */
   showCaption: (identifier: string) => void;
+  createRef: (initial: NewRef) => void;
+  editRef: (refNode: RefEntry) => void;
+  mergeRef: (refNode: RefEntry) => void;
+  deleteRef: (refNode: RefEntry) => void;
 }
 
 export const AnnotationCommandsContext = createContext<AnnotationCommands | null>(null);

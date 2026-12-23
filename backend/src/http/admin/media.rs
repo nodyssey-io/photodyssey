@@ -14,7 +14,7 @@ use utoipa::{IntoParams, ToSchema};
 
 use super::super::{ApplicationState, Problem, ProblemCode};
 use super::refs::ref_identifier;
-use super::shapes::{AnnotatedText, MediaRefEntry};
+use super::shapes::{AnnotatedText, MediaRefEntry, SortOrder};
 use crate::domain::{self, DateFilter, MediaIdentifier, MediaKind, MonthKey};
 use crate::imaging::ImageSize;
 use crate::services;
@@ -70,6 +70,28 @@ pub(super) struct DateQuery {
     direct: Option<bool>,
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct OrderQuery {
+    /// Newest first without it. Items without a date come last in both orders.
+    order: Option<SortOrder>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct DaysQuery {
+    /// Also count the items of each day.
+    days: Option<bool>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TimelineDayCount {
+    /// `2026-07-14`.
+    day: String,
+    count: u64,
+}
+
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 #[schema(as = TimelineMonthCount)]
@@ -77,6 +99,9 @@ pub(super) struct TimelineEntry {
     /// `2026-07` or `undated`.
     month: String,
     count: u64,
+    /// In the order of the timeline, when asked for; `null` for undated items.
+    #[schema(required = true)]
+    days: Option<Vec<TimelineDayCount>>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -240,6 +265,16 @@ pub(super) fn filter(
     })
 }
 
+fn accepted<T>(query: Result<Query<T>, QueryRejection>) -> Result<T, Problem> {
+    query
+        .map(|Query(query)| query)
+        .map_err(|_| ProblemCode::MalformedRequest.into())
+}
+
+fn order(query: Result<Query<OrderQuery>, QueryRejection>) -> Result<domain::SortOrder, Problem> {
+    Ok(accepted(query)?.order.map_or_default(Into::into))
+}
+
 pub(super) fn media_identifier(text: &str) -> Result<MediaIdentifier, Problem> {
     MediaIdentifier::parse(text).ok_or_else(|| ProblemCode::NotFound.into())
 }
@@ -307,7 +342,7 @@ pub(super) async fn get_date_tree(
     get,
     path = "/api/admin/timeline",
     operation_id = "getTimeline",
-    params(DateQuery),
+    params(DateQuery, OrderQuery, DaysQuery),
     responses(
         (status = OK, body = Timeline),
         (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
@@ -318,13 +353,18 @@ pub(super) async fn get_date_tree(
 pub(super) async fn get_timeline(
     State(state): State<ApplicationState>,
     query: Result<Query<DateQuery>, QueryRejection>,
+    order_query: Result<Query<OrderQuery>, QueryRejection>,
+    days_query: Result<Query<DaysQuery>, QueryRejection>,
 ) -> Result<Json<Timeline>, Problem> {
     let filter = filter(query)?;
+    let order = order(order_query)?;
+    let with_days = accepted(days_query)?.days.unwrap_or(false);
     let timeline = if filter.refs.is_empty() {
         state.library.timeline(&filter.date).await?
     } else {
         state.annotations.timeline(&filter).await?
-    };
+    }
+    .in_order(order);
     Ok(Json(Timeline {
         total_count: timeline.months.iter().map(|month| month.count).sum(),
         months: timeline
@@ -333,6 +373,16 @@ pub(super) async fn get_timeline(
             .map(|month| TimelineEntry {
                 month: month.month.to_string(),
                 count: month.count,
+                days: (with_days && month.month != MonthKey::Undated).then(|| {
+                    month
+                        .days
+                        .into_iter()
+                        .map(|day| TimelineDayCount {
+                            day: day.day,
+                            count: day.count,
+                        })
+                        .collect()
+                }),
             })
             .collect(),
     }))
@@ -342,7 +392,11 @@ pub(super) async fn get_timeline(
     get,
     path = "/api/admin/timeline/{month}",
     operation_id = "getTimelineMonth",
-    params(("month" = String, Path, description = "`2026-07` or `undated`"), DateQuery),
+    params(
+        ("month" = String, Path, description = "`2026-07` or `undated`"),
+        DateQuery,
+        OrderQuery,
+    ),
     responses(
         (status = OK, body = TimelineMonth),
         (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
@@ -354,14 +408,22 @@ pub(super) async fn get_timeline_month(
     State(state): State<ApplicationState>,
     Path(month): Path<String>,
     query: Result<Query<DateQuery>, QueryRejection>,
+    order_query: Result<Query<OrderQuery>, QueryRejection>,
 ) -> Result<Json<TimelineMonth>, Problem> {
     let month =
         MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
     let filter = filter(query)?;
+    let order = order(order_query)?;
     let items = if filter.refs.is_empty() {
-        state.library.timeline_month(month, &filter.date).await?
+        state
+            .library
+            .timeline_month(month, &filter.date, order)
+            .await?
     } else {
-        state.annotations.timeline_month(month, &filter).await?
+        state
+            .annotations
+            .timeline_month(month, &filter, order)
+            .await?
     };
     Ok(Json(TimelineMonth {
         month: month.to_string(),

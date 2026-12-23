@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use photodyssey::configuration::LibrarySettings;
 use photodyssey::domain::{
-    CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, RefIdentifier, system_clock,
+    CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, RefIdentifier, SortOrder, system_clock,
 };
 use photodyssey::services::{Action, Annotations, Filter, ItemSelection, Library};
 use photodyssey::storage::{Database, FoundFile, NewItem, ScanChanges};
@@ -69,13 +69,16 @@ async fn main() -> Result<(), Box<dyn Error>> {
             start.elapsed(),
             timeline.months.len()
         );
-        let start = Instant::now();
-        let items = library.timeline_month(month, &all).await?;
-        println!(
-            "/timeline/2026-07: {:.1?} ({} items)",
-            start.elapsed(),
-            items.len()
-        );
+        for (name, order) in ORDERS {
+            let start = Instant::now();
+            let items = library.timeline_month(month, &all, order).await?;
+            println!(
+                "/timeline/2026-07{name}: {:.1?} ({} items)",
+                start.elapsed(),
+                items.len()
+            );
+        }
+        time_days(&library, &all).await?;
         let start = Instant::now();
         let status = library.indexing_status().await?;
         println!(
@@ -103,6 +106,33 @@ async fn main() -> Result<(), Box<dyn Error>> {
             sources[0].annotated_item_count
         );
     }
+    Ok(())
+}
+
+const ORDERS: [(&str, SortOrder); 2] = [
+    ("", SortOrder::Descending),
+    ("?order=ascending", SortOrder::Ascending),
+];
+
+/// The whole timeline as the route builds it with `days=true`, oldest first, up to the JSON.
+async fn time_days(library: &Library, filter: &DateFilter) -> Result<(), Box<dyn Error>> {
+    let start = Instant::now();
+    let timeline = library
+        .timeline(filter)
+        .await?
+        .in_order(SortOrder::Ascending);
+    let days: Vec<_> = timeline
+        .months
+        .iter()
+        .flat_map(|month| &month.days)
+        .map(|day| serde_json::json!({ "day": day.day, "count": day.count }))
+        .collect();
+    let bytes = serde_json::to_string(&days)?.len();
+    println!(
+        "/timeline?days=true&order=ascending: {:.1?} ({} days, {bytes} bytes)",
+        start.elapsed(),
+        days.len()
+    );
     Ok(())
 }
 
@@ -237,10 +267,12 @@ async fn time_refs(
             let timeline = timed!(format!("/timeline {name}"), annotations.timeline(&chosen));
             let count: u64 = timeline.months.iter().map(|month| month.count).sum();
             println!("    {count} items");
-            timed!(
-                format!("/timeline/2026-07 {name}"),
-                annotations.timeline_month(month, &chosen)
-            );
+            for (order_name, order) in ORDERS {
+                timed!(
+                    format!("/timeline/2026-07{order_name} {name}"),
+                    annotations.timeline_month(month, &chosen, order)
+                );
+            }
         }
         for key in ["Country", "Place", "Album", "Person", "Keyword"] {
             let refs = timed!(format!("section {key}"), annotations.refs_of_type(key));
@@ -279,7 +311,11 @@ async fn time_refs(
     let mut identifiers = Vec::new();
     for entry in months.months {
         let items = annotations
-            .timeline_month(entry.month, &filter(&[large], "", false))
+            .timeline_month(
+                entry.month,
+                &filter(&[large], "", false),
+                SortOrder::Descending,
+            )
             .await?;
         identifiers.extend(items.into_iter().map(|item| item.identifier));
         if identifiers.len() >= 50_000 {

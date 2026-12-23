@@ -3,6 +3,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
+import { Button } from 'react-aria-components';
+import { useContextMenu } from '../../components/ContextMenu';
+import { Icon } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import type { RefType } from '../../generated';
 import { useLocalization } from '../../localization/context';
@@ -10,8 +13,10 @@ import { useErrorMessage } from '../../localization/errorMessages';
 import { refsOfTypeQuery } from './api';
 import { RefIcon } from './RefIcon';
 import { matchesFilter } from './refLabels';
+import { SectionMenu } from './RefMenu';
 import styles from './RefSections.module.css';
 import { RefTree } from './RefTree';
+import { RefTypeDialog } from './RefTypeDialog';
 import { useOpenSections } from './sections';
 import { useRefTypes } from './useRefTypes';
 
@@ -51,15 +56,54 @@ interface SectionProps extends RefSectionsProps {
 function Section({ refType, open, onToggle, ...properties }: SectionProps) {
   const { nameOf } = useRefTypes();
   const name = nameOf(refType.key);
+  const intl = useIntl();
+  const [editing, setEditing] = useState(false);
+  const context = useContextMenu((element) => ({ value: refType, element }));
   return (
     <section className={styles.section}>
-      <h2>
-        <button type="button" className={styles.heading} aria-expanded={open} onClick={onToggle}>
-          <span aria-hidden="true" className={open ? styles.open : styles.closed} />
-          <RefIcon icon={refType.icon} color={refType.color} />
-          <span>{name}</span>
-        </button>
-      </h2>
+      {/* The buttons inside take the keys and the pointer. */}
+      <div className={styles.title} {...context.handlers}>
+        <h2 className={styles.grow}>
+          <button
+            type="button"
+            className={styles.heading}
+            aria-expanded={open}
+            onClick={() => {
+              if (!context.held.current) onToggle();
+            }}
+          >
+            <span aria-hidden="true" className={open ? styles.open : styles.closed} />
+            <RefIcon icon={refType.icon} color={refType.color} />
+            <span>{name}</span>
+          </button>
+        </h2>
+        <Button
+          className={styles.more ?? ''}
+          aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name })}
+          onPress={(event) => {
+            context.openBeside({ value: refType, element: event.target });
+          }}
+        >
+          <Icon name="more" />
+        </Button>
+      </div>
+      {context.menu && (
+        <SectionMenu
+          menu={context.menu}
+          onClose={context.close}
+          onEditType={() => {
+            setEditing(true);
+          }}
+        />
+      )}
+      {editing && (
+        <RefTypeDialog
+          refType={refType}
+          onClose={() => {
+            setEditing(false);
+          }}
+        />
+      )}
       {open && <Entries refType={refType.key} name={name} {...properties} />}
     </section>
   );

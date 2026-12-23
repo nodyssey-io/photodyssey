@@ -7,7 +7,7 @@ use super::metadata::{MetadataValues, apply_metadata};
 use super::{Database, Job, StorageError};
 use crate::domain::{
     CaptureDate, DateRange, Exposure, MediaDetail, MediaIdentifier, MediaKind, MediaSummary,
-    image_version,
+    SortOrder, image_version,
 };
 
 /// Everything learnt from a file whose content was not yet known.
@@ -237,11 +237,13 @@ impl Database {
         Ok(count.unsigned_abs())
     }
 
-    /// The items captured in a range, newest first.
+    /// The items captured in a range, in the order asked for.
     pub async fn list_captured(
         &self,
         range: &DateRange,
+        order: SortOrder,
     ) -> Result<Vec<MediaSummary>, StorageError> {
+        // Read newest first either way: turning the rows round is the whole difference.
         let rows = sqlx::query!(
             r#"SELECT identifier AS "identifier!", media_kind AS "media_kind!",
                       width AS "width!", height AS "height!", duration_seconds,
@@ -257,7 +259,14 @@ impl Database {
         )
         .fetch_all(&self.pool)
         .await?;
-        rows.into_iter().map(|row| Ok(summary!(row))).collect()
+        let mut items = rows
+            .into_iter()
+            .map(|row| Ok(summary!(row)))
+            .collect::<Result<Vec<_>, StorageError>>()?;
+        if order == SortOrder::Ascending {
+            items.reverse();
+        }
+        Ok(items)
     }
 
     pub async fn list_undated(&self) -> Result<Vec<MediaSummary>, StorageError> {

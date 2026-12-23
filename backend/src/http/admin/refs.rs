@@ -11,7 +11,7 @@ use utoipa::{IntoParams, ToSchema};
 use super::super::problem::JsonBody;
 use super::super::{ApplicationState, Problem, ProblemCode};
 use super::media::MediaSummary;
-use super::shapes::{AnnotatedText, RefEntry, RefLabel};
+use super::shapes::{AnnotatedText, Grouping, RefEntry, RefLabel, SortOrder};
 use crate::domain::{self, RefIdentifier};
 use crate::services;
 
@@ -95,6 +95,9 @@ pub(super) struct RefType {
     pub color: RefColor,
     pub visible_to_guests: bool,
     pub ref_count: u64,
+    /// How the photos of its refs are shown, unless a ref says otherwise.
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -110,6 +113,8 @@ pub(super) struct NewRefType {
     pub names: RefTypeNames,
     pub icon: RefIcon,
     pub color: RefColor,
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -119,6 +124,8 @@ pub(super) struct RefTypeChange {
     pub icon: RefIcon,
     pub color: RefColor,
     pub visible_to_guests: bool,
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -142,6 +149,21 @@ pub(super) struct RefDetail {
     pub revision: i64,
     #[schema(required = true)]
     pub cover: Option<MediaSummary>,
+    /// Without a value, the one of the type applies.
+    #[schema(required = true)]
+    pub sort_order: Option<SortOrder>,
+    #[schema(required = true)]
+    pub grouping: Option<Grouping>,
+}
+
+/// How the photos of a ref are shown; `null` follows its type.
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RefDisplay {
+    #[schema(required = true)]
+    pub sort_order: Option<SortOrder>,
+    #[schema(required = true)]
+    pub grouping: Option<Grouping>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -264,6 +286,8 @@ fn ref_type(entry: services::RefTypeEntry) -> Result<RefType, Problem> {
         color: named(ref_type.color)?,
         visible_to_guests: ref_type.visible_to_guests,
         ref_count: entry.ref_count,
+        sort_order: ref_type.sort_order.into(),
+        grouping: ref_type.grouping.into(),
     })
 }
 
@@ -280,6 +304,8 @@ impl From<services::RefDetail> for RefDetail {
             description: detail.description.into(),
             revision: detail.revision,
             cover: detail.cover.map(Into::into),
+            sort_order: detail.sort_order.map(Into::into),
+            grouping: detail.grouping.map(Into::into),
         }
     }
 }
@@ -326,8 +352,12 @@ pub(super) async fn create_ref_type(
         .create_ref_type(
             &body.key,
             &body.names.into(),
-            &name_of(body.icon)?,
-            &name_of(body.color)?,
+            services::RefTypeStyle {
+                icon: &name_of(body.icon)?,
+                color: &name_of(body.color)?,
+                sort_order: body.sort_order.into(),
+                grouping: body.grouping.into(),
+            },
         )
         .await?;
     Ok((StatusCode::CREATED, Json(ref_type(created)?)))
@@ -359,8 +389,12 @@ pub(super) async fn update_ref_type(
         .update_ref_type(
             &key,
             &body.names.into(),
-            &name_of(body.icon)?,
-            &name_of(body.color)?,
+            services::RefTypeStyle {
+                icon: &name_of(body.icon)?,
+                color: &name_of(body.color)?,
+                sort_order: body.sort_order.into(),
+                grouping: body.grouping.into(),
+            },
             body.visible_to_guests,
         )
         .await?;
@@ -499,6 +533,37 @@ pub(super) async fn update_ref(
             .await?
             .into(),
     ))
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/admin/refs/{identifier}/display",
+    operation_id = "setRefDisplay",
+    params(("identifier" = uuid::Uuid, Path)),
+    request_body = RefDisplay,
+    responses(
+        (status = OK, body = RefDetail),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn set_ref_display(
+    State(state): State<ApplicationState>,
+    Path(identifier): Path<String>,
+    JsonBody(body): JsonBody<RefDisplay>,
+) -> Result<Json<RefDetail>, Problem> {
+    let identifier = ref_identifier(&identifier)?;
+    let detail = state
+        .annotations
+        .set_ref_display(
+            identifier,
+            body.sort_order.map(Into::into),
+            body.grouping.map(Into::into),
+        )
+        .await?;
+    Ok(Json(detail.into()))
 }
 
 #[utoipa::path(

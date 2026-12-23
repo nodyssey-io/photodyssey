@@ -211,3 +211,80 @@ for (const { name, locale, colorScheme, french } of annotated) {
     });
   });
 }
+
+for (const { name, locale, colorScheme, french } of annotated) {
+  const word = (english: string, translated: string) => (french ? translated : english);
+
+  test.describe(`feedback, ${name}`, () => {
+    test.use({ viewport: { width: 1280, height: 800 }, locale, colorScheme });
+
+    test('view summary, menu, creation and grouping', async ({ page, backend }) => {
+      expect(backend.requests).toEqual([]);
+      const shot = async (what: string) => {
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: join(directory, `feedback-desktop-${name}-${what}.png`) });
+      };
+      const panel = page.getByRole('complementary', { name: 'Navigation' });
+      await page.goto(`/?refs=${refIdentifier(9)}`);
+      await panel.getByRole('button', { name: word('Country', 'Pays'), exact: true }).click();
+      await page
+        .getByRole('combobox', { name: word('Grouping', 'Regroupement') })
+        .selectOption('day');
+      await shot('summary-by-day');
+      await panel.getByRole('row', { name: /France/ }).click({ button: 'right' });
+      await shot('menu');
+      await page.getByRole('menuitem').first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('checkbox').check();
+      await dialog.getByRole('textbox').fill('Lyon');
+      await page.keyboard.press('Enter');
+      await dialog.getByRole('combobox').fill('Fra');
+      await shot('creation');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await shot('created-notice');
+      await cell(page, 1).click();
+      await page.keyboard.press('r');
+      await page.getByRole('dialog').getByRole('combobox').fill('Nantes');
+      await page.getByRole('option').last().click();
+      await shot('attach-new');
+    });
+  });
+
+  test.describe(`feedback, phone, ${name}`, () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true,
+      locale,
+      colorScheme,
+    });
+
+    test('toolbar, summary and menu', async ({ page, backend }) => {
+      expect(backend.requests).toEqual([]);
+      const shot = async (what: string) => {
+        await page.waitForTimeout(600);
+        await page.screenshot({ path: join(directory, `feedback-phone-${name}-${what}.png`) });
+      };
+      await page.goto(`/?refs=${refIdentifier(9)}`);
+      await shot('grid');
+      await page.getByRole('button', { name: word('Information', 'Informations') }).tap();
+      await shot('summary');
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: word('Close', 'Fermer') })
+        .tap();
+      await page.getByRole('button', { name: 'Navigation' }).tap();
+      const drawer = page.getByRole('dialog');
+      await drawer.getByRole('button', { name: word('Country', 'Pays'), exact: true }).tap();
+      const box = await drawer.getByRole('row', { name: /France/ }).boundingBox();
+      const session = await page.context().newCDPSession(page);
+      const touchPoints = [{ x: (box?.x ?? 0) + 60, y: (box?.y ?? 0) + 20 }];
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints });
+      await page.waitForTimeout(700);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await shot('menu');
+    });
+  });
+}

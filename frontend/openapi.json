@@ -1674,6 +1674,79 @@
         }
       }
     },
+    "/api/admin/refs/{identifier}/display": {
+      "put": {
+        "operationId": "setRefDisplay",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefDisplay"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/refs/{identifier}/merge": {
       "post": {
         "operationId": "mergeRef",
@@ -2306,6 +2379,24 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Newest first without it. Items without a date come last in both orders.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Also count the items of each day.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -2386,6 +2477,15 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Newest first without it. Items without a date come last in both orders.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder"
             }
           }
         ],
@@ -2884,6 +2984,15 @@
             ]
           }
         }
+      },
+      "Grouping": {
+        "type": "string",
+        "description": "What photos are gathered under.",
+        "enum": [
+          "month",
+          "day",
+          "none"
+        ]
       },
       "HealthState": {
         "type": "string",
@@ -3515,11 +3624,16 @@
           "key",
           "names",
           "icon",
-          "color"
+          "color",
+          "sortOrder",
+          "grouping"
         ],
         "properties": {
           "color": {
             "$ref": "#/components/schemas/RefColor"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/Grouping"
           },
           "icon": {
             "$ref": "#/components/schemas/RefIcon"
@@ -3529,6 +3643,9 @@
           },
           "names": {
             "$ref": "#/components/schemas/RefTypeNames"
+          },
+          "sortOrder": {
+            "$ref": "#/components/schemas/SortOrder"
           }
         }
       },
@@ -3750,7 +3867,9 @@
             "required": [
               "description",
               "revision",
-              "cover"
+              "cover",
+              "sortOrder",
+              "grouping"
             ],
             "properties": {
               "cover": {
@@ -3766,13 +3885,64 @@
               "description": {
                 "$ref": "#/components/schemas/AnnotatedText"
               },
+              "grouping": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Grouping"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "revision": {
                 "type": "integer",
                 "format": "int64"
+              },
+              "sortOrder": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SortOrder",
+                    "description": "Without a value, the one of the type applies."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }
         ]
+      },
+      "RefDisplay": {
+        "type": "object",
+        "description": "How the photos of a ref are shown; `null` follows its type.",
+        "required": [
+          "sortOrder",
+          "grouping"
+        ],
+        "properties": {
+          "grouping": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Grouping"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sortOrder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SortOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "RefEntry": {
         "allOf": [
@@ -3950,7 +4120,9 @@
           "icon",
           "color",
           "visibleToGuests",
-          "refCount"
+          "refCount",
+          "sortOrder",
+          "grouping"
         ],
         "properties": {
           "builtIn": {
@@ -3958,6 +4130,9 @@
           },
           "color": {
             "$ref": "#/components/schemas/RefColor"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/Grouping"
           },
           "icon": {
             "$ref": "#/components/schemas/RefIcon"
@@ -3973,6 +4148,10 @@
             "format": "int64",
             "minimum": 0
           },
+          "sortOrder": {
+            "$ref": "#/components/schemas/SortOrder",
+            "description": "How the photos of its refs are shown, unless a ref says otherwise."
+          },
           "visibleToGuests": {
             "type": "boolean"
           }
@@ -3984,17 +4163,25 @@
           "names",
           "icon",
           "color",
-          "visibleToGuests"
+          "visibleToGuests",
+          "sortOrder",
+          "grouping"
         ],
         "properties": {
           "color": {
             "$ref": "#/components/schemas/RefColor"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/Grouping"
           },
           "icon": {
             "$ref": "#/components/schemas/RefIcon"
           },
           "names": {
             "$ref": "#/components/schemas/RefTypeNames"
+          },
+          "sortOrder": {
+            "$ref": "#/components/schemas/SortOrder"
           },
           "visibleToGuests": {
             "type": "boolean"
@@ -4114,6 +4301,14 @@
             "$ref": "#/components/schemas/MediaSelection"
           }
         }
+      },
+      "SortOrder": {
+        "type": "string",
+        "description": "The order of capture dates; items without a date come last in both.",
+        "enum": [
+          "ascending",
+          "descending"
+        ]
       },
       "SourceDirectory": {
         "type": "object",
@@ -4270,6 +4465,24 @@
           }
         }
       },
+      "TimelineDayCount": {
+        "type": "object",
+        "required": [
+          "day",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "day": {
+            "type": "string",
+            "description": "`2026-07-14`."
+          }
+        }
+      },
       "TimelineMonth": {
         "type": "object",
         "required": [
@@ -4292,13 +4505,24 @@
         "type": "object",
         "required": [
           "month",
-          "count"
+          "count",
+          "days"
         ],
         "properties": {
           "count": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          },
+          "days": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TimelineDayCount"
+            },
+            "description": "In the order of the timeline, when asked for; `null` for undated items."
           },
           "month": {
             "type": "string",

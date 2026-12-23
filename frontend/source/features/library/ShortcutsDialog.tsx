@@ -23,6 +23,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     [text.escape, intl.formatMessage({ id: 'shortcuts.back' })],
     [text.command, intl.formatMessage({ id: 'shortcuts.selectAll' })],
     ['R', intl.formatMessage({ id: 'shortcuts.attach' })],
+    ['N', intl.formatMessage({ id: 'shortcuts.newRef' })],
     ['C', intl.formatMessage({ id: 'shortcuts.caption' })],
     [text.undo, intl.formatMessage({ id: 'shortcuts.undo' })],
     ['F6', intl.formatMessage({ id: 'shortcuts.nextArea' })],

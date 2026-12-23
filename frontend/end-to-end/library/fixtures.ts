@@ -97,8 +97,14 @@ export class MockBackend {
     if (keep === 'unknown') {
       return json({ type: 'about:blank', title: 'not_found', status: 404, code: 'not_found' }, 404);
     }
-    if (path === '/timeline') return json(this.library.timeline(date, keep));
-    if (path.startsWith('/timeline/')) return json(this.library.month(path.slice(10), date, keep));
+    const order = url.searchParams.get('order') ?? undefined;
+    if (path === '/timeline') {
+      const days = url.searchParams.get('days') === 'true';
+      return json(this.library.timeline(date, keep, order, days));
+    }
+    if (path.startsWith('/timeline/')) {
+      return json(this.library.month(path.slice(10), date, keep, order));
+    }
     const answer = this.refs.handle(method, path, url.searchParams, () => request.postDataJSON());
     if (answer) {
       return answer.body === undefined ? empty(answer.status) : json(answer.body, answer.status);

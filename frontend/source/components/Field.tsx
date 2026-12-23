@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import {
   FieldError,
   Input,
@@ -13,6 +14,7 @@ interface FieldProps extends Omit<TextFieldProps, 'className' | 'children' | 'is
   description?: string;
   error?: string | undefined;
   inputAutoCapitalize?: string;
+  inputRef?: Ref<HTMLInputElement> | undefined;
 }
 
 export function Field({
@@ -20,12 +22,13 @@ export function Field({
   description,
   error,
   inputAutoCapitalize,
+  inputRef,
   ...properties
 }: FieldProps) {
   return (
     <TextField {...properties} isInvalid={error !== undefined} className={styles.field ?? ''}>
       <Label className={styles.label}>{label}</Label>
-      <Input className={styles.input ?? ''} autoCapitalize={inputAutoCapitalize} />
+      <Input ref={inputRef} className={styles.input ?? ''} autoCapitalize={inputAutoCapitalize} />
       {description !== undefined && (
         <Text slot="description" className={styles.description}>
           {description}

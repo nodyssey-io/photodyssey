@@ -3,14 +3,16 @@
 use std::path::Path;
 
 use photodyssey::configuration::LibrarySettings;
-use photodyssey::domain::{DateFilter, system_clock};
+use photodyssey::domain::{DateFilter, Grouping, SortOrder, system_clock};
 use photodyssey::services::{Annotations, Library};
 use photodyssey::storage::Database;
+use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
-async fn earlier_library(directory: &Path, items: u32) {
+/// A database as an earlier version left it, with these migrations only.
+async fn migrated_with(directory: &Path, names: &[&str]) -> SqlitePool {
     let migrations = tempfile::TempDir::new().unwrap();
-    for name in ["0001_accounts_and_sessions.sql", "0002_library.sql"] {
+    for name in names {
         std::fs::copy(
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("migrations")
@@ -33,6 +35,15 @@ async fn earlier_library(directory: &Path, items: u32) {
         .run(&pool)
         .await
         .unwrap();
+    pool
+}
+
+async fn earlier_library(directory: &Path, items: u32) {
+    let pool = migrated_with(
+        directory,
+        &["0001_accounts_and_sessions.sql", "0002_library.sql"],
+    )
+    .await;
     for index in 0..items {
         let identifier = format!("00000000-0000-4000-8000-{index:012}");
         // No file exists: the originals are never read.
@@ -89,5 +100,53 @@ async fn an_earlier_library_gets_its_refs_from_what_was_stored() {
         assert_eq!(refs[0].media_count, count, "{ref_type}");
     }
     assert!(database.pending_metadata(1).await.unwrap().is_empty());
+    database.close().await;
+}
+
+#[tokio::test]
+async fn refs_made_before_displays_existed_follow_their_types() {
+    let directory = tempfile::TempDir::new().unwrap();
+    let pool = migrated_with(
+        directory.path(),
+        &[
+            "0001_accounts_and_sessions.sql",
+            "0002_library.sql",
+            "0003_refs.sql",
+        ],
+    )
+    .await;
+    for statement in [
+        "INSERT INTO ref_types
+             (key, name_en, name_fr, icon, color, visible_to_guests, built_in, position)
+         VALUES ('Boat', NULL, 'Bateau', 'star', 'red', 1, 0, 1000)",
+        "INSERT INTO ref_nodes (number, identifier, ref_type, name, name_key, created_at)
+         VALUES (1, '00000000-0000-4000-8000-000000000001', 'Album', 'Trip', 'trip', 0)",
+        "INSERT INTO ref_closure (ancestor, descendant, depth) VALUES (1, 1, 0)",
+    ] {
+        sqlx::query(statement).execute(&pool).await.unwrap();
+    }
+    pool.close().await;
+
+    let database = Database::open(directory.path()).await.unwrap();
+    let annotations = Annotations::new(database.clone(), system_clock());
+    let types = annotations.ref_types().await.unwrap();
+    assert_eq!(types.len(), 14);
+    for entry in types {
+        let ref_type = entry.ref_type;
+        let order = if ref_type.key == "Album" {
+            SortOrder::Ascending
+        } else {
+            SortOrder::Descending
+        };
+        assert_eq!(ref_type.sort_order, order, "{}", ref_type.key);
+        assert_eq!(ref_type.grouping, Grouping::Month, "{}", ref_type.key);
+    }
+    let albums = annotations.refs_of_type("Album").await.unwrap();
+    let detail = annotations
+        .ref_detail(albums[0].label.identifier)
+        .await
+        .unwrap();
+    assert_eq!(detail.entry.label.name, "Trip");
+    assert_eq!((detail.sort_order, detail.grouping), (None, None));
     database.close().await;
 }

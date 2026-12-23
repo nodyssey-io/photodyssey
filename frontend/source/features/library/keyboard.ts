@@ -14,6 +14,7 @@ export type Command =
   | { kind: 'attach' }
   | { kind: 'caption' }
   | { kind: 'undo' }
+  | { kind: 'newRef' }
   | { kind: 'help' };
 
 export interface KeyStroke {
@@ -70,6 +71,9 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
     case 'r':
     case 'R':
       return { kind: 'attach' };
+    case 'n':
+    case 'N':
+      return { kind: 'newRef' };
     case 'c':
     case 'C':
       return { kind: 'caption' };

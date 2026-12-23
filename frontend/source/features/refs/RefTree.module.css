@@ -97,3 +97,37 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+
+.item .row {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.more {
+  flex: none;
+  width: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.item[data-hovered] .more,
+.item:focus-within .more {
+  opacity: 1;
+}
+
+.more[data-hovered],
+.more[data-focus-visible] {
+  outline: 1px solid currentcolor;
+}
+
+/* A finger is held on the row instead. */
+@media (hover: none) {
+  .more {
+    display: none;
+  }
+}

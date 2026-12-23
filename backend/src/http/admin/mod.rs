@@ -54,6 +54,7 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
             routes!(refs::get_ref, refs::update_ref, refs::delete_ref)
                 .layer(DefaultBodyLimit::max(MAXIMUM_TEXT_BODY_BYTES)),
         )
+        .routes(routes!(refs::set_ref_display))
         .routes(routes!(refs::list_ref_children))
         .routes(routes!(refs::merge_ref))
         .routes(routes!(refs::list_ref_backlinks))

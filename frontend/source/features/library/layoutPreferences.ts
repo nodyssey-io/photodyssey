@@ -1,11 +1,14 @@
 import { useCallback, useState } from 'react';
 
+import { DEFAULT_DISPLAY, type Display } from './display';
+
 export const LAYOUT_STORAGE_KEY = 'photodyssey.layout';
 
 export const THUMBNAIL_SIZES = { minimum: 96, maximum: 320, initial: 168 };
 export const PHONE_COLUMNS = { minimum: 2, maximum: 8, initial: 3 };
 
-export interface LayoutPreferences {
+/** With the order and grouping of the views without refs. */
+export interface LayoutPreferences extends Display {
   navigation: boolean;
   information: boolean;
   filmStrip: boolean;
@@ -22,6 +25,7 @@ const DEFAULTS: LayoutPreferences = {
   thumbnailSize: THUMBNAIL_SIZES.initial,
   phoneColumns: PHONE_COLUMNS.initial,
   refHeader: true,
+  ...DEFAULT_DISPLAY,
 };
 
 const bounded = (value: unknown, range: typeof THUMBNAIL_SIZES) =>
@@ -42,6 +46,8 @@ export function readLayoutPreferences(): LayoutPreferences {
       thumbnailSize: bounded(stored.thumbnailSize, THUMBNAIL_SIZES),
       phoneColumns: bounded(stored.phoneColumns, PHONE_COLUMNS),
       refHeader: folded(stored.refHeader),
+      sortOrder: stored.sortOrder === 'ascending' ? 'ascending' : 'descending',
+      grouping: stored.grouping === 'day' || stored.grouping === 'none' ? stored.grouping : 'month',
     };
   } catch {
     return DEFAULTS;

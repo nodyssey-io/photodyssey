@@ -13,7 +13,7 @@ import { RefTextEditor } from '../captions/RefTextEditor';
 import { imageAddress } from '../library/api';
 import { invalidateAnnotations, refQuery } from './api';
 import styles from './dialogs.module.css';
-import { RefFields } from './RefFields';
+import { parentUnresolved, RefFields } from './RefFields';
 import { changeOf, formOf, unsavedForms, type Cover, type RefForm } from './refForm';
 import { useAccountIdentifier } from './useAccount';
 
@@ -66,7 +66,9 @@ function Editor({
   const [replaced, setReplaced] = useState<RefForm | null>(null);
   const dirty =
     JSON.stringify(changeOf({ ...form, revision: 0 })) !==
-    JSON.stringify(changeOf({ ...initial, revision: 0 }));
+      JSON.stringify(changeOf({ ...initial, revision: 0 })) ||
+    form.parent.text !== initial.parent.text;
+  const unresolved = parentUnresolved(form.parent);
   const change = (changes: Partial<RefForm>) => {
     setForm((previous) => ({ ...previous, ...changes }));
   };
@@ -86,7 +88,7 @@ function Editor({
   };
 
   const save = (revision = form.revision) => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || unresolved) return;
     setSaving(true);
     setError(null);
     setConflict(null);
@@ -211,6 +213,9 @@ function Editor({
             </Button>
           )}
         </div>
+        {unresolved && (
+          <Notice tone="error">{intl.formatMessage({ id: 'refForm.chooseOrEmpty' })}</Notice>
+        )}
         {error !== null && <Notice tone="error">{errorMessage(error)}</Notice>}
         {conflict && (
           <div className={styles.confirm} role="alert">
@@ -278,7 +283,7 @@ function Editor({
             </Button>
             <Button
               variant="primary"
-              isDisabled={saving || !form.name.trim() || conflict !== null}
+              isDisabled={saving || !form.name.trim() || unresolved || conflict !== null}
               onPress={() => {
                 save();
               }}

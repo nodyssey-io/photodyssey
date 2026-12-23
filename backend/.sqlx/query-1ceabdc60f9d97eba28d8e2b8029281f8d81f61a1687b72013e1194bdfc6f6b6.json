@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_types SET name_en = ?, name_fr = ?, icon = ?, color = ?,\n             visible_to_guests = ?, sort_order = ?, grouping = ?\n         WHERE key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "1ceabdc60f9d97eba28d8e2b8029281f8d81f61a1687b72013e1194bdfc6f6b6"
+}

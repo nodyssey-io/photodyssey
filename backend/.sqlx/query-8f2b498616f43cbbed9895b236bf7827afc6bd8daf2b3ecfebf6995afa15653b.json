@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT description, cover, revision FROM ref_nodes WHERE number = ?",
+  "query": "SELECT description, cover, revision, sort_order, grouping FROM ref_nodes\n         WHERE number = ?",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,28 @@
             "name": "revision"
           }
         }
+      },
+      {
+        "name": "sort_order",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "name": "grouping",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "grouping"
+          }
+        }
       }
     ],
     "parameters": {
@@ -43,8 +65,10 @@
     "nullable": [
       false,
       true,
-      false
+      false,
+      true,
+      true
     ]
   },
-  "hash": "67aa405ce47f8fada6e9d52ebb77be4568571e7fb73c91b7f1ec831053696ad7"
+  "hash": "8f2b498616f43cbbed9895b236bf7827afc6bd8daf2b3ecfebf6995afa15653b"
 }

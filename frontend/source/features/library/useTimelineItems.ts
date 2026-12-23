@@ -1,9 +1,8 @@
 import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import type { MediaSummary, TimelineMonth } from '../../generated';
-import { timelineMonthQuery } from './api';
+import { timelineMonthQuery, type ListedFilter } from './api';
 import type { MonthCount } from './geometry';
-import type { LibraryFilter } from '../navigationTrail/libraryFilter';
 
 /** A band of item indexes, both ends included. */
 export interface IndexBand {
@@ -49,7 +48,7 @@ function combine(results: UseQueryResult<TimelineMonth>[]) {
 /** The items of the timeline near the given bands. Other months are not kept. */
 export function useTimelineItems(
   months: readonly MonthCount[] | undefined,
-  filter: LibraryFilter,
+  filter: ListedFilter,
   bands: readonly IndexBand[],
 ): TimelineItems {
   const queryClient = useQueryClient();

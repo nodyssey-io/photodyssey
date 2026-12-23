@@ -16,19 +16,21 @@ import { flushSync } from 'react-dom';
 import { useIntl } from 'react-intl';
 import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
-import { filterKey, type LibraryFilter } from '../navigationTrail/libraryFilter';
+import { filterKey } from '../navigationTrail/libraryFilter';
 import { SELECTION_DRAG_TYPE } from '../refs/dragAndDrop';
+import type { ListedFilter } from './api';
 import {
   anchorAt,
   indexAt,
   itemPosition,
   layoutGrid,
+  monthOfIndex,
   offsetOfAnchor,
-  sectionAt,
   verticalNeighbour,
   visibleContent,
   type Anchor,
   type GridLayout,
+  type Grouping,
   type MonthCount,
 } from './geometry';
 import styles from './Grid.module.css';
@@ -65,7 +67,8 @@ export interface CellPress {
 interface GridProps {
   ref: Ref<GridHandle>;
   months: readonly MonthCount[];
-  filter: LibraryFilter;
+  filter: ListedFilter;
+  grouping: Grouping;
   selection: Selection;
   cursor: number | null;
   narrow: boolean;
@@ -96,6 +99,12 @@ const SETTLE_MILLISECONDS = 120;
 
 /** Scroll positions by history entry, so that Back returns where one was. */
 const savedAnchors = new Map<string, Anchor | null>();
+
+/** "2026-07-14" as the parts of a date. */
+function dayOf(value: string) {
+  const [year = 0, month = 1, day = 1] = value.split('-').map(Number);
+  return { year, month, day };
+}
 
 function useSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState(UNMEASURED);
@@ -136,8 +145,9 @@ interface Window_ {
 export const Grid = memo(function Grid(properties: GridProps) {
   const { ref, months, filter, selection, cursor, narrow, thumbnailSize, phoneColumns } =
     properties;
+  const { grouping } = properties;
   const intl = useIntl();
-  const { numbers } = useLocalization();
+  const { numbers, dates } = useLocalization();
   const monthLabel = useMonthLabel();
   const historyKey = useRouterState({ select: (state) => state.location.state.__TSR_key ?? '' });
 
@@ -151,8 +161,9 @@ export const Grid = memo(function Grid(properties: GridProps) {
         columns: narrow ? phoneColumns : undefined,
         gap: narrow ? 2 : 6,
         headerHeight: narrow ? 40 : 44,
+        grouping,
       }),
-    [months, size.width, thumbnailSize, phoneColumns, narrow],
+    [months, size.width, thumbnailSize, phoneColumns, narrow, grouping],
   );
   const extent = useMemo(
     () => ({ totalHeight: layout.totalHeight, viewHeight: size.height }),
@@ -204,13 +215,35 @@ export const Grid = memo(function Grid(properties: GridProps) {
     }
   }, [shown, historyKey]);
 
+  const latestCursor = useRef(cursor);
+  useLayoutEffect(() => {
+    latestCursor.current = cursor;
+  }, [cursor]);
+
   // When widths, columns or counts change, the same photos stay under the eyes.
+  const placed = useRef<{ layout: GridLayout; grouping: Grouping; shown: string } | null>(null);
   useLayoutEffect(() => {
     if (layout.totalCount === 0) return;
+    const before = placed.current;
+    placed.current = { layout, grouping, shown };
+    const current = latestCursor.current;
+    if (before && before.shown === shown && before.grouping !== grouping && current !== null) {
+      // Headings come and go between the rows: the current photo holds still, if it is in sight.
+      const top = itemPosition(before.layout, current)?.top;
+      const next = itemPosition(layout, current)?.top;
+      if (top !== undefined && next !== undefined) {
+        const seenAt = top - scrollState.current.virtual;
+        if (seenAt > -before.layout.cellSize && seenAt < size.height) {
+          moveTo(Math.max(0, next - seenAt));
+          savedAnchors.set(historyKey, anchor.current);
+          return;
+        }
+      }
+    }
     const kept = anchor.current;
     moveTo(offsetOfAnchor(layout, kept));
     anchor.current = kept;
-  }, [layout, moveTo]);
+  }, [layout, grouping, shown, historyKey, size.height, moveTo]);
 
   const scrollTimer = useRef(0);
   const settleTimer = useRef(0);
@@ -443,14 +476,16 @@ export const Grid = memo(function Grid(properties: GridProps) {
         }}
       >
         <div className={styles.content} style={{ height }}>
-          {content.headers.map((section) => (
+          {(grouping === 'none' ? [] : content.headers).map((section) => (
             <div
-              key={section.month}
+              key={section.day ?? section.month}
               className={styles.heading}
               role="presentation"
               style={{ top: section.top + rendered.shift, height: layout.headerHeight }}
             >
-              <h2>{monthLabel(section.month)}</h2>
+              <h2>
+                {section.day ? dates.fullDate(dayOf(section.day)) : monthLabel(section.month)}
+              </h2>
               <span>{numbers.integer(section.count)}</span>
             </div>
           ))}
@@ -492,10 +527,13 @@ export const Grid = memo(function Grid(properties: GridProps) {
           visible={scrubbing.moving}
           // The month at the handle's height in the view: the last one can be named.
           label={monthLabel(
-            sectionAt(
+            monthOfIndex(
               layout,
-              scrubbing.offset +
-                (scrubbing.offset / Math.max(1, layout.totalHeight - size.height)) * size.height,
+              indexAt(
+                layout,
+                scrubbing.offset +
+                  (scrubbing.offset / Math.max(1, layout.totalHeight - size.height)) * size.height,
+              ),
             )?.month ?? 'undated',
           )}
           onScrub={(fraction) => {

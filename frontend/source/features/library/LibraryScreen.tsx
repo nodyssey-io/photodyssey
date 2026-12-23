@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   lazy,
@@ -33,7 +33,7 @@ import { RefHeader } from '../refs/RefHeader';
 import { useAccountIdentifier } from '../refs/useAccount';
 import { useAnnotations } from '../refs/useAnnotations';
 import type { ViewerHandle } from '../viewer/Viewer';
-import { timelineQuery } from './api';
+import { DisplayControls } from './DisplayControls';
 import { Grid, type GridHandle } from './Grid';
 import { InformationPanel } from './InformationPanel';
 import { commandForKey, isTypingTarget, type Command } from './keyboard';
@@ -45,6 +45,7 @@ import { EMPTY_SELECTION } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
 import { useAreaKey } from './useAreaKey';
+import { useListing } from './useListing';
 import { useCursor } from './useCursor';
 import { useGridActions } from './useGridActions';
 import { useLibrarySelection } from './useLibrarySelection';
@@ -60,16 +61,20 @@ export function LibraryScreen() {
   const queryClient = useQueryClient();
   const navigation = useViewerNavigation();
   const { filter, view } = navigation;
-  const timeline = useQuery(timelineQuery(filter));
+  const [preferences, changePreferences] = useLayoutPreferences();
+  const { display, grouping, change, followType, timeline, listed } = useListing(
+    filter,
+    preferences,
+    changePreferences,
+  );
   const months = timeline.data?.months;
   const total = months?.reduce((sum, month) => sum + month.count, 0) ?? 0;
-  const cursorState = useCursor(months, navigation);
+  const cursorState = useCursor(months, navigation, listed);
   const { cursor, setCursor, items, locate } = cursorState;
   const selectionState = useLibrarySelection(filter, total, months !== undefined);
   const { selection, count, setSelection } = selectionState;
 
   const narrow = useMediaQuery(NARROW_SCREEN);
-  const [preferences, changePreferences] = useLayoutPreferences();
   const [drawer, setDrawer] = useState<'navigation' | 'information' | null>(null);
   const [help, setHelp] = useState(false);
 
@@ -84,7 +89,13 @@ export function LibraryScreen() {
     view,
     total,
   });
-  const keepPhoto = useKeptPhoto(filter, index, locate, grid);
+  const order = timeline.data?.order;
+  const keepPhoto = useKeptPhoto(filter, order, cursor?.identifier, index, locate, grid);
+  // Positions have changed: a range cannot start from one of before.
+  const { forgetAnchor } = actions;
+  useEffect(() => {
+    forgetAnchor();
+  }, [listed.order, forgetAnchor]);
   const annotations = useAnnotations();
 
   // Back in the grid, on the photo one was looking at.
@@ -199,6 +210,9 @@ export function LibraryScreen() {
       case 'caption':
         writeCaption();
         break;
+      case 'newRef':
+        annotations.commands.createRef({});
+        break;
       case 'undo':
         // Taken for the whole screen, not only the photos.
         break;
@@ -230,6 +244,9 @@ export function LibraryScreen() {
   const emptyLibrary = timeline.data?.totalCount === 0 && !filter.date && filter.refs.length === 0;
   const lastRef = filter.refs.at(-1);
   const current = index === null ? undefined : items.itemAt(index);
+  const selectedPhoto = current
+    ? { identifier: current.identifier, imageVersion: current.imageVersion }
+    : null;
   const navigationPanel = (
     <NavigationPanel
       filter={filter}
@@ -245,7 +262,13 @@ export function LibraryScreen() {
       }}
     />
   );
-  const information = <InformationPanel subject={subject} />;
+  const filtered = filter.date !== undefined || filter.refs.length > 0;
+  const information = (
+    <InformationPanel
+      subject={subject}
+      view={filtered && months && total > 0 ? { filter: listed, months } : undefined}
+    />
+  );
 
   return (
     <RefNavigationContext value={refNavigation}>
@@ -274,6 +297,15 @@ export function LibraryScreen() {
                 onFilter={step}
                 view={view}
                 narrow={narrow}
+                display={
+                  display && (
+                    <DisplayControls
+                      display={display}
+                      onChange={change}
+                      onFollowType={followType}
+                    />
+                  )
+                }
                 total={total}
                 selected={count}
                 covered={covered}
@@ -311,11 +343,7 @@ export function LibraryScreen() {
                 onFold={(folded) => {
                   changePreferences({ refHeader: !folded });
                 }}
-                selectedPhoto={
-                  current
-                    ? { identifier: current.identifier, imageVersion: current.imageVersion }
-                    : null
-                }
+                selectedPhoto={selectedPhoto}
                 onDeleted={(identifier) => {
                   step(removeRefStep(filter, identifier), true);
                 }}
@@ -363,7 +391,8 @@ export function LibraryScreen() {
                   <Grid
                     ref={grid}
                     months={months}
-                    filter={filter}
+                    filter={listed}
+                    grouping={grouping ?? 'month'}
                     selection={selection}
                     cursor={index}
                     narrow={narrow}
@@ -391,7 +420,7 @@ export function LibraryScreen() {
                   <Viewer
                     ref={viewer}
                     months={months}
-                    filter={filter}
+                    filter={listed}
                     index={Math.min(index, total - 1)}
                     selection={selection}
                     screen={view === 'screen'}
@@ -453,7 +482,17 @@ export function LibraryScreen() {
               </Dialog>
             </>
           )}
-          {annotations.dialogs}
+          {annotations.dialogs({
+            selectedPhoto,
+            onDeleted: (identifier) => {
+              if (filter.refs.includes(identifier)) step(removeRefStep(filter, identifier), true);
+            },
+            onMerged: (identifier, into) => {
+              if (filter.refs.includes(identifier)) {
+                step(replaceRefStep(filter, identifier, into), true);
+              }
+            },
+          })}
           <ShortcutsDialog
             isOpen={help}
             onClose={() => {

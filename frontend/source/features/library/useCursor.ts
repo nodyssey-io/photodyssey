@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { mediaItemQuery } from './api';
+import { mediaItemQuery, type ListedFilter } from './api';
 import { monthKeyOf } from './filter';
 import type { MonthCount } from './geometry';
 import { monthSpans, useTimelineItems } from './useTimelineItems';
@@ -17,8 +17,9 @@ export interface Cursor {
 export function useCursor(
   months: readonly MonthCount[] | undefined,
   navigation: ReturnType<typeof useViewerNavigation>,
+  listed: ListedFilter,
 ) {
-  const { filter, photo, view, replacePhoto } = navigation;
+  const { photo, view, replacePhoto } = navigation;
   const [cursor, setCursor] = useState<Cursor | null>(null);
   /** A photo named by the address whose position is not known yet. */
   const [wanted, setWanted] = useState(photo ?? null);
@@ -58,7 +59,7 @@ export function useCursor(
       ? [{ start: wantedSpan.first, end: wantedSpan.first + wantedSpan.count - 1 }]
       : []),
   ];
-  const items = useTimelineItems(months, filter, bands);
+  const items = useTimelineItems(months, listed, bands);
 
   const wantedIndex = wanted ? items.indexOf(wanted) : undefined;
   const monthLoaded = wantedSpan ? items.itemAt(wantedSpan.first) !== undefined : false;

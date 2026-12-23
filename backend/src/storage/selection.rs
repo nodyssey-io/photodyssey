@@ -11,7 +11,8 @@ use sqlx::{AssertSqlSafe, Row as _, SqliteConnection};
 use super::refs::ref_uses;
 use super::{Database, StorageError};
 use crate::domain::{
-    DateFilter, DateRange, MediaIdentifier, MediaKind, MediaSummary, RefNumber, image_version,
+    DateFilter, DateRange, MediaIdentifier, MediaKind, MediaSummary, RefNumber, SortOrder,
+    image_version,
 };
 
 /// Items by capture date and by the refs they carry.
@@ -205,13 +206,14 @@ impl Database {
             .collect())
     }
 
-    /// The items of a filter captured in a range, or without a date when there is none,
-    /// newest first.
+    /// The items of a filter captured in a range, or without a date when there is none, in
+    /// the order asked for.
     pub(crate) async fn list_filtered(
         &self,
         connection: &mut SqliteConnection,
         range: Option<&DateRange>,
         filter: &MediaFilter,
+        order: SortOrder,
     ) -> Result<Vec<MediaSummary>, StorageError> {
         let mut condition = Condition::default();
         match range {
@@ -222,9 +224,14 @@ impl Database {
             let direct = filter.direct && index + 1 == filter.refs.len();
             condition.and(&carried_by_item(number, direct));
         }
+        // Ascending is the exact reverse, but for the items without a date, which have no
+        // order of their own.
+        let sorting = match (order, range) {
+            (SortOrder::Ascending, Some(_)) => "captured_at_local, identifier DESC",
+            _ => "captured_at_local DESC, identifier",
+        };
         let sql = format!(
-            "SELECT {SUMMARY_COLUMNS} FROM media_items WHERE {}
-             ORDER BY captured_at_local DESC, identifier",
+            "SELECT {SUMMARY_COLUMNS} FROM media_items WHERE {} ORDER BY {sorting}",
             condition.sql()
         );
         let mut query = sqlx::query(AssertSqlSafe(sql));

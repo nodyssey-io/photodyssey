@@ -7,7 +7,10 @@ use jiff::Timestamp;
 use sqlx::SqliteConnection;
 
 use super::{Database, StorageError};
-use crate::domain::{Catalog, RefIdentifier, RefNode, RefNumber, RefType, RefTypeNames, name_key};
+use crate::domain::{
+    Catalog, Grouping, RefIdentifier, RefNode, RefNumber, RefType, RefTypeNames, SortOrder,
+    name_key,
+};
 
 /// What is stored of a ref besides its place in the tree.
 #[derive(Debug, Clone)]
@@ -15,6 +18,9 @@ pub struct StoredRef {
     pub description: String,
     pub cover: Option<String>,
     pub revision: i64,
+    /// Without a value, the one of the type applies.
+    pub sort_order: Option<SortOrder>,
+    pub grouping: Option<Grouping>,
 }
 
 #[derive(Debug, Clone)]
@@ -23,6 +29,8 @@ pub struct NewRefTypeRecord<'a> {
     pub names: &'a RefTypeNames,
     pub icon: &'a str,
     pub color: &'a str,
+    pub sort_order: SortOrder,
+    pub grouping: Grouping,
 }
 
 /// Where a text that mentions refs is stored.
@@ -53,28 +61,40 @@ fn numbers_json(numbers: &[RefNumber]) -> String {
     format!("[{}]", list.join(","))
 }
 
+fn sort_order(name: &str) -> Result<SortOrder, StorageError> {
+    SortOrder::from_name(name).ok_or(StorageError::Corrupted("sort order"))
+}
+
+fn grouping(name: &str) -> Result<Grouping, StorageError> {
+    Grouping::from_name(name).ok_or(StorageError::Corrupted("grouping"))
+}
+
 async fn load_catalog(connection: &mut SqliteConnection) -> Result<Catalog, StorageError> {
     let types = sqlx::query!(
         r#"SELECT key AS "key!", name_en, name_fr, icon, color,
                   visible_to_guests AS "visible_to_guests!: bool",
-                  built_in AS "built_in!: bool"
+                  built_in AS "built_in!: bool", sort_order, grouping
            FROM ref_types ORDER BY position, key"#
     )
     .fetch_all(&mut *connection)
     .await?
     .into_iter()
-    .map(|row| RefType {
-        key: row.key,
-        built_in: row.built_in,
-        names: RefTypeNames {
-            en: row.name_en,
-            fr: row.name_fr,
-        },
-        icon: row.icon,
-        color: row.color,
-        visible_to_guests: row.visible_to_guests,
+    .map(|row| {
+        Ok(RefType {
+            key: row.key,
+            built_in: row.built_in,
+            names: RefTypeNames {
+                en: row.name_en,
+                fr: row.name_fr,
+            },
+            icon: row.icon,
+            color: row.color,
+            visible_to_guests: row.visible_to_guests,
+            sort_order: sort_order(&row.sort_order)?,
+            grouping: grouping(&row.grouping)?,
+        })
     })
-    .collect();
+    .collect::<Result<_, StorageError>>()?;
     let mut aliases: HashMap<i64, Vec<String>> = HashMap::new();
     for row in sqlx::query!("SELECT ref_node, alias FROM ref_aliases ORDER BY ref_node, rowid")
         .fetch_all(&mut *connection)
@@ -345,17 +365,43 @@ pub(crate) async fn stored_ref(
     connection: &mut SqliteConnection,
     number: RefNumber,
 ) -> Result<Option<StoredRef>, StorageError> {
-    Ok(sqlx::query!(
-        "SELECT description, cover, revision FROM ref_nodes WHERE number = ?",
+    sqlx::query!(
+        "SELECT description, cover, revision, sort_order, grouping FROM ref_nodes
+         WHERE number = ?",
         number.0
     )
     .fetch_optional(&mut *connection)
     .await?
-    .map(|row| StoredRef {
-        description: row.description,
-        cover: row.cover,
-        revision: row.revision,
-    }))
+    .map(|row| {
+        Ok(StoredRef {
+            description: row.description,
+            cover: row.cover,
+            revision: row.revision,
+            sort_order: row.sort_order.as_deref().map(sort_order).transpose()?,
+            grouping: row.grouping.as_deref().map(grouping).transpose()?,
+        })
+    })
+    .transpose()
+}
+
+/// Sets how the photos of a ref are shown. The revision stays: no edit is overtaken.
+pub(crate) async fn set_display(
+    connection: &mut SqliteConnection,
+    number: RefNumber,
+    sort_order: Option<SortOrder>,
+    grouping: Option<Grouping>,
+) -> Result<(), StorageError> {
+    let sort_order = sort_order.map(SortOrder::name);
+    let grouping = grouping.map(Grouping::name);
+    sqlx::query!(
+        "UPDATE ref_nodes SET sort_order = ?, grouping = ? WHERE number = ?",
+        sort_order,
+        grouping,
+        number.0
+    )
+    .execute(&mut *connection)
+    .await?;
+    Ok(())
 }
 
 pub(crate) async fn set_cover(
@@ -390,15 +436,20 @@ pub(crate) async fn insert_ref_type(
     connection: &mut SqliteConnection,
     ref_type: &NewRefTypeRecord<'_>,
 ) -> Result<(), StorageError> {
+    let sort_order = ref_type.sort_order.name();
+    let grouping = ref_type.grouping.name();
     sqlx::query!(
         "INSERT INTO ref_types
-             (key, name_en, name_fr, icon, color, visible_to_guests, built_in, position)
-         VALUES (?, ?, ?, ?, ?, 1, 0, 1000)",
+             (key, name_en, name_fr, icon, color, visible_to_guests, built_in, position,
+              sort_order, grouping)
+         VALUES (?, ?, ?, ?, ?, 1, 0, 1000, ?, ?)",
         ref_type.key,
         ref_type.names.en,
         ref_type.names.fr,
         ref_type.icon,
         ref_type.color,
+        sort_order,
+        grouping,
     )
     .execute(&mut *connection)
     .await?;
@@ -409,15 +460,19 @@ pub(crate) async fn update_ref_type(
     connection: &mut SqliteConnection,
     ref_type: &RefType,
 ) -> Result<(), StorageError> {
+    let sort_order = ref_type.sort_order.name();
+    let grouping = ref_type.grouping.name();
     sqlx::query!(
         "UPDATE ref_types SET name_en = ?, name_fr = ?, icon = ?, color = ?,
-             visible_to_guests = ?
+             visible_to_guests = ?, sort_order = ?, grouping = ?
          WHERE key = ?",
         ref_type.names.en,
         ref_type.names.fr,
         ref_type.icon,
         ref_type.color,
         ref_type.visible_to_guests,
+        sort_order,
+        grouping,
         ref_type.key,
     )
     .execute(&mut *connection)

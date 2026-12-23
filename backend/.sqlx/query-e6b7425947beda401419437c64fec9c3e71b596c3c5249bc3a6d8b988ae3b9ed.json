@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT key AS \"key!\", name_en, name_fr, icon, color,\n                  visible_to_guests AS \"visible_to_guests!: bool\",\n                  built_in AS \"built_in!: bool\"\n           FROM ref_types ORDER BY position, key",
+  "query": "SELECT key AS \"key!\", name_en, name_fr, icon, color,\n                  visible_to_guests AS \"visible_to_guests!: bool\",\n                  built_in AS \"built_in!: bool\", sort_order, grouping\n           FROM ref_types ORDER BY position, key",
   "describe": {
     "columns": [
       {
@@ -79,6 +79,28 @@
             "name": "built_in"
           }
         }
+      },
+      {
+        "name": "sort_order",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "name": "grouping",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "grouping"
+          }
+        }
       }
     ],
     "parameters": {
@@ -91,8 +113,10 @@
       false,
       false,
       false,
+      false,
+      false,
       false
     ]
   },
-  "hash": "7f475bd549453b41a904a9210fec2012c3f69f40e7f126bdf2dfab90d764cd74"
+  "hash": "e6b7425947beda401419437c64fec9c3e71b596c3c5249bc3a6d8b988ae3b9ed"
 }

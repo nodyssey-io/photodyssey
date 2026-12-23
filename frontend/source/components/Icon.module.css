@@ -14,6 +14,10 @@
   content: '✕';
 }
 
+.reset::before {
+  content: '↺';
+}
+
 .back::before {
   content: '←';
 }
@@ -57,4 +61,51 @@
     var(--corner) left bottom / 2px 5px,
     var(--corner) right bottom / 6px 2px,
     var(--corner) right bottom / 2px 5px;
+}
+
+/* Three dots. */
+.more {
+  display: block;
+  width: 3px;
+  height: 3px;
+  margin: auto;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow:
+    -6px 0 0 currentcolor,
+    6px 0 0 currentcolor;
+}
+
+/* An arrow: up from the oldest, down from the newest. */
+.ascending,
+.descending {
+  display: inline-block;
+  width: 2px;
+  height: 0.8em;
+  margin: 0 4px;
+  background: currentcolor;
+  position: relative;
+  vertical-align: middle;
+}
+
+.ascending::after,
+.descending::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentcolor;
+  border-left: 2px solid currentcolor;
+  rotate: 45deg;
+}
+
+.ascending::after {
+  top: 1px;
+}
+
+.descending::after {
+  bottom: 1px;
+  rotate: 225deg;
 }

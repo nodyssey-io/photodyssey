@@ -1,5 +1,6 @@
 // Above the photos: the panels, the trail, the selection and the ways to show photos.
 
+import type { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -30,6 +31,8 @@ interface LibraryToolbarProps {
   onFullScreen: () => void;
   onHelp: () => void;
   covered: boolean;
+  /** The order and grouping of the grid. */
+  display: ReactNode;
 }
 
 export function LibraryToolbar(properties: LibraryToolbarProps) {
@@ -59,11 +62,22 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
               values={{ count: selected, formattedCount: numbers.integer(selected) }}
             />
           </span>
-          <Button onPress={properties.onClearSelection}>
-            <FormattedMessage id="library.clearSelection" />
+          <Button
+            aria-label={intl.formatMessage({ id: 'library.clearSelection' })}
+            onPress={properties.onClearSelection}
+          >
+            {/* Between both panels there is only room for a sign. */}
+            {!narrow && properties.information ? (
+              <span title={intl.formatMessage({ id: 'library.clearSelection' })}>
+                <Icon name="cross" />
+              </span>
+            ) : (
+              <FormattedMessage id="library.clearSelection" />
+            )}
           </Button>
         </>
       )}
+      {view === 'grid' && properties.display}
       {view === 'grid' && !narrow && (
         <>
           <Button onPress={properties.onSelectAll}>

@@ -2,7 +2,7 @@
 // that a failure or an ended session does not lose them.
 
 import type { RefDetail } from '../../generated';
-import type { ParentChoice } from './RefFields';
+import { parentValue, type ParentValue } from './RefFields';
 
 export interface Cover {
   identifier: string;
@@ -13,7 +13,7 @@ export interface RefForm {
   revision: number;
   refType: string;
   name: string;
-  parent: ParentChoice | null;
+  parent: ParentValue;
   aliases: string[];
   description: string;
   cover: Cover | null;
@@ -25,9 +25,14 @@ export function formOf(ref: RefDetail): RefForm {
     revision: ref.revision,
     refType: ref.refType,
     name: ref.name,
-    parent: parent
-      ? { identifier: parent.identifier, path: ref.ancestors.map((each) => each.name).join(' / ') }
-      : null,
+    parent: parentValue(
+      parent
+        ? {
+            identifier: parent.identifier,
+            path: ref.ancestors.map((each) => each.name).join(' / '),
+          }
+        : null,
+    ),
     aliases: [...ref.aliases],
     description: ref.description.raw,
     cover: ref.cover
@@ -42,7 +47,7 @@ export function changeOf(form: RefForm) {
     revision: form.revision,
     refType: form.refType,
     name: form.name,
-    parent: form.parent?.identifier ?? null,
+    parent: form.parent.parent?.identifier ?? null,
     aliases: form.aliases.map((alias) => alias.trim()).filter(Boolean),
     description: form.description,
     cover: form.cover?.identifier ?? null,

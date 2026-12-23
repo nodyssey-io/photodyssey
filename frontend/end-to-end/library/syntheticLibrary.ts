@@ -85,6 +85,13 @@ export const identifierOf = (number: number) =>
 
 export const numberOf = (identifier: string) => Number(identifier.slice(-12));
 
+/** Months are written newest first; the undated come last in both orders. */
+function inOrder<T extends { month: string }>(months: readonly T[], order: string): T[] {
+  if (order !== 'ascending') return [...months];
+  const dated = months.filter(({ month }) => month !== 'undated').reverse();
+  return [...dated, ...months.filter(({ month }) => month === 'undated')];
+}
+
 export class SyntheticLibrary {
   readonly months: readonly MonthSpecification[];
   /** Number of the first item of each month. */
@@ -153,17 +160,49 @@ export class SyntheticLibrary {
     return this.matching(date, keep).flatMap((each) => each.numbers);
   }
 
-  timeline(date: string | null, keep?: (number: number) => boolean) {
+  timeline(
+    date: string | null,
+    keep?: (number: number) => boolean,
+    order = 'descending',
+    days = false,
+  ) {
     const months =
       keep || date?.length === 10
         ? this.matching(date, keep).map(({ month, numbers }) => ({ month, count: numbers.length }))
         : this.months.filter(({ month }) => !date || month.startsWith(date) || date === month);
-    return { totalCount: months.reduce((sum, month) => sum + month.count, 0), months };
+    return {
+      totalCount: months.reduce((sum, month) => sum + month.count, 0),
+      months: inOrder(months, order).map(({ month, count }) => ({
+        month,
+        count,
+        days: days && month !== 'undated' ? this.daysOf(month, date, keep, order) : null,
+      })),
+    };
   }
 
-  month(month: string, date: string | null, keep?: (number: number) => boolean) {
+  private daysOf(
+    month: string,
+    date: string | null,
+    keep: ((number: number) => boolean) | undefined,
+    order: string,
+  ) {
+    const counts = new Map<string, number>();
+    for (const item of this.month(month, date, keep, order).items) {
+      const day = item.capturedAtLocal?.slice(0, 10) ?? '';
+      counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    return [...counts].map(([day, count]) => ({ day, count }));
+  }
+
+  month(
+    month: string,
+    date: string | null,
+    keep?: (number: number) => boolean,
+    order = 'descending',
+  ) {
     const found = this.matching(date, keep).find((each) => each.month === month);
-    return { month, items: (found?.numbers ?? []).map((number) => this.item(number)) };
+    const items = (found?.numbers ?? []).map((number) => this.item(number));
+    return { month, items: order === 'ascending' ? items.reverse() : items };
   }
 
   dates() {

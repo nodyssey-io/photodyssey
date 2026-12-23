@@ -17,5 +17,7 @@ pub use library::{
     DateTree, DirectoryEntry, DirectoryListing, Failure, ImageFile, IndexingState, IndexingStatus,
     Library, LibraryError, MediaPlace, MonthCount, OriginalFile, SourceDirectory, Timeline,
 };
-pub use refs::{PendingRef, RefChange, RefDetail, RefEntry, RefTypeEntry, Suggestion};
+pub use refs::{
+    PendingRef, RefChange, RefDetail, RefEntry, RefTypeEntry, RefTypeStyle, Suggestion,
+};
 pub use texts::{Ancestor, Annotated, Issue, IssueCode, Label};

@@ -20,8 +20,20 @@ interface RefPickerProps {
   /** Refs that cannot be chosen. */
   exclude?: readonly string[];
   onPick: (ref: RefSuggestion) => void;
-  /** Given when the ref can also be created. */
-  onCreate?: ((refType: string, name: string) => void) | undefined;
+  /**
+   * Given when the ref can also be created: with the type when "type/name" was typed, without one
+   * when it is still to be asked.
+   */
+  onCreate?: ((refType: string | null, name: string) => void) | undefined;
+  /** As a field of a form: it shows the choice made, and lists only while something is typed. */
+  field?: PickerField | undefined;
+}
+
+export interface PickerField {
+  text: string;
+  /** The path of the ref chosen, empty without one. */
+  chosen: string;
+  onText: (text: string) => void;
 }
 
 type Option =
@@ -29,32 +41,37 @@ type Option =
   | { kind: 'create'; refType: string; name: string }
   | { kind: 'chooseType'; name: string };
 
-export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: RefPickerProps) {
+export function RefPicker(properties: RefPickerProps) {
+  const { label, autoFocus, exclude = [], onPick, onCreate, field } = properties;
   const intl = useIntl();
   const { numbers } = useLocalization();
   const { refTypes, find, nameOf } = useRefTypes();
   const identifier = useId();
-  const [text, setText] = useState('');
+  const [ownText, setOwnText] = useState('');
   const [active, setActive] = useState(0);
-  /** The name for which a type is being chosen. */
-  const [naming, setNaming] = useState<string | null>(null);
+  const [unfolded, setUnfolded] = useState(false);
+  const text = field ? field.text : ownText;
+  const open = !field || unfolded;
+  // The choice made is not a search: everything is offered beside it.
+  const searched = field && text === field.chosen ? '' : text;
   const list = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-  const typed = useRef(text);
+  const typed = useRef(searched);
   useEffect(() => {
-    typed.current = text;
-  }, [text]);
+    typed.current = searched;
+  }, [searched]);
 
-  const asked = useDebounced(text, 100);
-  const suggestions = useQuery({ ...suggestionsQuery(asked), placeholderData: keepPreviousData });
+  const asked = useDebounced(searched, 100);
+  const suggestions = useQuery({
+    ...suggestionsQuery(asked),
+    placeholderData: keepPreviousData,
+    enabled: open,
+  });
   // Enter must not take a suggestion made for a text typed before.
-  const fresh = asked === text && !suggestions.isPlaceholderData && !suggestions.isPending;
+  const fresh = asked === searched && !suggestions.isPlaceholderData && !suggestions.isPending;
 
-  const chooseType = naming === null ? null : refTypes.map((type) => type.key);
   const optionsFor = (forText: string, all: readonly RefSuggestion[]): Option[] => {
-    if (chooseType) {
-      return chooseType.map((refType) => ({ kind: 'create', refType, name: naming ?? '' }));
-    }
+    if (!open) return [];
     const refs = all.filter((ref) => !exclude.includes(ref.identifier));
     const found: Option[] = refs.map((ref) => ({ kind: 'ref', ref }));
     const named = onCreate && forText.trim() ? readTypedRef(forText, refTypes) : null;
@@ -66,7 +83,7 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
     else if (!exists) found.push({ kind: 'create', refType: named.refType, name: named.name });
     return found;
   };
-  const options = optionsFor(text, suggestions.data?.refs ?? []);
+  const options = optionsFor(searched, suggestions.data?.refs ?? []);
   const refs = options.flatMap((option) => (option.kind === 'ref' ? [option.ref] : []));
   const hints = parentHints(refs);
   const current = Math.min(active, options.length - 1);
@@ -74,20 +91,20 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
   const choose = (option: Option | undefined) => {
     switch (option?.kind) {
       case 'ref':
+        setUnfolded(false);
         onPick(option.ref);
         break;
       case 'create':
         onCreate?.(option.refType, option.name);
         break;
       case 'chooseType':
-        setNaming(option.name);
-        setActive(0);
+        onCreate?.(null, option.name);
         break;
     }
   };
   /** Enter pressed before the suggestions arrived: they are waited for, then the first is taken. */
   const chooseFirstWhenKnown = () => {
-    const wanted = text;
+    const wanted = searched;
     void queryClient.query(suggestionsQuery(wanted)).then((data) => {
       if (typed.current === wanted) choose(optionsFor(wanted, data.refs)[0]);
     });
@@ -102,11 +119,7 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
   return (
     <div className={styles.picker}>
       <label htmlFor={`${identifier}-input`} className={styles.label}>
-        {naming === null ? (
-          label
-        ) : (
-          <FormattedMessage id="picker.typeFor" values={{ name: naming }} />
-        )}
+        {label}
       </label>
       <input
         id={`${identifier}-input`}
@@ -121,23 +134,37 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
         autoFocus={autoFocus}
         value={text}
         onChange={(event) => {
-          setText(event.target.value);
+          if (field) field.onText(event.target.value);
+          else setOwnText(event.target.value);
+          setUnfolded(true);
           setActive(0);
-          setNaming(null);
+        }}
+        // Typing replaces the choice made instead of adding to it.
+        onFocus={(event) => {
+          if (field) event.target.select();
+        }}
+        onBlur={() => {
+          setUnfolded(false);
         }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
+            if (!open) {
+              setUnfolded(true);
+              return;
+            }
             const step = event.key === 'ArrowDown' ? 1 : -1;
             setActive((current + step + options.length) % Math.max(1, options.length));
           } else if (event.key === 'Enter') {
+            // Without a list, Enter belongs to the form.
+            if (!open) return;
             event.preventDefault();
-            if (naming !== null || fresh) choose(options[current]);
+            if (fresh) choose(options[current]);
             else chooseFirstWhenKnown();
-          } else if (event.key === 'Escape' && naming !== null) {
+          } else if (event.key === 'Escape' && field && open) {
             event.preventDefault();
             event.stopPropagation();
-            setNaming(null);
+            setUnfolded(false);
           }
         }}
       />
@@ -147,6 +174,7 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
         role="listbox"
         aria-label={label}
         className={styles.options}
+        hidden={!open}
       >
         {options.map((option, position) => (
           // The input keeps the focus and takes the keys.
@@ -216,7 +244,7 @@ export function RefPicker({ label, autoFocus, exclude = [], onPick, onCreate }: 
         ))}
       </div>
       <p role="status" className="visually-hidden">
-        {fresh && intl.formatMessage({ id: 'picker.results' }, { count: refs.length })}
+        {open && fresh && intl.formatMessage({ id: 'picker.results' }, { count: refs.length })}
       </p>
     </div>
   );

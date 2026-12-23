@@ -41,9 +41,13 @@ export function subjectOf({
     if (selection.kind === 'list') {
       return { kind: 'several', count, range: listDateRange(selection), target };
     }
-    const dated = months.filter((month) => month.month !== 'undated');
-    const newest = dated[0]?.month;
-    const oldest = dated.at(-1)?.month;
+    // Listed in either order.
+    const dated = months
+      .map((month) => month.month)
+      .filter((month) => month !== 'undated')
+      .sort();
+    const oldest = dated[0];
+    const newest = dated.at(-1);
     const range = newest && oldest ? { first: oldest, last: newest } : null;
     return { kind: 'several', count, range, target };
   }

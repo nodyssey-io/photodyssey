@@ -1,6 +1,6 @@
 // Choosing, selecting and opening photos of the grid, with the mouse, fingers and keys.
 
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type { MediaSummary } from '../../generated';
 import type { CellPress, GridHandle } from './Grid';
 import type { Command, View } from './keyboard';
@@ -25,6 +25,10 @@ export function useGridActions(properties: GridActionsProps) {
   const index = cursor?.index ?? null;
   const rangeAnchor = useRef<number | null>(null);
   const rangeRequest = useRef(0);
+  /** A range cannot start from a photo of another filter, or listed another way. */
+  const forgetAnchor = useCallback(() => {
+    rangeAnchor.current = null;
+  }, []);
 
   const selectRange = (from: number, to: number) => {
     rangeAnchor.current = from;
@@ -120,9 +124,6 @@ export function useGridActions(properties: GridActionsProps) {
     selectAll: () => {
       setSelection(ALL_SELECTED);
     },
-    /** A range cannot start from a photo of another filter. */
-    forgetAnchor: () => {
-      rangeAnchor.current = null;
-    },
+    forgetAnchor,
   };
 }
