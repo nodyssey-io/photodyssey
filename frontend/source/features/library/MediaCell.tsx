@@ -2,8 +2,8 @@ import { memo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
-import { imageAddress } from './api';
 import styles from './MediaCell.module.css';
+import { useLibrarySource } from './source';
 import { placeholderImage } from './thumbHash';
 
 /** The description of an item for those who do not see it. */
@@ -58,7 +58,7 @@ export function Thumbnail({ item, deferred = false }: { item: MediaSummary; defe
   const [loaded, setLoaded] = useState<string | null>(null);
   const [requested, setRequested] = useState(!deferred);
   if (!deferred && !requested) setRequested(true);
-  const address = imageAddress(item, 'thumbnail');
+  const address = useLibrarySource().imageAddress(item, 'thumbnail');
   const placeholder = loaded === address ? null : placeholderImage(item.placeholder);
   return (
     <span

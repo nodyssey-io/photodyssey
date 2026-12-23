@@ -11,7 +11,7 @@ use crate::storage::Origin;
 /// The order of capture dates; items without a date come last in both.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum SortOrder {
+pub(in crate::http) enum SortOrder {
     Ascending,
     Descending,
 }
@@ -19,7 +19,7 @@ pub(super) enum SortOrder {
 /// What photos are gathered under.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum Grouping {
+pub(in crate::http) enum Grouping {
     Month,
     Day,
     None,
@@ -162,6 +162,8 @@ pub(super) struct RefEntry {
     pub media_count: u64,
     pub child_count: u64,
     pub aliases: Vec<String>,
+    /// The ref or an ancestor has an unexpired share link.
+    pub shared: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -263,6 +265,7 @@ impl From<services::RefEntry> for RefEntry {
             media_count: entry.media_count,
             child_count: entry.child_count,
             aliases: entry.aliases,
+            shared: entry.shared,
         }
     }
 }

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT never_shared AS \"never_shared!: bool\" FROM media_items WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "never_shared!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "never_shared"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "895fd64e0b971d61c1c36a74facf200176d34a041e3780bfa0fe368f5edfac17"
+}

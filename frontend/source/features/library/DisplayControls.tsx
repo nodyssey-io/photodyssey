@@ -24,12 +24,16 @@ interface DisplayControlsProps {
   display: Display;
   onChange: (changes: Partial<Display>) => void;
   onFollowType: (() => void) | undefined;
+  /** What giving up one's own choice goes back to; the type's default unless said. */
+  followLabel?: string | undefined;
 }
 
-export function DisplayControls({ display, onChange, onFollowType }: DisplayControlsProps) {
+export function DisplayControls(properties: DisplayControlsProps) {
+  const { display, onChange, onFollowType } = properties;
   const intl = useIntl();
   const { sortOrder, grouping } = display;
   const order = intl.formatMessage(orderNames[sortOrder]);
+  const follow = properties.followLabel ?? intl.formatMessage({ id: 'display.followType' });
   return (
     <>
       <Button
@@ -57,12 +61,8 @@ export function DisplayControls({ display, onChange, onFollowType }: DisplayCont
         ))}
       </select>
       {onFollowType && (
-        <Button
-          variant="quiet"
-          aria-label={intl.formatMessage({ id: 'display.followType' })}
-          onPress={onFollowType}
-        >
-          <span title={intl.formatMessage({ id: 'display.followType' })}>
+        <Button variant="quiet" aria-label={follow} onPress={onFollowType}>
+          <span title={follow}>
             <Icon name="reset" />
           </span>
         </Button>

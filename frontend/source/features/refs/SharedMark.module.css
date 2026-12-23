@@ -1,0 +1,13 @@
+.mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.mark svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}

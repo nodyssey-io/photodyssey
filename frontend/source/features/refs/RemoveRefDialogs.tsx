@@ -15,6 +15,7 @@ import { invalidateAnnotations } from './api';
 import styles from './dialogs.module.css';
 import { fullPathName } from './refLabels';
 import { RefPicker } from './RefPicker';
+import { LinksWillStop, WillPublish } from './SharingWarnings';
 
 function useRemoval() {
   const queryClient = useQueryClient();
@@ -67,6 +68,7 @@ export function DeleteRefDialog({
             }}
           />
         </p>
+        <LinksWillStop refNode={refNode} />
         <p>
           <FormattedMessage id="remove.irreversible" />
         </p>
@@ -131,6 +133,8 @@ export function MergeRefDialog({
                 }}
               />
             </p>
+            <LinksWillStop refNode={refNode} />
+            {target.shared && refNode.mediaCount > 0 && <WillPublish into={fullPathName(target)} />}
             <p>
               <FormattedMessage id="remove.irreversible" />
             </p>

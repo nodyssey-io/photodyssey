@@ -14,15 +14,15 @@ use utoipa::{IntoParams, ToSchema};
 
 use super::super::{ApplicationState, Problem, ProblemCode};
 use super::refs::ref_identifier;
-use super::shapes::{AnnotatedText, MediaRefEntry, SortOrder};
+use super::shapes::{AnnotatedText, MediaRefEntry, RefLabel, SortOrder};
 use crate::domain::{self, DateFilter, MediaIdentifier, MediaKind, MonthKey};
 use crate::imaging::ImageSize;
 use crate::services;
 
 /// An image address changes with its content, so what it returns never does.
-const LASTING: &str = "private, max-age=31536000, immutable";
+pub(in crate::http) const LASTING: &str = "private, max-age=31536000, immutable";
 /// A smaller image standing in for one that cannot be generated now.
-const PASSING: &str = "private, max-age=60";
+pub(in crate::http) const PASSING: &str = "private, max-age=60";
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -60,7 +60,7 @@ pub(super) struct DateTree {
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
-pub(super) struct DateQuery {
+pub(in crate::http) struct DateQuery {
     /// `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
     date: Option<String>,
     /// Up to 10 ref identifiers, separated by commas: items carrying all of them or their
@@ -72,16 +72,16 @@ pub(super) struct DateQuery {
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
-pub(super) struct OrderQuery {
+pub(in crate::http) struct OrderQuery {
     /// Newest first without it. Items without a date come last in both orders.
-    order: Option<SortOrder>,
+    pub(in crate::http) order: Option<SortOrder>,
 }
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
-pub(super) struct DaysQuery {
+pub(in crate::http) struct DaysQuery {
     /// Also count the items of each day.
-    days: Option<bool>,
+    pub(in crate::http) days: Option<bool>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -114,7 +114,7 @@ pub(super) struct Timeline {
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 #[schema(as = MediaKind)]
-pub(super) enum MediaKindName {
+pub(in crate::http) enum MediaKindName {
     Photo,
     Video,
 }
@@ -170,7 +170,7 @@ pub(super) struct TimelineMonth {
 
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum CapturePrecision {
+pub(in crate::http) enum CapturePrecision {
     Year,
     Month,
     Day,
@@ -223,6 +223,9 @@ pub(super) struct MediaDetail {
     caption: AnnotatedText,
     caption_revision: i64,
     refs: Vec<MediaRefEntry>,
+    never_shared: bool,
+    /// Refs with an unexpired share link through which guests see the item.
+    shared_through: Vec<RefLabel>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -242,7 +245,7 @@ pub(super) struct ImageQuery {
     version: Option<String>,
 }
 
-pub(super) fn filter(
+pub(in crate::http) fn filter(
     query: Result<Query<DateQuery>, QueryRejection>,
 ) -> Result<services::Filter, Problem> {
     let malformed = || Problem::new(ProblemCode::MalformedRequest);
@@ -265,7 +268,7 @@ pub(super) fn filter(
     })
 }
 
-fn accepted<T>(query: Result<Query<T>, QueryRejection>) -> Result<T, Problem> {
+pub(in crate::http) fn accepted<T>(query: Result<Query<T>, QueryRejection>) -> Result<T, Problem> {
     query
         .map(|Query(query)| query)
         .map_err(|_| ProblemCode::MalformedRequest.into())
@@ -494,6 +497,12 @@ pub(super) async fn media_detail(
         caption: annotations.caption.into(),
         caption_revision: annotations.revision,
         refs: annotations.refs.into_iter().map(Into::into).collect(),
+        never_shared: annotations.never_shared,
+        shared_through: annotations
+            .shared_through
+            .into_iter()
+            .map(Into::into)
+            .collect(),
     })
 }
 
@@ -536,7 +545,7 @@ pub(super) async fn get_media_image(
 }
 
 /// `attachment` with the name of the file, in the two forms of RFC 6266.
-fn attachment(name: &[u8]) -> HeaderValue {
+pub(in crate::http) fn attachment(name: &[u8]) -> HeaderValue {
     let mut plain = String::new();
     let mut encoded = String::new();
     for &byte in name {

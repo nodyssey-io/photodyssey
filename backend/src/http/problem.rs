@@ -11,8 +11,9 @@ use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 use crate::authentication::AuthenticationError;
-use crate::services::{AccountError, AnnotationError, LibraryError};
+use crate::services::{AccountError, AnnotationError, LibraryError, SharingError};
 use crate::storage::StorageError;
+use crate::visibility::GuestError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -39,6 +40,9 @@ pub enum ProblemCode {
     InvalidName,
     TextTooLong,
     OperationAlreadyUndone,
+    ShareNotAvailable,
+    ShareSessionRequired,
+    InvalidExpiry,
     InternalError,
 }
 
@@ -46,14 +50,17 @@ impl ProblemCode {
     fn status(self) -> StatusCode {
         match self {
             Self::MalformedRequest => StatusCode::BAD_REQUEST,
-            Self::AuthenticationRequired | Self::InvalidCredentials => StatusCode::UNAUTHORIZED,
+            Self::AuthenticationRequired
+            | Self::InvalidCredentials
+            | Self::ShareSessionRequired => StatusCode::UNAUTHORIZED,
             Self::OriginNotAllowed | Self::InvalidCurrentPassword | Self::PathNotAllowed => {
                 StatusCode::FORBIDDEN
             }
             Self::NotFound
             | Self::DirectoryNotFound
             | Self::ImageNotAvailable
-            | Self::OriginalMissing => StatusCode::NOT_FOUND,
+            | Self::OriginalMissing
+            | Self::ShareNotAvailable => StatusCode::NOT_FOUND,
             Self::SourceDirectoryOverlaps
             | Self::RefTypeExists
             | Self::RefTypeInUse
@@ -64,7 +71,8 @@ impl ProblemCode {
             | Self::PasswordTooShort
             | Self::RefCycle
             | Self::InvalidName
-            | Self::TextTooLong => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::TextTooLong
+            | Self::InvalidExpiry => StatusCode::UNPROCESSABLE_ENTITY,
             Self::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -94,6 +102,9 @@ impl ProblemCode {
             Self::InvalidName => "The name is invalid",
             Self::TextTooLong => "The text is too long",
             Self::OperationAlreadyUndone => "The operation was already undone",
+            Self::ShareNotAvailable => "This share is not available",
+            Self::ShareSessionRequired => "Open the share link again",
+            Self::InvalidExpiry => "The expiry must be in the future",
             Self::InternalError => "Internal error",
         }
     }
@@ -218,6 +229,26 @@ impl From<AnnotationError> for Problem {
             AnnotationError::Storage(_) => return Self::internal(&error),
         };
         Self::new(code)
+    }
+}
+
+impl From<SharingError> for Problem {
+    fn from(error: SharingError) -> Self {
+        match error {
+            SharingError::InvalidExpiry => Self::new(ProblemCode::InvalidExpiry),
+            SharingError::Annotation(error) => error.into(),
+            SharingError::Random => Self::internal(&error),
+        }
+    }
+}
+
+impl From<GuestError> for Problem {
+    fn from(error: GuestError) -> Self {
+        match error {
+            GuestError::NotFound => Self::new(ProblemCode::NotFound),
+            GuestError::Malformed => Self::new(ProblemCode::MalformedRequest),
+            GuestError::Storage(_) => Self::internal(&error),
+        }
     }
 }
 

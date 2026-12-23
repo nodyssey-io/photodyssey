@@ -10,7 +10,7 @@ import { listIdentityProviders, signInWithPassword } from '../../generated';
 import { useDocumentTitle, useLocalization } from '../../localization/context';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { callApi } from './api';
-import { LanguageField } from './LanguageField';
+import { LanguageField } from '../../localization/LanguageField';
 import { sessionQuery } from './session';
 
 export function SignInScreen({ redirectPath }: { redirectPath: string }) {

@@ -81,6 +81,18 @@ export function OperationNotice() {
                 />
               </>
             )}
+            {notice.sharedThrough.length > 0 && (
+              <>
+                {' '}
+                <FormattedMessage
+                  id="operation.sharedThrough"
+                  values={{
+                    count: notice.sharedThrough.length,
+                    names: notice.sharedThrough.join(', '),
+                  }}
+                />
+              </>
+            )}
           </>
         );
       case 'undone':

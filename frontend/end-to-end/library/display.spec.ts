@@ -124,6 +124,8 @@ test('a type says how its refs are shown', async ({ page, backend }) => {
   await dialog.getByRole('button', { name: /Default grouping$/ }).click();
   await page.locator('[role="option"]', { hasText: 'By day' }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
+  // The dialog has a button of the same name as the toolbar, until it is gone.
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'Oldest first' })).toBeVisible();
   await expect(grouping(page)).toHaveValue('day');
   expect(backend.refs.types.find((type) => type.key === 'Person')).toMatchObject({

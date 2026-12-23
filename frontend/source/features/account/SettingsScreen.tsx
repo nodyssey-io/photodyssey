@@ -1,5 +1,6 @@
 import { FormattedMessage } from 'react-intl';
 import { useDocumentTitle } from '../../localization/context';
+import { ShareLinksSection } from '../shareLinks/ShareLinksSection';
 import { SourceDirectoriesSection } from '../sourceDirectories/SourceDirectoriesSection';
 import { AppearanceSection } from './AppearanceSection';
 import { LocalizationForm } from './LocalizationForm';
@@ -14,6 +15,7 @@ export function SettingsScreen() {
         <FormattedMessage id="settings.title" />
       </h1>
       <SourceDirectoriesSection />
+      <ShareLinksSection />
       <AppearanceSection />
       <LocalizationForm />
       <PasswordChangeForm />

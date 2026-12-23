@@ -157,7 +157,7 @@ async fn over_library(
     Ok(condition)
 }
 
-fn summary(row: &SqliteRow) -> Result<MediaSummary, StorageError> {
+pub(super) fn summary(row: &SqliteRow) -> Result<MediaSummary, StorageError> {
     let identifier: String = row.try_get("identifier")?;
     let kind: String = row.try_get("media_kind")?;
     let content_hash: Vec<u8> = row.try_get("content_hash")?;
@@ -176,7 +176,7 @@ fn summary(row: &SqliteRow) -> Result<MediaSummary, StorageError> {
     })
 }
 
-const SUMMARY_COLUMNS: &str = "identifier, media_kind, width, height, duration_seconds,
+pub(super) const SUMMARY_COLUMNS: &str = "identifier, media_kind, width, height, duration_seconds,
     captured_at_local, high_dynamic_range, motion_offset IS NOT NULL AS has_motion,
     content_hash, placeholder, rendering_version";
 

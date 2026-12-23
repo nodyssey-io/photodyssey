@@ -13,6 +13,7 @@ use crate::storage::refs::{
     bump_revision, description_refs, insert_ref, insert_ref_type, mark_used, ref_uses, set_aliases,
     set_cover, set_display, stored_ref,
 };
+use crate::storage::sharing::linked_refs;
 use crate::storage::{NewRefTypeRecord, TextOwner, Transaction};
 
 const DEFAULT_SUGGESTIONS: usize = 20;
@@ -31,6 +32,8 @@ pub struct RefEntry {
     pub media_count: u64,
     pub child_count: u64,
     pub aliases: Vec<String>,
+    /// The ref or an ancestor has an unexpired share link.
+    pub shared: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -83,6 +86,7 @@ fn entry(
     catalog: &Catalog,
     number: RefNumber,
     uses: &HashMap<RefNumber, (u64, Option<i64>)>,
+    linked: &HashSet<RefNumber>,
 ) -> Option<RefEntry> {
     let node = catalog.node(number)?;
     Some(RefEntry {
@@ -90,6 +94,11 @@ fn entry(
         media_count: uses.get(&number).map_or(0, |found| found.0),
         child_count: catalog.children(Some(number)).len() as u64,
         aliases: node.aliases.clone(),
+        shared: !linked.is_empty()
+            && catalog
+                .chain(number)
+                .iter()
+                .any(|node| linked.contains(&node.number)),
     })
 }
 
@@ -310,9 +319,10 @@ impl Annotations {
         numbers: &[RefNumber],
     ) -> Result<Vec<RefEntry>, AnnotationError> {
         let uses = ref_uses(transaction, numbers).await?;
+        let linked = linked_refs(transaction, (self.clock)()).await?;
         Ok(numbers
             .iter()
-            .filter_map(|&number| entry(catalog, number, &uses))
+            .filter_map(|&number| entry(catalog, number, &uses, &linked))
             .collect())
     }
 
@@ -643,12 +653,13 @@ impl Annotations {
                 one.number,
             )
         });
+        let linked = linked_refs(&mut transaction, (self.clock)()).await?;
         Ok(found
             .into_iter()
             .take(limit)
             .filter_map(|one| {
                 Some(Suggestion {
-                    entry: entry(&catalog, one.number, &carried)?,
+                    entry: entry(&catalog, one.number, &carried, &linked)?,
                     matched_alias: one.alias,
                 })
             })

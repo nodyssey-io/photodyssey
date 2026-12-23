@@ -2,7 +2,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { SelectField } from '../../components/SelectField';
 import { changeTheme, isTheme, useTheme } from '../../components/theme';
 import styles from './SettingsScreen.module.css';
-import { useThemeOptions } from './themeOptions';
+import { useThemeOptions } from '../../components/themeOptions';
 
 export function AppearanceSection() {
   const intl = useIntl();

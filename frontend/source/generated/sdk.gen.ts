@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddSourceDirectoryData, AddSourceDirectoryErrors, AddSourceDirectoryResponses, ApplyMediaOperationData, ApplyMediaOperationErrors, ApplyMediaOperationResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateRefData, CreateRefErrors, CreateRefResponses, CreateRefTypeData, CreateRefTypeErrors, CreateRefTypeResponses, DeleteRefData, DeleteRefErrors, DeleteRefResponses, DeleteRefTypeData, DeleteRefTypeErrors, DeleteRefTypeResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetDateTreeData, GetDateTreeErrors, GetDateTreeResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetIndexingStatusData, GetIndexingStatusErrors, GetIndexingStatusResponses, GetMediaImageData, GetMediaImageErrors, GetMediaImageResponses, GetMediaItemData, GetMediaItemErrors, GetMediaItemResponses, GetMediaOriginalData, GetMediaOriginalErrors, GetMediaOriginalResponses, GetRefCountsData, GetRefCountsErrors, GetRefCountsResponses, GetRefData, GetRefErrors, GetRefResponses, GetTimelineData, GetTimelineErrors, GetTimelineMonthData, GetTimelineMonthErrors, GetTimelineMonthResponses, GetTimelineResponses, ListDirectoryEntriesData, ListDirectoryEntriesErrors, ListDirectoryEntriesResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, ListIndexingFailuresData, ListIndexingFailuresErrors, ListIndexingFailuresResponses, ListRefBacklinksData, ListRefBacklinksErrors, ListRefBacklinksResponses, ListRefChildrenData, ListRefChildrenErrors, ListRefChildrenResponses, ListRefsData, ListRefsErrors, ListRefsResponses, ListRefTypesData, ListRefTypesErrors, ListRefTypesResponses, ListSourceDirectoriesData, ListSourceDirectoriesErrors, ListSourceDirectoriesResponses, MergeRefData, MergeRefErrors, MergeRefResponses, PreviewTextData, PreviewTextErrors, PreviewTextResponses, RemoveSourceDirectoryData, RemoveSourceDirectoryErrors, RemoveSourceDirectoryResponses, ScanSourceDirectoryData, ScanSourceDirectoryErrors, ScanSourceDirectoryResponses, SetRefDisplayData, SetRefDisplayErrors, SetRefDisplayResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, SuggestRefsData, SuggestRefsErrors, SuggestRefsResponses, SummarizeSelectionData, SummarizeSelectionErrors, SummarizeSelectionResponses, UndoMediaOperationData, UndoMediaOperationErrors, UndoMediaOperationResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses, UpdateCaptionData, UpdateCaptionErrors, UpdateCaptionResponses, UpdateIndexingStatusData, UpdateIndexingStatusErrors, UpdateIndexingStatusResponses, UpdateRefData, UpdateRefErrors, UpdateRefResponses, UpdateRefTypeData, UpdateRefTypeErrors, UpdateRefTypeResponses } from './types.gen';
+import type { AddSourceDirectoryData, AddSourceDirectoryErrors, AddSourceDirectoryResponses, ApplyMediaOperationData, ApplyMediaOperationErrors, ApplyMediaOperationResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateRefData, CreateRefErrors, CreateRefResponses, CreateRefTypeData, CreateRefTypeErrors, CreateRefTypeResponses, CreateShareLinkData, CreateShareLinkErrors, CreateShareLinkResponses, DeleteRefData, DeleteRefErrors, DeleteRefResponses, DeleteRefTypeData, DeleteRefTypeErrors, DeleteRefTypeResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetDateTreeData, GetDateTreeErrors, GetDateTreeResponses, GetGuestDateTreeData, GetGuestDateTreeErrors, GetGuestDateTreeResponses, GetGuestMediaImageData, GetGuestMediaImageErrors, GetGuestMediaImageResponses, GetGuestMediaItemData, GetGuestMediaItemErrors, GetGuestMediaItemResponses, GetGuestMediaOriginalData, GetGuestMediaOriginalErrors, GetGuestMediaOriginalResponses, GetGuestRefData, GetGuestRefErrors, GetGuestRefResponses, GetGuestTimelineData, GetGuestTimelineErrors, GetGuestTimelineMonthData, GetGuestTimelineMonthErrors, GetGuestTimelineMonthResponses, GetGuestTimelineResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetIndexingStatusData, GetIndexingStatusErrors, GetIndexingStatusResponses, GetMediaImageData, GetMediaImageErrors, GetMediaImageResponses, GetMediaItemData, GetMediaItemErrors, GetMediaItemResponses, GetMediaOriginalData, GetMediaOriginalErrors, GetMediaOriginalResponses, GetRefCountsData, GetRefCountsErrors, GetRefCountsResponses, GetRefData, GetRefErrors, GetRefResponses, GetShareData, GetShareErrors, GetShareResponses, GetTimelineData, GetTimelineErrors, GetTimelineMonthData, GetTimelineMonthErrors, GetTimelineMonthResponses, GetTimelineResponses, ListDirectoryEntriesData, ListDirectoryEntriesErrors, ListDirectoryEntriesResponses, ListGuestRefChildrenData, ListGuestRefChildrenErrors, ListGuestRefChildrenResponses, ListGuestRefsData, ListGuestRefsErrors, ListGuestRefsResponses, ListGuestRefTypesData, ListGuestRefTypesErrors, ListGuestRefTypesResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, ListIndexingFailuresData, ListIndexingFailuresErrors, ListIndexingFailuresResponses, ListRefBacklinksData, ListRefBacklinksErrors, ListRefBacklinksResponses, ListRefChildrenData, ListRefChildrenErrors, ListRefChildrenResponses, ListRefsData, ListRefsErrors, ListRefsResponses, ListRefTypesData, ListRefTypesErrors, ListRefTypesResponses, ListShareLinksData, ListShareLinksErrors, ListShareLinksResponses, ListSourceDirectoriesData, ListSourceDirectoriesErrors, ListSourceDirectoriesResponses, MergeRefData, MergeRefErrors, MergeRefResponses, OpenSharePreviewData, OpenSharePreviewErrors, OpenSharePreviewResponses, OpenShareSessionData, OpenShareSessionErrors, OpenShareSessionResponses, PreviewShareData, PreviewShareErrors, PreviewShareResponses, PreviewTextData, PreviewTextErrors, PreviewTextResponses, RemoveSourceDirectoryData, RemoveSourceDirectoryErrors, RemoveSourceDirectoryResponses, ReplaceShareAddressData, ReplaceShareAddressErrors, ReplaceShareAddressResponses, RevokeShareLinkData, RevokeShareLinkErrors, RevokeShareLinkResponses, ScanSourceDirectoryData, ScanSourceDirectoryErrors, ScanSourceDirectoryResponses, SetMediaSharingData, SetMediaSharingErrors, SetMediaSharingResponses, SetRefDisplayData, SetRefDisplayErrors, SetRefDisplayResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, SuggestRefsData, SuggestRefsErrors, SuggestRefsResponses, SummarizeSelectionData, SummarizeSelectionErrors, SummarizeSelectionResponses, UndoMediaOperationData, UndoMediaOperationErrors, UndoMediaOperationResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses, UpdateCaptionData, UpdateCaptionErrors, UpdateCaptionResponses, UpdateIndexingStatusData, UpdateIndexingStatusErrors, UpdateIndexingStatusResponses, UpdateRefData, UpdateRefErrors, UpdateRefResponses, UpdateRefTypeData, UpdateRefTypeErrors, UpdateRefTypeResponses, UpdateShareLinkData, UpdateShareLinkErrors, UpdateShareLinkResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -65,6 +65,15 @@ export const applyMediaOperation = <ThrowOnError extends boolean = false>(option
 });
 
 export const undoMediaOperation = <ThrowOnError extends boolean = false>(options: Options<UndoMediaOperationData, ThrowOnError>): RequestResult<UndoMediaOperationResponses, UndoMediaOperationErrors, ThrowOnError> => (options.client ?? client).post<UndoMediaOperationResponses, UndoMediaOperationErrors, ThrowOnError>({ url: '/api/admin/media-operations/{identifier}/undo', ...options });
+
+export const setMediaSharing = <ThrowOnError extends boolean = false>(options: Options<SetMediaSharingData, ThrowOnError>): RequestResult<SetMediaSharingResponses, SetMediaSharingErrors, ThrowOnError> => (options.client ?? client).post<SetMediaSharingResponses, SetMediaSharingErrors, ThrowOnError>({
+    url: '/api/admin/media-sharing',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const getMediaItem = <ThrowOnError extends boolean = false>(options: Options<GetMediaItemData, ThrowOnError>): RequestResult<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError> => (options.client ?? client).get<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}', ...options });
 
@@ -175,6 +184,41 @@ export const signInWithPassword = <ThrowOnError extends boolean = false>(options
     }
 });
 
+export const listShareLinks = <ThrowOnError extends boolean = false>(options?: Options<ListShareLinksData, ThrowOnError>): RequestResult<ListShareLinksResponses, ListShareLinksErrors, ThrowOnError> => (options?.client ?? client).get<ListShareLinksResponses, ListShareLinksErrors, ThrowOnError>({ url: '/api/admin/share-links', ...options });
+
+export const createShareLink = <ThrowOnError extends boolean = false>(options: Options<CreateShareLinkData, ThrowOnError>): RequestResult<CreateShareLinkResponses, CreateShareLinkErrors, ThrowOnError> => (options.client ?? client).post<CreateShareLinkResponses, CreateShareLinkErrors, ThrowOnError>({
+    url: '/api/admin/share-links',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const revokeShareLink = <ThrowOnError extends boolean = false>(options: Options<RevokeShareLinkData, ThrowOnError>): RequestResult<RevokeShareLinkResponses, RevokeShareLinkErrors, ThrowOnError> => (options.client ?? client).delete<RevokeShareLinkResponses, RevokeShareLinkErrors, ThrowOnError>({ url: '/api/admin/share-links/{identifier}', ...options });
+
+export const updateShareLink = <ThrowOnError extends boolean = false>(options: Options<UpdateShareLinkData, ThrowOnError>): RequestResult<UpdateShareLinkResponses, UpdateShareLinkErrors, ThrowOnError> => (options.client ?? client).put<UpdateShareLinkResponses, UpdateShareLinkErrors, ThrowOnError>({
+    url: '/api/admin/share-links/{identifier}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const replaceShareAddress = <ThrowOnError extends boolean = false>(options: Options<ReplaceShareAddressData, ThrowOnError>): RequestResult<ReplaceShareAddressResponses, ReplaceShareAddressErrors, ThrowOnError> => (options.client ?? client).post<ReplaceShareAddressResponses, ReplaceShareAddressErrors, ThrowOnError>({ url: '/api/admin/share-links/{identifier}/address', ...options });
+
+export const openSharePreview = <ThrowOnError extends boolean = false>(options: Options<OpenSharePreviewData, ThrowOnError>): RequestResult<OpenSharePreviewResponses, OpenSharePreviewErrors, ThrowOnError> => (options.client ?? client).post<OpenSharePreviewResponses, OpenSharePreviewErrors, ThrowOnError>({ url: '/api/admin/share-links/{identifier}/preview', ...options });
+
+export const previewShare = <ThrowOnError extends boolean = false>(options: Options<PreviewShareData, ThrowOnError>): RequestResult<PreviewShareResponses, PreviewShareErrors, ThrowOnError> => (options.client ?? client).post<PreviewShareResponses, PreviewShareErrors, ThrowOnError>({
+    url: '/api/admin/share-previews',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const listSourceDirectories = <ThrowOnError extends boolean = false>(options?: Options<ListSourceDirectoriesData, ThrowOnError>): RequestResult<ListSourceDirectoriesResponses, ListSourceDirectoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListSourceDirectoriesResponses, ListSourceDirectoriesErrors, ThrowOnError>({ url: '/api/admin/source-directories', ...options });
 
 export const addSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<AddSourceDirectoryData, ThrowOnError>): RequestResult<AddSourceDirectoryResponses, AddSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).post<AddSourceDirectoryResponses, AddSourceDirectoryErrors, ThrowOnError>({
@@ -202,5 +246,36 @@ export const previewText = <ThrowOnError extends boolean = false>(options: Optio
 export const getTimeline = <ThrowOnError extends boolean = false>(options?: Options<GetTimelineData, ThrowOnError>): RequestResult<GetTimelineResponses, GetTimelineErrors, ThrowOnError> => (options?.client ?? client).get<GetTimelineResponses, GetTimelineErrors, ThrowOnError>({ url: '/api/admin/timeline', ...options });
 
 export const getTimelineMonth = <ThrowOnError extends boolean = false>(options: Options<GetTimelineMonthData, ThrowOnError>): RequestResult<GetTimelineMonthResponses, GetTimelineMonthErrors, ThrowOnError> => (options.client ?? client).get<GetTimelineMonthResponses, GetTimelineMonthErrors, ThrowOnError>({ url: '/api/admin/timeline/{month}', ...options });
+
+export const getShare = <ThrowOnError extends boolean = false>(options: Options<GetShareData, ThrowOnError>): RequestResult<GetShareResponses, GetShareErrors, ThrowOnError> => (options.client ?? client).get<GetShareResponses, GetShareErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}', ...options });
+
+export const getGuestDateTree = <ThrowOnError extends boolean = false>(options: Options<GetGuestDateTreeData, ThrowOnError>): RequestResult<GetGuestDateTreeResponses, GetGuestDateTreeErrors, ThrowOnError> => (options.client ?? client).get<GetGuestDateTreeResponses, GetGuestDateTreeErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/dates', ...options });
+
+export const getGuestMediaItem = <ThrowOnError extends boolean = false>(options: Options<GetGuestMediaItemData, ThrowOnError>): RequestResult<GetGuestMediaItemResponses, GetGuestMediaItemErrors, ThrowOnError> => (options.client ?? client).get<GetGuestMediaItemResponses, GetGuestMediaItemErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/media/{identifier}', ...options });
+
+export const getGuestMediaImage = <ThrowOnError extends boolean = false>(options: Options<GetGuestMediaImageData, ThrowOnError>): RequestResult<GetGuestMediaImageResponses, GetGuestMediaImageErrors, ThrowOnError> => (options.client ?? client).get<GetGuestMediaImageResponses, GetGuestMediaImageErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/images/{size}', ...options });
+
+export const getGuestMediaOriginal = <ThrowOnError extends boolean = false>(options: Options<GetGuestMediaOriginalData, ThrowOnError>): RequestResult<GetGuestMediaOriginalResponses, GetGuestMediaOriginalErrors, ThrowOnError> => (options.client ?? client).get<GetGuestMediaOriginalResponses, GetGuestMediaOriginalErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/original', ...options });
+
+export const listGuestRefTypes = <ThrowOnError extends boolean = false>(options: Options<ListGuestRefTypesData, ThrowOnError>): RequestResult<ListGuestRefTypesResponses, ListGuestRefTypesErrors, ThrowOnError> => (options.client ?? client).get<ListGuestRefTypesResponses, ListGuestRefTypesErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/ref-types', ...options });
+
+export const listGuestRefs = <ThrowOnError extends boolean = false>(options: Options<ListGuestRefsData, ThrowOnError>): RequestResult<ListGuestRefsResponses, ListGuestRefsErrors, ThrowOnError> => (options.client ?? client).get<ListGuestRefsResponses, ListGuestRefsErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/refs', ...options });
+
+export const getGuestRef = <ThrowOnError extends boolean = false>(options: Options<GetGuestRefData, ThrowOnError>): RequestResult<GetGuestRefResponses, GetGuestRefErrors, ThrowOnError> => (options.client ?? client).get<GetGuestRefResponses, GetGuestRefErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/refs/{identifier}', ...options });
+
+export const listGuestRefChildren = <ThrowOnError extends boolean = false>(options: Options<ListGuestRefChildrenData, ThrowOnError>): RequestResult<ListGuestRefChildrenResponses, ListGuestRefChildrenErrors, ThrowOnError> => (options.client ?? client).get<ListGuestRefChildrenResponses, ListGuestRefChildrenErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/refs/{identifier}/children', ...options });
+
+export const openShareSession = <ThrowOnError extends boolean = false>(options: Options<OpenShareSessionData, ThrowOnError>): RequestResult<OpenShareSessionResponses, OpenShareSessionErrors, ThrowOnError> => (options.client ?? client).post<OpenShareSessionResponses, OpenShareSessionErrors, ThrowOnError>({
+    url: '/api/guest/{shareLinkIdentifier}/session',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getGuestTimeline = <ThrowOnError extends boolean = false>(options: Options<GetGuestTimelineData, ThrowOnError>): RequestResult<GetGuestTimelineResponses, GetGuestTimelineErrors, ThrowOnError> => (options.client ?? client).get<GetGuestTimelineResponses, GetGuestTimelineErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/timeline', ...options });
+
+export const getGuestTimelineMonth = <ThrowOnError extends boolean = false>(options: Options<GetGuestTimelineMonthData, ThrowOnError>): RequestResult<GetGuestTimelineMonthResponses, GetGuestTimelineMonthErrors, ThrowOnError> => (options.client ?? client).get<GetGuestTimelineMonthResponses, GetGuestTimelineMonthErrors, ThrowOnError>({ url: '/api/guest/{shareLinkIdentifier}/timeline/{month}', ...options });
 
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, GetHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, GetHealthErrors, ThrowOnError>({ url: '/api/health', ...options });

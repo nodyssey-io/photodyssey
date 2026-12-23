@@ -8,6 +8,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
 import { MockRefs } from './mockRefs.ts';
+import { MockShares } from './mockShares.ts';
 import { numberOf, ordinaryMonths, picture, SyntheticLibrary } from './syntheticLibrary.ts';
 
 const frontend = join(import.meta.dirname, '..', '..');
@@ -36,7 +37,8 @@ async function serveDistribution(): Promise<Server> {
   const policy = contentSecurityPolicy();
   const server = createServer((request, response) => {
     const path = normalize(new URL(request.url ?? '/', 'http://localhost').pathname);
-    const file = path.startsWith('/assets/') ? path : '/index.html';
+    const page = path.startsWith('/share/') ? '/share.html' : '/index.html';
+    const file = path.startsWith('/assets/') ? path : page;
     readFile(join(distribution, file)).then(
       (content) => {
         response.writeHead(200, {
@@ -68,6 +70,7 @@ export class MockBackend {
     },
   ];
   readonly refs = new MockRefs(() => this.library);
+  readonly shares = new MockShares(this.refs, () => this.library);
   indexing = { state: 'idle', pendingCount: 0, processedCount: 0, failedCount: 0 };
   failures: { path: string; reason: string }[] = [];
 
@@ -80,6 +83,34 @@ export class MockBackend {
     const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
     const empty = (status: number) => route.fulfill({ status, body: '' });
     const date = url.searchParams.get('date');
+    const answerWith = ({ status, body }: { status: number; body?: unknown }) =>
+      body === undefined ? empty(status) : json(body, status);
+    const picturedAt = (image: RegExpExecArray) => {
+      const number = numberOf(image[1] ?? '');
+      const item = this.library.item(number);
+      const side = image[2] === 'thumbnail' ? 400 : image[2] === 'preview' ? 1920 : 3840;
+      const scale = side / Math.max(item.width, item.height);
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        headers: { 'Cache-Control': 'private, max-age=31536000, immutable' },
+        body: picture(number, Math.round(item.width * scale), Math.round(item.height * scale)),
+      });
+    };
+
+    const guest = /^\/api\/guest\/([^/]+)(.*)$/.exec(url.pathname);
+    if (guest) {
+      const [, identifier = '', rest = ''] = guest;
+      const image = /^\/media\/([^/]+)\/images\/(\w+)$/.exec(rest);
+      if (image) {
+        const open =
+          this.shares.sessions.has(identifier) &&
+          this.shares.links.some((link) => link.identifier === identifier && !link.expired);
+        return open ? picturedAt(image) : empty(404);
+      }
+      return answerWith(
+        this.shares.guest(method, identifier, rest, url.searchParams, () => request.postDataJSON()),
+      );
+    }
 
     if (path === '/session') {
       return json({
@@ -105,23 +136,14 @@ export class MockBackend {
     if (path.startsWith('/timeline/')) {
       return json(this.library.month(path.slice(10), date, keep, order));
     }
-    const answer = this.refs.handle(method, path, url.searchParams, () => request.postDataJSON());
-    if (answer) {
-      return answer.body === undefined ? empty(answer.status) : json(answer.body, answer.status);
-    }
+    const read = () => request.postDataJSON() as unknown;
+    const answer =
+      this.shares.admin(method, path, url.searchParams, read) ??
+      this.refs.handle(method, path, url.searchParams, read);
+    if (answer) return answerWith(answer);
 
     const image = /^\/media\/([^/]+)\/images\/(\w+)$/.exec(path);
-    if (image) {
-      const number = numberOf(image[1] ?? '');
-      const item = this.library.item(number);
-      const side = image[2] === 'thumbnail' ? 400 : image[2] === 'preview' ? 1920 : 3840;
-      const scale = side / Math.max(item.width, item.height);
-      return route.fulfill({
-        contentType: 'image/svg+xml',
-        headers: { 'Cache-Control': 'private, max-age=31536000, immutable' },
-        body: picture(number, Math.round(item.width * scale), Math.round(item.height * scale)),
-      });
-    }
+    if (image) return picturedAt(image);
     const media = /^\/media\/([^/]+)$/.exec(path);
     if (media) return json(this.refs.detail(numberOf(media[1] ?? '')));
 

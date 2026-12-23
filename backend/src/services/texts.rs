@@ -287,7 +287,7 @@ fn annotated(
 
 /// The ref that each reference of a stored text stands for: the one at its exact path, if
 /// the text is recorded as mentioning it.
-pub(super) fn stored_meanings(
+pub(crate) fn stored_meanings(
     catalog: &Catalog,
     document: &Document,
     mentioned: &[RefNumber],

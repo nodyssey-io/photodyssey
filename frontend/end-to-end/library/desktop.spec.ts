@@ -230,11 +230,11 @@ test('removing a directory says what annotations are deleted with it', async ({
   await remove.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(
-    'Les légendes et références de 1\u202f204 photos seront définitivement supprimées.',
+    'Les légendes, références et marques « ne jamais partager » de 1\u202f204 photos seront définitivement supprimées.',
   );
   await expect(
     dialog.getByRole('button', {
-      name: 'Retirer et supprimer les légendes et références de 1\u202f204 photos',
+      name: 'Retirer et supprimer les légendes, références et marques « ne jamais partager » de 1\u202f204 photos',
     }),
   ).toBeEnabled();
   await dialog.getByRole('button', { name: 'Annuler' }).click();
@@ -245,11 +245,11 @@ test('removing a directory says what annotations are deleted with it', async ({
   }));
   await remove.click();
   await expect(dialog).toContainText(
-    'Les légendes et références de 1 photo seront définitivement supprimées.',
+    'Les légendes, références et marques « ne jamais partager » de 1 photo seront définitivement supprimées.',
   );
   await dialog
     .getByRole('button', {
-      name: 'Retirer et supprimer les légendes et références de 1 photo',
+      name: 'Retirer et supprimer les légendes, références et marques « ne jamais partager » de 1 photo',
     })
     .click();
   await expect(page.getByRole('listitem', { name: '/photos/synthetic' })).toBeHidden();

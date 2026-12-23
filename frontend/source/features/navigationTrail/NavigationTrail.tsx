@@ -6,10 +6,10 @@ import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { parseDateFilter } from '../library/filter';
-import { refQuery } from '../refs/api';
+import { useLibrarySource } from '../library/source';
 import { RefIcon } from '../refs/RefIcon';
 import { fullPathName } from '../refs/refLabels';
-import { useRefTypes } from '../refs/useRefTypes';
+import { useShownRefTypes } from '../refs/useShownRefTypes';
 import { removeRefStep, WHOLE_LIBRARY, type LibraryFilter } from './libraryFilter';
 import styles from './NavigationTrail.module.css';
 
@@ -21,9 +21,10 @@ interface NavigationTrailProps {
 export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
   const intl = useIntl();
   const { dates } = useLocalization();
-  const { find } = useRefTypes();
+  const { find } = useShownRefTypes();
+  const { queries, rootName } = useLibrarySource();
   const refs = useQueries({
-    queries: filter.refs.map((identifier) => refQuery(identifier)),
+    queries: filter.refs.map((identifier) => queries.ref(identifier)),
     combine: (results) => results.map((result) => ({ data: result.data, error: result.isError })),
   });
 
@@ -80,11 +81,11 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
                 onChange(WHOLE_LIBRARY);
               }}
             >
-              <FormattedMessage id="library.title" />
+              {rootName ?? <FormattedMessage id="library.title" />}
             </Button>
           ) : (
             <span className={styles.label}>
-              <FormattedMessage id="library.allPhotos" />
+              {rootName ?? <FormattedMessage id="library.allPhotos" />}
             </span>
           )}
         </li>

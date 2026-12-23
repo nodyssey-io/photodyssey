@@ -2,6 +2,7 @@
 
 mod accounts;
 pub(crate) mod annotations;
+pub(crate) mod guest;
 mod library;
 mod media;
 mod metadata;
@@ -9,6 +10,7 @@ mod queue;
 pub(crate) mod refs;
 pub(crate) mod selection;
 mod sessions;
+pub(crate) mod sharing;
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

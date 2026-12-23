@@ -40,7 +40,7 @@ import { commandForKey, isTypingTarget, type Command } from './keyboard';
 import { useLayoutPreferences } from './layoutPreferences';
 import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
-import { NavigationPanel } from './NavigationPanel';
+import { AdminNavigationPanel } from './AdminNavigationPanel';
 import { EMPTY_SELECTION } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
@@ -248,7 +248,7 @@ export function LibraryScreen() {
     ? { identifier: current.identifier, imageVersion: current.imageVersion }
     : null;
   const navigationPanel = (
-    <NavigationPanel
+    <AdminNavigationPanel
       filter={filter}
       onFilter={show}
       onDropSelection={(identifier) => {

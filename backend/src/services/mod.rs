@@ -5,6 +5,7 @@ mod annotations;
 mod library;
 mod refs;
 mod restructure;
+mod sharing;
 mod texts;
 
 pub use accounts::{AccountError, Accounts};
@@ -20,4 +21,6 @@ pub use library::{
 pub use refs::{
     PendingRef, RefChange, RefDetail, RefEntry, RefTypeEntry, RefTypeStyle, Suggestion,
 };
+pub use sharing::{ShareLinkEntry, ShareLinkSettings, SharePreview, Sharing, SharingError};
+pub(crate) use texts::stored_meanings;
 pub use texts::{Ancestor, Annotated, Issue, IssueCode, Label};

@@ -10,6 +10,7 @@ import { useDebounced } from '../library/useDebounced';
 import { suggestionsQuery } from './api';
 import { RefIcon } from './RefIcon';
 import { parentHints } from './refLabels';
+import { SharedMark } from './SharedMark';
 import styles from './RefPicker.module.css';
 import { readTypedRef } from './typedRef';
 import { useRefTypes } from './useRefTypes';
@@ -220,6 +221,7 @@ export function RefPicker(properties: RefPickerProps) {
                       .join(' · ')}
                   </span>
                 </span>
+                {option.ref.shared && <SharedMark />}
                 <span className={styles.count}>{numbers.integer(option.ref.mediaCount)}</span>
               </>
             ) : option.kind === 'chooseType' ? (

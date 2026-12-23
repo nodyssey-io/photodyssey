@@ -322,6 +322,15 @@ pub(crate) async fn move_annotations(
     )
     .execute(&mut *connection)
     .await?;
+    // What must never be shared stays so under its new identity.
+    sqlx::query!(
+        "UPDATE media_items SET never_shared = 1 WHERE identifier = ?1
+           AND (SELECT never_shared FROM media_items WHERE identifier = ?2) = 1",
+        to,
+        from
+    )
+    .execute(&mut *connection)
+    .await?;
     let (source, source_refs) = stored_caption(connection, from).await?;
     if !source.is_empty() {
         let (target, mut refs) = stored_caption(connection, to).await?;

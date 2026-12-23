@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
-import type { AnnotatedText, ContentNode } from '../../generated';
+import type { ContentNode } from '../../generated';
+import type { ShownRefLabel } from '../library/source';
 import { RefLinkButton } from '../refs/RefLinkButton';
 import styles from './AnnotatedTextView.module.css';
 
@@ -43,7 +44,12 @@ function Node({ node }: { node: ContentNode }): ReactNode {
 }
 
 /** The content, then the tags, which the content leaves out. */
-export function AnnotatedTextView({ text }: { text: AnnotatedText }) {
+export function AnnotatedTextView({
+  text,
+}: {
+  /** Guests are told of no issues. */
+  text: { content: readonly ContentNode[]; tags: readonly ShownRefLabel[]; issues?: unknown[] };
+}) {
   return (
     <div className={styles.text}>
       {nodes(text.content)}
@@ -56,7 +62,7 @@ export function AnnotatedTextView({ text }: { text: AnnotatedText }) {
           ))}
         </ul>
       )}
-      {text.issues.length > 0 && (
+      {text.issues && text.issues.length > 0 && (
         <p className={styles.issues}>
           <FormattedMessage id="captions.unrecognised" values={{ count: text.issues.length }} />
         </p>

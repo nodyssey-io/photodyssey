@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE share_links SET name = ?, include_captions = ?, include_capture_date = ?,\n             include_camera_metadata = ?, include_location = ?, allow_original_download = ?,\n             expires_at = ?\n         WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "c6ed099b089934494e4eba6a8bae62198e29ee4d0296940fff82069cc9c1146c"
+}

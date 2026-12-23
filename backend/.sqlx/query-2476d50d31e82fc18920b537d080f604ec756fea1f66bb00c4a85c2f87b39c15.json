@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO share_sessions (token_hash, share_link, created_at, expires_at)\n         VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "2476d50d31e82fc18920b537d080f604ec756fea1f66bb00c4a85c2f87b39c15"
+}

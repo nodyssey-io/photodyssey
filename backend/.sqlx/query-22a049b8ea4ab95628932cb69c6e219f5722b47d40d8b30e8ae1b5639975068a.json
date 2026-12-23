@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items SET never_shared = 1 WHERE identifier = ?1\n           AND (SELECT never_shared FROM media_items WHERE identifier = ?2) = 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "22a049b8ea4ab95628932cb69c6e219f5722b47d40d8b30e8ae1b5639975068a"
+}

@@ -12,7 +12,14 @@ import { callApi } from '../account/api';
 import { invalidateAnnotations } from './api';
 
 export type OperationNotice =
-  | { kind: 'applied'; identifier: string | null; changed: number; stillCarried: number }
+  | {
+      kind: 'applied';
+      identifier: string | null;
+      changed: number;
+      stillCarried: number;
+      /** Names of the shared refs the photos are now visible through. */
+      sharedThrough: string[];
+    }
   | { kind: 'undone'; changed: number; skipped: number }
   | { kind: 'created'; identifier: string; name: string }
   | { kind: 'failed'; error: unknown };
@@ -85,6 +92,7 @@ export async function applyOperation(
         identifier: identifier ?? null,
         changed: result.changedCount,
         stillCarried: result.stillCarriedCount,
+        sharedThrough: result.sharedThrough.map((each) => each.name),
       },
     }));
   } catch (error) {

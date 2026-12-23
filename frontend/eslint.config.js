@@ -7,6 +7,52 @@ import typescript from 'typescript-eslint';
 
 const useLocalizationModule = 'Use the localization module: components never call Intl themselves.';
 
+// Dates and names are formatted by the localization module only.
+const intlDates = {
+  name: 'react-intl',
+  importNames: [
+    'FormattedDate',
+    'FormattedDateParts',
+    'FormattedDateTimeRange',
+    'FormattedDisplayName',
+    'FormattedRelativeTime',
+    'FormattedTime',
+    'FormattedTimeParts',
+  ],
+  message: useLocalizationModule,
+};
+
+// What only admins have, in folders whose other modules guests share.
+const adminLibraryModules = [
+  'api',
+  'adminSource',
+  'AdminNavigationPanel',
+  'InformationPanel',
+  'LibraryScreen',
+  'useDisplay',
+  'useListing',
+  'useGridActions',
+];
+const adminRefModules = [
+  'api',
+  'operations',
+  'useAnnotations',
+  'useRefTypes',
+  'useAccount',
+  'annotationCommands',
+  '\\w*Dialog',
+  'RemoveRefDialogs',
+  'RefHeader',
+  'RefMenu',
+  'RefPicker',
+  'RefFields',
+  'RefCreationForm',
+  'MediaRefs',
+  'SelectionRefs',
+  'ViewSummary',
+  'OperationNotice',
+];
+
 export default typescript.config(
   { ignores: ['dist/', 'source/generated/', 'playwright-report/', 'test-results/'] },
   js.configs.recommended,
@@ -66,24 +112,25 @@ export default typescript.config(
           message: useLocalizationModule,
         },
       ],
+      'no-restricted-imports': ['error', { paths: [intlDates] }],
+    },
+  },
+  {
+    // The guest's application holds nothing of the admin's (a build check looks further). A rule
+    // given again replaces the earlier one: what holds everywhere is repeated here.
+    files: ['source/guest/**/*.{ts,tsx}'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [
-            {
-              name: 'react-intl',
-              importNames: [
-                'FormattedDate',
-                'FormattedDateParts',
-                'FormattedDateTimeRange',
-                'FormattedDisplayName',
-                'FormattedRelativeTime',
-                'FormattedTime',
-                'FormattedTimeParts',
-              ],
-              message: useLocalizationModule,
-            },
-          ],
+          paths: [intlDates],
+          // Regular expressions: the `group` form reads gitignore syntax, which has no braces.
+          patterns: [
+            '/(application|features/(account|sourceDirectories|shareLinks))(/|$)',
+            '/features/captions/(?!AnnotatedTextView$)',
+            `/features/library/(${adminLibraryModules.join('|')})$`,
+            `/features/refs/(${adminRefModules.join('|')})$`,
+          ].map((regex) => ({ regex, message: 'Guests get no admin feature.' })),
         },
       ],
     },

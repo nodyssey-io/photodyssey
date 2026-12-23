@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 pub mod media;
+pub mod sharing;
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -33,6 +34,7 @@ pub const COOKIE_NAME: &str = "__Host-photodyssey_session";
 pub fn settings() -> HttpSettings {
     HttpSettings {
         admin_origin: ORIGIN.to_owned(),
+        share_origin: ORIGIN.to_owned(),
         frontend_directory: None,
         client_address_header: None,
         insecure_cookies: false,
@@ -52,6 +54,8 @@ pub struct Reply {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub text: String,
+    /// The body as received, for what is not text.
+    pub bytes: Vec<u8>,
 }
 
 impl Reply {
@@ -155,6 +159,13 @@ impl TestApplication {
         Self::build(settings(), source_roots).await
     }
 
+    pub async fn with_settings_and_source_roots(
+        settings: HttpSettings,
+        source_roots: Vec<std::path::PathBuf>,
+    ) -> Self {
+        Self::build(settings, source_roots).await
+    }
+
     async fn build(settings: HttpSettings, source_roots: Vec<std::path::PathBuf>) -> Self {
         let data_directory = TempDir::new().unwrap();
         let database = Database::open(data_directory.path()).await.unwrap();
@@ -209,6 +220,7 @@ impl TestApplication {
             status,
             headers,
             text: String::from_utf8_lossy(&body).into_owned(),
+            bytes: body.to_vec(),
         }
     }
 

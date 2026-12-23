@@ -36,14 +36,14 @@ fn name_of(value: impl Serialize) -> Result<String, Problem> {
     }
 }
 
-fn named<T: DeserializeOwned>(name: String) -> Result<T, Problem> {
+pub(in crate::http) fn named<T: DeserializeOwned>(name: String) -> Result<T, Problem> {
     serde_json::from_value(serde_json::Value::String(name))
         .map_err(|_| ProblemCode::InternalError.into())
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum RefIcon {
+pub(in crate::http) enum RefIcon {
     Album,
     Country,
     Region,
@@ -64,7 +64,7 @@ pub(super) enum RefIcon {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum RefColor {
+pub(in crate::http) enum RefColor {
     Gray,
     Red,
     Orange,

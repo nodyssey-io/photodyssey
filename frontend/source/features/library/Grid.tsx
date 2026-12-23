@@ -18,7 +18,7 @@ import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { filterKey } from '../navigationTrail/libraryFilter';
 import { SELECTION_DRAG_TYPE } from '../refs/dragAndDrop';
-import type { ListedFilter } from './api';
+import type { ListedFilter } from './source';
 import {
   anchorAt,
   indexAt,
@@ -79,6 +79,8 @@ interface GridProps {
   onOpen: (index: number, item: MediaSummary) => void;
   /** Returns how to take the long press back, should the finger turn out not to have been held. */
   onLongPress: (index: number, item: MediaSummary) => () => void;
+  /** False where photos are only looked at. */
+  selectable?: boolean;
 }
 
 /** Sizes used before the element is measured, and where it cannot be. */
@@ -455,7 +457,7 @@ export const Grid = memo(function Grid(properties: GridProps) {
         data-photo-surface="grid"
         data-testid="grid"
         role="listbox"
-        aria-multiselectable="true"
+        aria-multiselectable={properties.selectable ?? true}
         aria-label={intl.formatMessage(
           { id: 'library.grid' },
           { count: layout.totalCount, formattedCount: numbers.integer(layout.totalCount) },

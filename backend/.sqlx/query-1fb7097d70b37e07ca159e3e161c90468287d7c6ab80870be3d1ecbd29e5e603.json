@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_node FROM share_links WHERE expires_at IS NULL OR expires_at > ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "ref_node",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1fb7097d70b37e07ca159e3e161c90468287d7c6ab80870be3d1ecbd29e5e603"
+}

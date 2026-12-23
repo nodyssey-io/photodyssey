@@ -110,6 +110,7 @@ pub(super) struct SelectionSummary {
     pub common_caption: Option<AnnotatedText>,
     pub ref_count: u64,
     pub refs: Vec<SelectionRef>,
+    pub never_shared_count: u64,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -128,6 +129,8 @@ pub(super) struct MediaOperationResult {
     pub changed_count: u64,
     /// Items that still carry a detached ref, through their caption.
     pub still_carried_count: u64,
+    /// After an attachment, the shared refs through which the items are now visible.
+    pub shared_through: Vec<RefLabel>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -138,7 +141,7 @@ pub(super) struct UndoResult {
 }
 
 impl MediaSelection {
-    fn parsed(&self) -> Result<services::ItemSelection, Problem> {
+    pub(super) fn parsed(&self) -> Result<services::ItemSelection, Problem> {
         Ok(match self {
             Self::List { identifiers } => {
                 services::ItemSelection::List(media_identifiers(identifiers)?)
@@ -242,6 +245,7 @@ pub(super) async fn summarize_selection(
                 detachable_count: one.detachable_count,
             })
             .collect(),
+        never_shared_count: summary.never_shared_count,
     }))
 }
 
@@ -273,6 +277,7 @@ pub(super) async fn apply_media_operation(
         identifier: result.identifier.map(|identifier| identifier.to_string()),
         changed_count: result.changed,
         still_carried_count: result.still_carried,
+        shared_through: result.shared_through.into_iter().map(Into::into).collect(),
     }))
 }
 

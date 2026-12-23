@@ -1,0 +1,170 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT number AS \"number!\", identifier, ref_node, name, secret_hash,\n                  include_captions AS \"include_captions!: bool\",\n                  include_capture_date AS \"include_capture_date!: bool\",\n                  include_camera_metadata AS \"include_camera_metadata!: bool\",\n                  include_location AS \"include_location!: bool\",\n                  allow_original_download AS \"allow_original_download!: bool\",\n                  created_at, expires_at, last_opened_at\n           FROM share_links WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "name": "identifier",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "ref_node",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "ref_node"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "secret_hash",
+        "ordinal": 4,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "secret_hash"
+          }
+        }
+      },
+      {
+        "name": "include_captions!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "include_captions"
+          }
+        }
+      },
+      {
+        "name": "include_capture_date!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "include_capture_date"
+          }
+        }
+      },
+      {
+        "name": "include_camera_metadata!: bool",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "include_camera_metadata"
+          }
+        }
+      },
+      {
+        "name": "include_location!: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "include_location"
+          }
+        }
+      },
+      {
+        "name": "allow_original_download!: bool",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "allow_original_download"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "expires_at",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "name": "last_opened_at",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "share_links",
+            "name": "last_opened_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "0e3ac757be523d53f47f9007c4f0740444c9f8ab4e61ce4e580b2d6b9b7aec1f"
+}

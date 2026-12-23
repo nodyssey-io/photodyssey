@@ -8,6 +8,7 @@ mod media;
 mod names;
 mod preferences;
 mod refs;
+mod share;
 
 use std::sync::Arc;
 
@@ -23,7 +24,7 @@ pub use display::{Grouping, SortOrder};
 pub use media::{
     CaptureDate, DateFilter, DateRange, Exposure, FailureReason, MediaDetail, MediaIdentifier,
     MediaKind, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber,
-    SourceDirectoryIdentifier, image_version,
+    ShareLinkIdentifier, SourceDirectoryIdentifier, image_version,
 };
 pub use names::{
     InvalidText, MAXIMUM_NAME_LENGTH, MAXIMUM_TEXT_LENGTH, MAXIMUM_TYPE_NAME_LENGTH,
@@ -33,6 +34,7 @@ pub use preferences::{
     FirstDayOfWeek, InvalidRegionalFormat, Language, Preferences, RegionalFormat,
 };
 pub use refs::{Catalog, RefNode, RefType, RefTypeNames, Resolution, Segment};
+pub use share::{CAMERA_REF_TYPES, ShareOptions};
 
 /// Source of the current instant, replaceable so that expiry can be tested.
 pub type Clock = Arc<dyn Fn() -> Timestamp + Send + Sync>;

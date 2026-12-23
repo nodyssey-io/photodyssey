@@ -290,43 +290,8 @@ impl Database {
         &self,
         item: MediaIdentifier,
     ) -> Result<Option<MediaDetail>, StorageError> {
-        let item = item.to_string();
-        let Some(row) = sqlx::query!(
-            r#"SELECT identifier AS "identifier!", media_kind AS "media_kind!",
-                      width AS "width!", height AS "height!", duration_seconds,
-                      captured_at_local, high_dynamic_range AS "high_dynamic_range!: bool",
-                      motion_offset IS NOT NULL AS "has_motion!: bool",
-                      content_hash AS "content_hash!: Vec<u8>", placeholder,
-                      rendering_version AS "rendering_version!", capture_offset_minutes, capture_precision,
-                      capture_date_uncertain AS "capture_date_uncertain!: bool", camera, lens,
-                      exposure_time_seconds, aperture, sensitivity, focal_length_millimetres,
-                      latitude, longitude
-               FROM media_items WHERE identifier = ?"#,
-            item
-        )
-        .fetch_optional(&self.pool)
-        .await?
-        else {
-            return Ok(None);
-        };
-        Ok(Some(MediaDetail {
-            capture_offset_minutes: row
-                .capture_offset_minutes
-                .and_then(|minutes| i32::try_from(minutes).ok()),
-            capture_precision: row.capture_precision,
-            capture_date_uncertain: row.capture_date_uncertain,
-            exposure: Exposure {
-                camera: row.camera,
-                lens: row.lens,
-                exposure_time_seconds: row.exposure_time_seconds,
-                aperture: row.aperture,
-                sensitivity: row.sensitivity,
-                focal_length_millimetres: row.focal_length_millimetres,
-                latitude: row.latitude,
-                longitude: row.longitude,
-            },
-            summary: summary!(row),
-        }))
+        let mut connection = self.pool.acquire().await?;
+        media_detail_in(&mut connection, &item.to_string()).await
     }
 
     pub async fn find_stored_item(
@@ -355,6 +320,49 @@ impl Database {
             high_dynamic_range: row.high_dynamic_range,
         }))
     }
+}
+
+/// The detail of an item, as the connection sees it.
+pub(super) async fn media_detail_in(
+    connection: &mut sqlx::SqliteConnection,
+    item: &str,
+) -> Result<Option<MediaDetail>, StorageError> {
+    let Some(row) = sqlx::query!(
+        r#"SELECT identifier AS "identifier!", media_kind AS "media_kind!",
+                  width AS "width!", height AS "height!", duration_seconds,
+                  captured_at_local, high_dynamic_range AS "high_dynamic_range!: bool",
+                  motion_offset IS NOT NULL AS "has_motion!: bool",
+                  content_hash AS "content_hash!: Vec<u8>", placeholder,
+                  rendering_version AS "rendering_version!", capture_offset_minutes, capture_precision,
+                  capture_date_uncertain AS "capture_date_uncertain!: bool", camera, lens,
+                  exposure_time_seconds, aperture, sensitivity, focal_length_millimetres,
+                  latitude, longitude
+           FROM media_items WHERE identifier = ?"#,
+        item
+    )
+    .fetch_optional(connection)
+    .await?
+    else {
+        return Ok(None);
+    };
+    Ok(Some(MediaDetail {
+        capture_offset_minutes: row
+            .capture_offset_minutes
+            .and_then(|minutes| i32::try_from(minutes).ok()),
+        capture_precision: row.capture_precision,
+        capture_date_uncertain: row.capture_date_uncertain,
+        exposure: Exposure {
+            camera: row.camera,
+            lens: row.lens,
+            exposure_time_seconds: row.exposure_time_seconds,
+            aperture: row.aperture,
+            sensitivity: row.sensitivity,
+            focal_length_millimetres: row.focal_length_millimetres,
+            latitude: row.latitude,
+            longitude: row.longitude,
+        },
+        summary: summary!(row),
+    }))
 }
 
 /// Inserts an item, or replaces what was known of its content.

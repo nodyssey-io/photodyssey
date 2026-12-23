@@ -1,5 +1,5 @@
 import { useIntl } from 'react-intl';
-import type { Theme } from '../../components/theme';
+import type { Theme } from './theme';
 
 /** The themes and their names, for every place that offers the choice. */
 export function useThemeOptions(): { value: Theme; label: string }[] {

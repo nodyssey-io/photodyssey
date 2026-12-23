@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT identifier AS \"identifier!\", media_kind AS \"media_kind!\",\n                      width AS \"width!\", height AS \"height!\", duration_seconds,\n                      captured_at_local, high_dynamic_range AS \"high_dynamic_range!: bool\",\n                      motion_offset IS NOT NULL AS \"has_motion!: bool\",\n                      content_hash AS \"content_hash!: Vec<u8>\", placeholder,\n                      rendering_version AS \"rendering_version!\", capture_offset_minutes, capture_precision,\n                      capture_date_uncertain AS \"capture_date_uncertain!: bool\", camera, lens,\n                      exposure_time_seconds, aperture, sensitivity, focal_length_millimetres,\n                      latitude, longitude\n               FROM media_items WHERE identifier = ?",
+  "query": "SELECT identifier AS \"identifier!\", media_kind AS \"media_kind!\",\n                  width AS \"width!\", height AS \"height!\", duration_seconds,\n                  captured_at_local, high_dynamic_range AS \"high_dynamic_range!: bool\",\n                  motion_offset IS NOT NULL AS \"has_motion!: bool\",\n                  content_hash AS \"content_hash!: Vec<u8>\", placeholder,\n                  rendering_version AS \"rendering_version!\", capture_offset_minutes, capture_precision,\n                  capture_date_uncertain AS \"capture_date_uncertain!: bool\", camera, lens,\n                  exposure_time_seconds, aperture, sensitivity, focal_length_millimetres,\n                  latitude, longitude\n           FROM media_items WHERE identifier = ?",
   "describe": {
     "columns": [
       {
@@ -269,5 +269,5 @@
       true
     ]
   },
-  "hash": "b11f602a91ecfdcfad82e8fb949b729611d201ccb621196f0c78d68a82d6ac4a"
+  "hash": "cb55f1578c7df048dd2b2b0e2563559758cf0102f0f518e9a46dd26129bc6e9e"
 }

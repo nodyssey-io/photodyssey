@@ -18,7 +18,7 @@ import { useErrorMessage } from '../../localization/errorMessages';
 import styles from './AccountMenu.module.css';
 import { callApi } from './api';
 import { sessionQuery } from './session';
-import { useThemeOptions } from './themeOptions';
+import { useThemeOptions } from '../../components/themeOptions';
 
 export function AccountMenu({ displayName }: { displayName: string }) {
   const intl = useIntl();

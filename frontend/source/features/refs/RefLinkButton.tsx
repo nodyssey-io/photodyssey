@@ -6,10 +6,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button as AriaButton, Dialog, Popover } from 'react-aria-components';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
-import type { RefLabel } from '../../generated';
 import { useLocalization } from '../../localization/context';
+import { useLibrarySource, type LibrarySource, type ShownRefLabel } from '../library/source';
 import { useRefNavigation } from '../navigationTrail/RefNavigation';
-import { refCountsQuery } from './api';
 import styles from './RefLinkButton.module.css';
 import { fullPathName } from './refLabels';
 
@@ -18,7 +17,7 @@ const LEAVE_MILLISECONDS = 250;
 const HOLD_MILLISECONDS = 500;
 
 interface RefLinkButtonProps {
-  refNode: RefLabel;
+  refNode: ShownRefLabel;
   className?: string | undefined;
   /** What is shown; the name of the ref by default. */
   children?: ReactNode;
@@ -27,6 +26,7 @@ interface RefLinkButtonProps {
 export function RefLinkButton({ refNode, className, children }: RefLinkButtonProps) {
   const intl = useIntl();
   const navigation = useRefNavigation();
+  const { refCounts } = useLibrarySource();
   const trigger = useRef<HTMLButtonElement>(null);
   /** "hover" leaves the focus where it is; "chosen" moves it into the choices. */
   const [open, setOpen] = useState<'hover' | 'chosen' | null>(null);
@@ -53,6 +53,26 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
     cancel();
     setOpen(null);
   };
+
+  const path = { path: fullPathName(refNode) };
+  const description = refCounts
+    ? intl.formatMessage({ id: 'refs.linkDescription' }, path)
+    : intl.formatMessage({ id: 'refs.linkDescriptionHere' }, path);
+  const link = [styles.link, className].filter(Boolean).join(' ');
+  // With nowhere else to go, the link only goes deeper: holding it does nothing.
+  if (!refCounts) {
+    return (
+      <AriaButton
+        className={link}
+        aria-description={description}
+        onPress={() => {
+          navigation.addStep(refNode.identifier);
+        }}
+      >
+        {children ?? refNode.name}
+      </AriaButton>
+    );
+  }
 
   return (
     <>
@@ -92,11 +112,8 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
       >
         <AriaButton
           ref={trigger}
-          className={[styles.link, className].filter(Boolean).join(' ')}
-          aria-description={intl.formatMessage(
-            { id: 'refs.linkDescription' },
-            { path: fullPathName(refNode) },
-          )}
+          className={link}
+          aria-description={description}
           onPress={(event) => {
             if (held.current) return;
             close();
@@ -120,7 +137,12 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
         >
           {/* Staying over the choices keeps them. */}
           <div onPointerEnter={cancel} onPointerLeave={leave}>
-            <Choices refNode={refNode} focus={open === 'chosen'} onChosen={close} />
+            <Choices
+              refNode={refNode}
+              counts={refCounts}
+              focus={open === 'chosen'}
+              onChosen={close}
+            />
           </div>
         </Popover>
       )}
@@ -130,16 +152,18 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
 
 function Choices({
   refNode,
+  counts: countsQuery,
   focus,
   onChosen,
 }: {
-  refNode: RefLabel;
+  refNode: ShownRefLabel;
+  counts: NonNullable<LibrarySource['refCounts']>;
   focus: boolean;
   onChosen: () => void;
 }) {
   const { numbers } = useLocalization();
   const navigation = useRefNavigation();
-  const counts = useQuery(refCountsQuery(refNode.identifier, navigation.filter));
+  const counts = useQuery(countsQuery(refNode.identifier, navigation.filter));
   const count = (value: number | undefined) => (value === undefined ? '…' : numbers.integer(value));
 
   const content = (

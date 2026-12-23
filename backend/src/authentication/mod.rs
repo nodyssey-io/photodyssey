@@ -6,6 +6,7 @@
 pub mod limiter;
 pub mod password;
 pub mod session;
+pub mod share;
 
 use std::future::Future;
 

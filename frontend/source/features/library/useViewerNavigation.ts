@@ -14,7 +14,7 @@ declare module '@tanstack/history' {
 }
 
 export function useViewerNavigation() {
-  const search = useSearch({ from: '/authenticated/' });
+  const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const router = useRouter();
   const depth = useRouterState({ select: (state) => state.location.state.viewerDepth ?? 0 });
@@ -26,7 +26,7 @@ export function useViewerNavigation() {
   const open = useCallback(
     (photo: string, screen: boolean) =>
       navigate({
-        to: '/',
+        to: '.',
         search: { ...filterSearch(filter), photo, view: screen ? 'screen' : undefined },
         state: { viewerDepth: depth + 1 },
       }),
@@ -36,7 +36,7 @@ export function useViewerNavigation() {
   const replacePhoto = useCallback(
     (photo: string | undefined, screen: boolean) =>
       navigate({
-        to: '/',
+        to: '.',
         search: { ...filterSearch(filter), photo, view: screen ? 'screen' : undefined },
         state: { viewerDepth: photo ? depth : 0 },
         replace: true,
@@ -68,7 +68,7 @@ export function useViewerNavigation() {
 
   const setFilter = useCallback(
     (next: LibraryFilter, replace = false) =>
-      navigate({ to: '/', search: filterSearch(next), replace }),
+      navigate({ to: '.', search: filterSearch(next), replace }),
     [navigate],
   );
 

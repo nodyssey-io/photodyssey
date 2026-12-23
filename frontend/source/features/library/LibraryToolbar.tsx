@@ -23,13 +23,15 @@ interface LibraryToolbarProps {
   navigationShown: boolean;
   thumbnailSize: number;
   onNavigation: () => void;
-  onInformation: () => void;
+  /** Absent where there is nothing to tell. */
+  onInformation?: (() => void) | undefined;
   onThumbnailSize: (size: number) => void;
-  onClearSelection: () => void;
-  onSelectAll: () => void;
+  /** Absent where nothing can be selected. */
+  onClearSelection?: (() => void) | undefined;
+  onSelectAll?: (() => void) | undefined;
   onFullPage: () => void;
   onFullScreen: () => void;
-  onHelp: () => void;
+  onHelp?: (() => void) | undefined;
   covered: boolean;
   /** The order and grouping of the grid. */
   display: ReactNode;
@@ -64,7 +66,7 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
           </span>
           <Button
             aria-label={intl.formatMessage({ id: 'library.clearSelection' })}
-            onPress={properties.onClearSelection}
+            onPress={() => properties.onClearSelection?.()}
           >
             {/* Between both panels there is only room for a sign. */}
             {!narrow && properties.information ? (
@@ -80,9 +82,11 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
       {view === 'grid' && properties.display}
       {view === 'grid' && !narrow && (
         <>
-          <Button onPress={properties.onSelectAll}>
-            <FormattedMessage id="library.selectAll" />
-          </Button>
+          {properties.onSelectAll && (
+            <Button onPress={properties.onSelectAll}>
+              <FormattedMessage id="library.selectAll" />
+            </Button>
+          )}
           <Button
             isDisabled={total === 0}
             onPress={properties.onFullPage}
@@ -111,7 +115,7 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
           />
         </>
       )}
-      {!narrow && (
+      {!narrow && properties.onHelp && (
         <Button
           variant="quiet"
           aria-label={intl.formatMessage({ id: 'shortcuts.title' })}
@@ -120,14 +124,16 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
           <Icon name="help" />
         </Button>
       )}
-      <Button
-        variant="quiet"
-        aria-label={intl.formatMessage({ id: 'library.information' })}
-        aria-expanded={properties.information}
-        onPress={properties.onInformation}
-      >
-        <Icon name="information" />
-      </Button>
+      {properties.onInformation && (
+        <Button
+          variant="quiet"
+          aria-label={intl.formatMessage({ id: 'library.information' })}
+          aria-expanded={properties.information}
+          onPress={properties.onInformation}
+        >
+          <Icon name="information" />
+        </Button>
+      )}
     </div>
   );
 }

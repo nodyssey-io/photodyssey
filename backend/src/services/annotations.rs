@@ -17,6 +17,7 @@ use crate::storage::annotations::{
 };
 use crate::storage::refs::mark_used;
 use crate::storage::selection::select;
+use crate::storage::sharing::{count_never_shared, item_sharing};
 use crate::storage::{Database, MediaFilter, Origin, Selection, StorageError, Transaction};
 
 /// Operations older than this can no longer be undone.
@@ -103,12 +104,14 @@ pub enum Action {
     Caption { mode: CaptionMode, text: String },
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct OperationResult {
     /// Absent when nothing changed.
     pub identifier: Option<OperationIdentifier>,
     pub changed: u64,
     pub still_carried: u64,
+    /// After an attachment, the shared refs through which the items are now visible.
+    pub shared_through: Vec<Label>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +132,9 @@ pub struct MediaAnnotations {
     pub caption: Annotated,
     pub revision: i64,
     pub refs: Vec<ItemRef>,
+    pub never_shared: bool,
+    /// The shared refs through which guests see the item.
+    pub shared_through: Vec<Label>,
 }
 
 #[derive(Debug, Clone)]
@@ -146,6 +152,7 @@ pub struct SelectionSummary {
     pub ref_count: u64,
     /// The most carried first.
     pub refs: Vec<SummaryRef>,
+    pub never_shared_count: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -184,7 +191,7 @@ fn filter_of(catalog: &Catalog, filter: &Filter) -> Result<MediaFilter, Annotati
     })
 }
 
-fn selection_of(
+pub(super) fn selection_of(
     catalog: &Catalog,
     selection: &ItemSelection,
 ) -> Result<Selection, AnnotationError> {
@@ -326,7 +333,15 @@ impl Annotations {
                 }
             }
         }
+        let (never_shared, manual) = item_sharing(transaction, item).await?;
+        let shared_through = if never_shared {
+            Vec::new()
+        } else {
+            self.shares_above(transaction, &catalog, &manual).await?
+        };
         Ok(MediaAnnotations {
+            never_shared,
+            shared_through,
             caption: texts::show(&catalog, &stored.caption, &stored.caption_refs()),
             revision: stored.revision,
             refs: refs.into_iter().map(|(_, entry)| entry).collect(),
@@ -408,7 +423,9 @@ impl Annotations {
         let mut refs = selection_refs(&mut transaction, selected).await?;
         let ref_count = refs.len() as u64;
         refs.sort_unstable_by_key(|one| (std::cmp::Reverse(one.item_count), one.number));
+        let never_shared_count = count_never_shared(&mut transaction, selected).await?;
         Ok(SelectionSummary {
+            never_shared_count,
             item_count: selected.count,
             captioned_count,
             common_caption,
@@ -463,6 +480,11 @@ impl Annotations {
                 }
                 mark_used(&mut transaction, &numbers, now).await?;
                 result.changed = attached_items(&mut transaction, operation).await?;
+                if result.changed > 0 {
+                    result.shared_through = self
+                        .shares_above(&mut transaction, &catalog, &numbers)
+                        .await?;
+                }
             }
             Action::Detach(refs) => {
                 let numbers = action_refs(&catalog, refs)?;

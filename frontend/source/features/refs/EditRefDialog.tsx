@@ -15,6 +15,7 @@ import { invalidateAnnotations, refQuery } from './api';
 import styles from './dialogs.module.css';
 import { parentUnresolved, RefFields } from './RefFields';
 import { changeOf, formOf, unsavedForms, type Cover, type RefForm } from './refForm';
+import { WillPublish } from './SharingWarnings';
 import { useAccountIdentifier } from './useAccount';
 
 interface EditRefDialogProps {
@@ -69,6 +70,11 @@ function Editor({
       JSON.stringify(changeOf({ ...initial, revision: 0 })) ||
     form.parent.text !== initial.parent.text;
   const unresolved = parentUnresolved(form.parent);
+  // Moved inside a shared ref, its photos reach the guests of that one.
+  const chosenParent = form.parent.parent?.identifier;
+  const moved = chosenParent !== undefined && chosenParent !== initial.parent.parent?.identifier;
+  const parent = useQuery({ ...refQuery(chosenParent ?? ''), enabled: moved });
+  const publishes = moved && parent.data?.shared === true && loaded.mediaCount > 0;
   const change = (changes: Partial<RefForm>) => {
     setForm((previous) => ({ ...previous, ...changes }));
   };
@@ -213,6 +219,7 @@ function Editor({
             </Button>
           )}
         </div>
+        {publishes && <WillPublish into={form.parent.parent?.path ?? ''} />}
         {unresolved && (
           <Notice tone="error">{intl.formatMessage({ id: 'refForm.chooseOrEmpty' })}</Notice>
         )}

@@ -83,6 +83,9 @@ export class MockRefs {
     { previous: Map<number, { attached: Set<string>; caption: Caption }>; undone: boolean }
   >();
   private next = 100;
+  /** Refs with a share link, and items that are never shared: kept by the mock of sharing. */
+  readonly shared = new Set<string>();
+  readonly neverShared = new Set<number>();
   /** Bodies of the mass operations received. */
   readonly applied: { selection: MediaSelection; action: MediaAction }[] = [];
 
@@ -151,7 +154,7 @@ export class MockRefs {
     return parent ? [...this.ancestors(parent), parent] : [];
   }
 
-  private label(ref: MockRef): RefLabel {
+  label(ref: MockRef): RefLabel {
     return {
       identifier: ref.identifier,
       refType: ref.refType,
@@ -230,7 +233,7 @@ export class MockRefs {
   }
 
   /** How one item carries refs. */
-  private carried(number: number): Map<string, RefOrigin[]> {
+  carried(number: number): Map<string, RefOrigin[]> {
     const carried = new Map<string, RefOrigin[]>();
     const add = (identifier: string, origin: RefOrigin) => {
       if (!this.find(identifier)) return;
@@ -245,7 +248,7 @@ export class MockRefs {
     return carried;
   }
 
-  private below(identifier: string): Set<string> {
+  below(identifier: string): Set<string> {
     const found = new Set([identifier]);
     for (const ref of this.refs) {
       if (this.ancestors(ref).some((each) => each.identifier === identifier)) {
@@ -255,7 +258,7 @@ export class MockRefs {
     return found;
   }
 
-  private test(refs: string[], direct: boolean): (number: number) => boolean {
+  test(refs: string[], direct: boolean): (number: number) => boolean {
     const wanted = refs.map((identifier, position) =>
       direct && position === refs.length - 1 ? new Set([identifier]) : this.below(identifier),
     );
@@ -282,7 +285,22 @@ export class MockRefs {
       mediaCount: this.count(ref.identifier),
       childCount: this.refs.filter((each) => each.parent === ref.identifier).length,
       aliases: ref.aliases,
+      shared: this.sharedThrough(ref).length > 0,
     };
+  }
+
+  /** The ref itself or its ancestors, when they have a link. */
+  private sharedThrough(ref: MockRef): MockRef[] {
+    return [...this.ancestors(ref), ref].filter((each) => this.shared.has(each.identifier));
+  }
+
+  private sharedLabels(identifiers: Iterable<string>): RefLabel[] {
+    const found = new Set<MockRef>();
+    for (const identifier of identifiers) {
+      const ref = this.find(identifier);
+      if (ref) for (const each of this.sharedThrough(ref)) found.add(each);
+    }
+    return [...found].map((ref) => this.label(ref));
   }
 
   private refDetail(ref: MockRef) {
@@ -302,6 +320,10 @@ export class MockRefs {
       ...this.library().detail(number),
       caption: this.annotate(caption.raw),
       captionRevision: caption.revision,
+      neverShared: this.neverShared.has(number),
+      sharedThrough: this.neverShared.has(number)
+        ? []
+        : this.sharedLabels(this.carried(number).keys()),
       refs: [...this.carried(number)].flatMap(([identifier, origins]) => {
         const ref = this.find(identifier);
         return ref ? [{ refNode: this.label(ref), origins }] : [];
@@ -309,7 +331,7 @@ export class MockRefs {
     };
   }
 
-  private selected(selection: MediaSelection): number[] {
+  selected(selection: MediaSelection): number[] {
     if (selection.kind === 'list') return selection.identifiers.map(numberOf);
     const keep =
       selection.refs.length > 0 ? this.test(selection.refs, selection.direct) : undefined;
@@ -339,6 +361,7 @@ export class MockRefs {
     return {
       itemCount: numbers.length,
       captionedCount,
+      neverSharedCount: numbers.filter((number) => this.neverShared.has(number)).length,
       commonCaption: captions.size === 1 && common ? this.annotate(common) : null,
       refCount: counts.size,
       refs: [...counts].flatMap(([identifier, { items, detachable }]) => {
@@ -388,10 +411,13 @@ export class MockRefs {
       }
       if (changed) previous.set(number, before);
     }
-    if (previous.size === 0) return { identifier: null, changedCount: 0, stillCarriedCount };
+    const sharedThrough = action.kind === 'attach' ? this.sharedLabels(action.refs) : [];
+    if (previous.size === 0) {
+      return { identifier: null, changedCount: 0, stillCarriedCount, sharedThrough: [] };
+    }
     const identifier = `20000000-0000-4000-8000-${String((this.next += 1)).padStart(12, '0')}`;
     this.operations.set(identifier, { previous, undone: false });
-    return { identifier, changedCount: previous.size, stillCarriedCount };
+    return { identifier, changedCount: previous.size, stillCarriedCount, sharedThrough };
   }
 
   private suggestions(text: string) {

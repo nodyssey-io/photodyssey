@@ -10,8 +10,9 @@ import { useLocalization } from '../../localization/context';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { AnnotatedTextView } from '../captions/AnnotatedTextView';
 import { useAnnotationCommands, type AnnotationTarget } from './annotationCommands';
+import { SelectionSharingSection } from '../shareLinks/MediaSharingSection';
 import { selectionSummaryQuery } from './api';
-import { RefGroupTitle, useGroupedByType } from './MediaRefs';
+import { RefGroupTitle, useGroupedByType } from './groupedByType';
 import styles from './MediaRefs.module.css';
 import { applyOperation } from './operations';
 import { parentHints } from './refLabels';
@@ -96,6 +97,13 @@ export function SelectionRefs({ target }: { target: AnnotationTarget }) {
           <FormattedMessage id="refs.add" />
         </Button>
       </section>
+      {data && (
+        <SelectionSharingSection
+          selection={target.selection}
+          itemCount={data.itemCount}
+          neverSharedCount={data.neverSharedCount}
+        />
+      )}
     </>
   );
 }

@@ -103,6 +103,210 @@ export type DirectoryListing = {
  */
 export type Grouping = 'month' | 'day' | 'none';
 
+export type GuestContentNode = {
+    children: Array<GuestContentNode>;
+    kind: 'paragraph';
+} | {
+    kind: 'text';
+    text: string;
+} | {
+    kind: 'lineBreak';
+} | {
+    children: Array<GuestContentNode>;
+    kind: 'emphasis';
+} | {
+    children: Array<GuestContentNode>;
+    kind: 'strong';
+} | {
+    items: Array<Array<GuestContentNode>>;
+    kind: 'list';
+    ordered: boolean;
+} | {
+    address: string;
+    children: Array<GuestContentNode>;
+    kind: 'webLink';
+} | {
+    kind: 'refLink';
+    label: string | null;
+    refNode: GuestRefLabel;
+};
+
+export type GuestDateTree = {
+    totalCount: number;
+    undatedCount: number;
+    years: Array<GuestYearCount>;
+};
+
+export type GuestDayCount = {
+    count: number;
+    day: number;
+};
+
+export type GuestMediaDetail = GuestMediaSummary & {
+    aperture: number | null;
+    camera: string | null;
+    caption: GuestText | null;
+    captureDateUncertain: boolean;
+    captureOffsetMinutes: number | null;
+    capturePrecision: CapturePrecision | null;
+    exposureTimeSeconds: number | null;
+    focalLengthMillimetres: number | null;
+    latitude: number | null;
+    lens: string | null;
+    longitude: number | null;
+    originalAvailable: boolean;
+    refs: Array<GuestRefLabel>;
+    sensitivity: number | null;
+};
+
+export type GuestMediaSummary = {
+    capturedAtLocal: string | null;
+    durationSeconds: number | null;
+    hasMotion: boolean;
+    height: number;
+    highDynamicRange: boolean;
+    identifier: string;
+    imageVersion: string;
+    mediaKind: MediaKind;
+    /**
+     * A `ThumbHash` in standard base64.
+     */
+    placeholder: string | null;
+    width: number;
+};
+
+export type GuestMonthCount = {
+    count: number;
+    days: Array<GuestDayCount>;
+    month: number;
+};
+
+export type GuestRefAncestor = {
+    identifier: string;
+    name: string;
+    refType: string;
+};
+
+export type GuestRefDetail = GuestRefEntry & {
+    cover: GuestMediaSummary | null;
+    text: GuestText | null;
+};
+
+export type GuestRefEntry = GuestRefLabel & {
+    childCount: number;
+    /**
+     * Shared items carrying the ref or a descendant.
+     */
+    mediaCount: number;
+};
+
+export type GuestRefLabel = {
+    /**
+     * The ancestors a guest sees, from the root.
+     */
+    ancestors: Array<GuestRefAncestor>;
+    identifier: string;
+    name: string;
+    /**
+     * The key of the type.
+     */
+    refType: string;
+};
+
+export type GuestRefList = {
+    refs: Array<GuestRefEntry>;
+};
+
+export type GuestRefType = {
+    builtIn: boolean;
+    color: RefColor;
+    grouping: Grouping;
+    icon: RefIcon;
+    key: string;
+    names: GuestRefTypeNames;
+    /**
+     * Refs of this type that a guest sees.
+     */
+    refCount: number;
+    sortOrder: SortOrder;
+};
+
+export type GuestRefTypeList = {
+    refTypes: Array<GuestRefType>;
+};
+
+export type GuestRefTypeNames = {
+    en: string | null;
+    fr: string | null;
+};
+
+export type GuestSecret = {
+    secret: string;
+};
+
+export type GuestShare = {
+    cover: GuestMediaSummary | null;
+    grouping: Grouping;
+    itemCount: number;
+    options: GuestShareOptions;
+    refNode: GuestRefEntry;
+    sortOrder: SortOrder;
+    text: GuestText | null;
+    /**
+     * Those of the items that are videos.
+     */
+    videoCount: number;
+};
+
+export type GuestShareOptions = {
+    cameraMetadata: boolean;
+    captions: boolean;
+    captureDate: boolean;
+    location: boolean;
+    originals: boolean;
+};
+
+export type GuestText = {
+    content: Array<GuestContentNode>;
+    tags: Array<GuestRefLabel>;
+};
+
+export type GuestTimeline = {
+    months: Array<GuestTimelineMonthCount>;
+    totalCount: number;
+};
+
+export type GuestTimelineDayCount = {
+    count: number;
+    /**
+     * `2026-07-14`.
+     */
+    day: string;
+};
+
+export type GuestTimelineMonth = {
+    items: Array<GuestMediaSummary>;
+    month: string;
+};
+
+export type GuestTimelineMonthCount = {
+    count: number;
+    /**
+     * In the order of the timeline, when asked for; `null` for undated items.
+     */
+    days: Array<GuestTimelineDayCount> | null;
+    /**
+     * `2026-07` or `undated`.
+     */
+    month: string;
+};
+
+export type GuestYearCount = {
+    count: number;
+    months: Array<GuestMonthCount>;
+    year: number;
+};
+
 export type HealthState = 'ok';
 
 export type HealthStatus = {
@@ -172,8 +376,13 @@ export type MediaDetail = MediaSummary & {
     latitude: number | null;
     lens: string | null;
     longitude: number | null;
+    neverShared: boolean;
     refs: Array<MediaRefEntry>;
     sensitivity: number | null;
+    /**
+     * Refs with an unexpired share link through which guests see the item.
+     */
+    sharedThrough: Array<RefLabel>;
 };
 
 export type MediaFile = {
@@ -198,6 +407,10 @@ export type MediaOperationResult = {
      */
     identifier: string | null;
     /**
+     * After an attachment, the shared refs through which the items are now visible.
+     */
+    sharedThrough: Array<RefLabel>;
+    /**
      * Items that still carry a detached ref, through their caption.
      */
     stillCarriedCount: number;
@@ -217,6 +430,15 @@ export type MediaSelection = {
     excluded: Array<string>;
     kind: 'filter';
     refs: Array<string>;
+};
+
+export type MediaSharingRequest = {
+    neverShared: boolean;
+    selection: MediaSelection;
+};
+
+export type MediaSharingResult = {
+    changedCount: number;
 };
 
 export type MediaSummary = {
@@ -261,6 +483,13 @@ export type NewRefType = {
     sortOrder: SortOrder;
 };
 
+export type NewShareLink = {
+    expiresAt: string | null;
+    name: string;
+    options: ShareOptions;
+    refNode: string;
+};
+
 export type PasswordChangeRequest = {
     currentPassword: string;
     newPassword: string;
@@ -287,7 +516,7 @@ export type Problem = {
     type: string;
 };
 
-export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'path_not_allowed' | 'directory_not_found' | 'source_directory_overlaps' | 'image_not_available' | 'original_missing' | 'ref_type_exists' | 'ref_type_in_use' | 'ref_exists' | 'revision_conflict' | 'ref_cycle' | 'invalid_name' | 'text_too_long' | 'operation_already_undone' | 'internal_error';
+export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'path_not_allowed' | 'directory_not_found' | 'source_directory_overlaps' | 'image_not_available' | 'original_missing' | 'ref_type_exists' | 'ref_type_in_use' | 'ref_exists' | 'revision_conflict' | 'ref_cycle' | 'invalid_name' | 'text_too_long' | 'operation_already_undone' | 'share_not_available' | 'share_session_required' | 'invalid_expiry' | 'internal_error';
 
 export type RefAncestor = {
     identifier: string;
@@ -338,6 +567,10 @@ export type RefEntry = RefLabel & {
      * Distinct items carrying the ref or a descendant.
      */
     mediaCount: number;
+    /**
+     * The ref or an ancestor has an unexpired share link.
+     */
+    shared: boolean;
 };
 
 export type RefIcon = 'album' | 'country' | 'region' | 'city' | 'place' | 'person' | 'animal' | 'event' | 'activity' | 'camera' | 'lens' | 'photographer' | 'keyword' | 'tag' | 'star' | 'heart';
@@ -423,12 +656,77 @@ export type SelectionSummary = {
     captionedCount: number;
     commonCaption: AnnotatedText | null;
     itemCount: number;
+    neverSharedCount: number;
     refCount: number;
     refs: Array<SelectionRef>;
 };
 
 export type SelectionSummaryRequest = {
     selection: MediaSelection;
+};
+
+export type ShareLink = {
+    createdAt: string;
+    expired: boolean;
+    expiresAt: string | null;
+    identifier: string;
+    lastOpenedAt: string | null;
+    name: string;
+    options: ShareOptions;
+    refNode: RefLabel;
+};
+
+export type ShareLinkAddress = {
+    /**
+     * Shown once: only a hash of the secret is kept.
+     */
+    address: string;
+    shareLink: ShareLink;
+};
+
+export type ShareLinkChange = {
+    expiresAt: string | null;
+    name: string;
+    options: ShareOptions;
+};
+
+export type ShareLinkList = {
+    shareLinks: Array<ShareLink>;
+};
+
+export type ShareOptions = {
+    allowOriginalDownload: boolean;
+    includeCameraMetadata: boolean;
+    includeCaptions: boolean;
+    includeCaptureDate: boolean;
+    includeLocation: boolean;
+};
+
+export type SharePreview = {
+    /**
+     * Videos included.
+     */
+    itemCount: number;
+    /**
+     * Items carrying the ref only by a caption or their metadata, so not shared.
+     */
+    mentionedOnlyCount: number;
+    neverSharedCount: number;
+    /**
+     * What a guest would see, the most carried first.
+     */
+    refs: Array<SharePreviewRef>;
+    videoCount: number;
+};
+
+export type SharePreviewRef = {
+    itemCount: number;
+    refNode: GuestRefLabel;
+};
+
+export type SharePreviewRequest = {
+    options: ShareOptions;
+    refNode: string;
 };
 
 /**
@@ -748,6 +1046,28 @@ export type UndoMediaOperationResponses = {
 };
 
 export type UndoMediaOperationResponse = UndoMediaOperationResponses[keyof UndoMediaOperationResponses];
+
+export type SetMediaSharingData = {
+    body: MediaSharingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/media-sharing';
+};
+
+export type SetMediaSharingErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type SetMediaSharingError = SetMediaSharingErrors[keyof SetMediaSharingErrors];
+
+export type SetMediaSharingResponses = {
+    200: MediaSharingResult;
+};
+
+export type SetMediaSharingResponse = SetMediaSharingResponses[keyof SetMediaSharingResponses];
 
 export type GetMediaItemData = {
     body?: never;
@@ -1314,6 +1634,172 @@ export type SignInWithPasswordResponses = {
 
 export type SignInWithPasswordResponse = SignInWithPasswordResponses[keyof SignInWithPasswordResponses];
 
+export type ListShareLinksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only the links of this ref.
+         */
+        ref?: string;
+    };
+    url: '/api/admin/share-links';
+};
+
+export type ListShareLinksErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListShareLinksError = ListShareLinksErrors[keyof ListShareLinksErrors];
+
+export type ListShareLinksResponses = {
+    200: ShareLinkList;
+};
+
+export type ListShareLinksResponse = ListShareLinksResponses[keyof ListShareLinksResponses];
+
+export type CreateShareLinkData = {
+    body: NewShareLink;
+    path?: never;
+    query?: never;
+    url: '/api/admin/share-links';
+};
+
+export type CreateShareLinkErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type CreateShareLinkError = CreateShareLinkErrors[keyof CreateShareLinkErrors];
+
+export type CreateShareLinkResponses = {
+    201: ShareLinkAddress;
+};
+
+export type CreateShareLinkResponse = CreateShareLinkResponses[keyof CreateShareLinkResponses];
+
+export type RevokeShareLinkData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/share-links/{identifier}';
+};
+
+export type RevokeShareLinkErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type RevokeShareLinkError = RevokeShareLinkErrors[keyof RevokeShareLinkErrors];
+
+export type RevokeShareLinkResponses = {
+    204: void;
+};
+
+export type RevokeShareLinkResponse = RevokeShareLinkResponses[keyof RevokeShareLinkResponses];
+
+export type UpdateShareLinkData = {
+    body: ShareLinkChange;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/share-links/{identifier}';
+};
+
+export type UpdateShareLinkErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type UpdateShareLinkError = UpdateShareLinkErrors[keyof UpdateShareLinkErrors];
+
+export type UpdateShareLinkResponses = {
+    200: ShareLink;
+};
+
+export type UpdateShareLinkResponse = UpdateShareLinkResponses[keyof UpdateShareLinkResponses];
+
+export type ReplaceShareAddressData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/share-links/{identifier}/address';
+};
+
+export type ReplaceShareAddressErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ReplaceShareAddressError = ReplaceShareAddressErrors[keyof ReplaceShareAddressErrors];
+
+export type ReplaceShareAddressResponses = {
+    200: ShareLinkAddress;
+};
+
+export type ReplaceShareAddressResponse = ReplaceShareAddressResponses[keyof ReplaceShareAddressResponses];
+
+export type OpenSharePreviewData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/share-links/{identifier}/preview';
+};
+
+export type OpenSharePreviewErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type OpenSharePreviewError = OpenSharePreviewErrors[keyof OpenSharePreviewErrors];
+
+export type OpenSharePreviewResponses = {
+    204: void;
+};
+
+export type OpenSharePreviewResponse = OpenSharePreviewResponses[keyof OpenSharePreviewResponses];
+
+export type PreviewShareData = {
+    body: SharePreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/share-previews';
+};
+
+export type PreviewShareErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type PreviewShareError = PreviewShareErrors[keyof PreviewShareErrors];
+
+export type PreviewShareResponses = {
+    200: SharePreview;
+};
+
+export type PreviewShareResponse = PreviewShareResponses[keyof PreviewShareResponses];
+
 export type ListSourceDirectoriesData = {
     body?: never;
     path?: never;
@@ -1512,6 +1998,356 @@ export type GetTimelineMonthResponses = {
 };
 
 export type GetTimelineMonthResponse = GetTimelineMonthResponses[keyof GetTimelineMonthResponses];
+
+export type GetShareData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}';
+};
+
+export type GetShareErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetShareError = GetShareErrors[keyof GetShareErrors];
+
+export type GetShareResponses = {
+    200: GuestShare;
+};
+
+export type GetShareResponse = GetShareResponses[keyof GetShareResponses];
+
+export type GetGuestDateTreeData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/dates';
+};
+
+export type GetGuestDateTreeErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestDateTreeError = GetGuestDateTreeErrors[keyof GetGuestDateTreeErrors];
+
+export type GetGuestDateTreeResponses = {
+    200: GuestDateTree;
+};
+
+export type GetGuestDateTreeResponse = GetGuestDateTreeResponses[keyof GetGuestDateTreeResponses];
+
+export type GetGuestMediaItemData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/media/{identifier}';
+};
+
+export type GetGuestMediaItemErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestMediaItemError = GetGuestMediaItemErrors[keyof GetGuestMediaItemErrors];
+
+export type GetGuestMediaItemResponses = {
+    200: GuestMediaDetail;
+};
+
+export type GetGuestMediaItemResponse = GetGuestMediaItemResponses[keyof GetGuestMediaItemResponses];
+
+export type GetGuestMediaImageData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+        size: ImageSize;
+    };
+    query?: {
+        /**
+         * The `imageVersion` of the item, which makes the address change with the content.
+         */
+        version?: string;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/images/{size}';
+};
+
+export type GetGuestMediaImageErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestMediaImageError = GetGuestMediaImageErrors[keyof GetGuestMediaImageErrors];
+
+export type GetGuestMediaImageResponses = {
+    200: Array<number>;
+};
+
+export type GetGuestMediaImageResponse = GetGuestMediaImageResponses[keyof GetGuestMediaImageResponses];
+
+export type GetGuestMediaOriginalData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/original';
+};
+
+export type GetGuestMediaOriginalErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestMediaOriginalError = GetGuestMediaOriginalErrors[keyof GetGuestMediaOriginalErrors];
+
+export type GetGuestMediaOriginalResponses = {
+    200: Array<number>;
+    206: Array<number>;
+};
+
+export type GetGuestMediaOriginalResponse = GetGuestMediaOriginalResponses[keyof GetGuestMediaOriginalResponses];
+
+export type ListGuestRefTypesData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/ref-types';
+};
+
+export type ListGuestRefTypesErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListGuestRefTypesError = ListGuestRefTypesErrors[keyof ListGuestRefTypesErrors];
+
+export type ListGuestRefTypesResponses = {
+    200: GuestRefTypeList;
+};
+
+export type ListGuestRefTypesResponse = ListGuestRefTypesResponses[keyof ListGuestRefTypesResponses];
+
+export type ListGuestRefsData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query: {
+        /**
+         * The key of a type.
+         */
+        type: string;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/refs';
+};
+
+export type ListGuestRefsErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListGuestRefsError = ListGuestRefsErrors[keyof ListGuestRefsErrors];
+
+export type ListGuestRefsResponses = {
+    200: GuestRefList;
+};
+
+export type ListGuestRefsResponse = ListGuestRefsResponses[keyof ListGuestRefsResponses];
+
+export type GetGuestRefData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/refs/{identifier}';
+};
+
+export type GetGuestRefErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestRefError = GetGuestRefErrors[keyof GetGuestRefErrors];
+
+export type GetGuestRefResponses = {
+    200: GuestRefDetail;
+};
+
+export type GetGuestRefResponse = GetGuestRefResponses[keyof GetGuestRefResponses];
+
+export type ListGuestRefChildrenData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/refs/{identifier}/children';
+};
+
+export type ListGuestRefChildrenErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListGuestRefChildrenError = ListGuestRefChildrenErrors[keyof ListGuestRefChildrenErrors];
+
+export type ListGuestRefChildrenResponses = {
+    200: GuestRefList;
+};
+
+export type ListGuestRefChildrenResponse = ListGuestRefChildrenResponses[keyof ListGuestRefChildrenResponses];
+
+export type OpenShareSessionData = {
+    body: GuestSecret;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/session';
+};
+
+export type OpenShareSessionErrors = {
+    400: Problem;
+    401: Problem;
+    403: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type OpenShareSessionError = OpenShareSessionErrors[keyof OpenShareSessionErrors];
+
+export type OpenShareSessionResponses = {
+    204: void;
+};
+
+export type OpenShareSessionResponse = OpenShareSessionResponses[keyof OpenShareSessionResponses];
+
+export type GetGuestTimelineData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
+        /**
+         * Newest first without it. Items without a date come last in both orders.
+         */
+        order?: SortOrder;
+        /**
+         * Also count the items of each day.
+         */
+        days?: boolean;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/timeline';
+};
+
+export type GetGuestTimelineErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestTimelineError = GetGuestTimelineErrors[keyof GetGuestTimelineErrors];
+
+export type GetGuestTimelineResponses = {
+    200: GuestTimeline;
+};
+
+export type GetGuestTimelineResponse = GetGuestTimelineResponses[keyof GetGuestTimelineResponses];
+
+export type GetGuestTimelineMonthData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        /**
+         * `2026-07` or `undated`
+         */
+        month: string;
+    };
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
+        /**
+         * Newest first without it. Items without a date come last in both orders.
+         */
+        order?: SortOrder;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/timeline/{month}';
+};
+
+export type GetGuestTimelineMonthErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestTimelineMonthError = GetGuestTimelineMonthErrors[keyof GetGuestTimelineMonthErrors];
+
+export type GetGuestTimelineMonthResponses = {
+    200: GuestTimelineMonth;
+};
+
+export type GetGuestTimelineMonthResponse = GetGuestTimelineMonthResponses[keyof GetGuestTimelineMonthResponses];
 
 export type GetHealthData = {
     body?: never;

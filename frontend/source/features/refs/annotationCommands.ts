@@ -19,6 +19,7 @@ export interface AnnotationCommands {
   editRef: (refNode: RefEntry) => void;
   mergeRef: (refNode: RefEntry) => void;
   deleteRef: (refNode: RefEntry) => void;
+  shareRef: (refNode: RefEntry) => void;
 }
 
 export const AnnotationCommandsContext = createContext<AnnotationCommands | null>(null);

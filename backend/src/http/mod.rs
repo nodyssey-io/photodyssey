@@ -2,6 +2,7 @@
 
 mod admin;
 mod frontend;
+mod guest;
 mod problem;
 mod security;
 
@@ -20,10 +21,12 @@ use crate::authentication::AuthenticationError;
 use crate::authentication::limiter::SignInLimiter;
 use crate::authentication::password::{PasswordHashing, PasswordProvider};
 use crate::authentication::session::Sessions;
+use crate::authentication::share::ShareSessions;
 use crate::configuration::HttpSettings;
 use crate::domain::Clock;
-use crate::services::{Accounts, Annotations, Library};
+use crate::services::{Accounts, Annotations, Library, Sharing};
 use crate::storage::Database;
+use crate::visibility::GuestLibrary;
 
 pub use problem::{Problem, ProblemCode};
 
@@ -39,6 +42,9 @@ struct ApplicationState {
     limiter: SignInLimiter,
     library: Library,
     annotations: Annotations,
+    guests: GuestLibrary,
+    sharing: Sharing,
+    share_sessions: ShareSessions,
 }
 
 impl FromRef<ApplicationState> for Sessions {
@@ -87,6 +93,7 @@ fn api_routes(state: &ApplicationState) -> OpenApiRouter<ApplicationState> {
     OpenApiRouter::with_openapi(ApiDescription::openapi())
         .routes(routes!(get_health))
         .merge(admin::routes(state))
+        .merge(guest::routes(state))
 }
 
 /// The whole application, ready to be served.
@@ -108,6 +115,7 @@ pub fn application(
         None => router.fallback(problem::not_found),
     };
     let settings = std::sync::Arc::clone(&state.settings);
+    let hosts = std::sync::Arc::clone(&state.settings);
     // The last layer added is the first one a request goes through.
     Ok(router
         .layer(DefaultBodyLimit::max(MAXIMUM_BODY_BYTES))
@@ -117,6 +125,10 @@ pub fn application(
         ))
         // Images and originals are already compressed, and originals are served in parts.
         .layer(CompressionLayer::new().compress_when(SizeAbove::new(256).and(is_json)))
+        .layer(middleware::from_fn_with_state(
+            hosts,
+            security::separate_hosts,
+        ))
         .layer(CatchPanicLayer::custom(problem::panicked))
         .layer(middleware::from_fn(security::add_headers))
         .with_state(state))
@@ -129,6 +141,7 @@ fn state(
     library: Library,
 ) -> Result<ApplicationState, AuthenticationError> {
     let hashing = PasswordHashing::new()?;
+    let guests = GuestLibrary::new(database.clone());
     Ok(ApplicationState {
         settings: std::sync::Arc::new(settings),
         accounts: Accounts::new(
@@ -138,6 +151,13 @@ fn state(
         ),
         sessions: Sessions::new(database.clone(), std::sync::Arc::clone(&clock)),
         annotations: Annotations::new(database.clone(), std::sync::Arc::clone(&clock)),
+        sharing: Sharing::new(
+            database.clone(),
+            std::sync::Arc::clone(&clock),
+            guests.clone(),
+        ),
+        guests,
+        share_sessions: ShareSessions::new(database.clone(), std::sync::Arc::clone(&clock)),
         password_provider: PasswordProvider::new(database, hashing),
         limiter: SignInLimiter::new(clock),
         library,
@@ -164,5 +184,6 @@ pub fn openapi_document() -> utoipa::openapi::OpenApi {
     OpenApiRouter::with_openapi(ApiDescription::openapi())
         .routes(routes!(get_health))
         .merge(admin::described_routes())
+        .merge(guest::described_routes())
         .into_openapi()
 }

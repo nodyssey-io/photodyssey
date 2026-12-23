@@ -150,3 +150,141 @@ async fn refs_made_before_displays_existed_follow_their_types() {
     assert_eq!((detail.sort_order, detail.grouping), (None, None));
     database.close().await;
 }
+
+/// One thing done to the annotations of a photo, and undone: its mark, caption or ref.
+const CHANGES: [(&str, &str); 6] = [
+    (
+        "mark",
+        "UPDATE media_items SET never_shared = 1 WHERE identifier = ?",
+    ),
+    (
+        "unmark",
+        "UPDATE media_items SET never_shared = 0 WHERE identifier = ?",
+    ),
+    (
+        "caption",
+        "UPDATE media_items SET caption = 'words' WHERE identifier = ?",
+    ),
+    (
+        "uncaption",
+        "UPDATE media_items SET caption = '' WHERE identifier = ?",
+    ),
+    (
+        "attach",
+        "INSERT OR IGNORE INTO media_refs (media_item, ref_node, origin, created_at)
+         VALUES (?, 1, 'manual', 0)",
+    ),
+    (
+        "detach",
+        "DELETE FROM media_refs WHERE media_item = ? AND origin = 'manual'",
+    ),
+];
+
+async fn run(pool: &SqlitePool, sql: &'static str, item: &str) {
+    sqlx::query(sql).bind(item).execute(pool).await.unwrap();
+}
+
+async fn annotated(pool: &SqlitePool) -> Vec<String> {
+    sqlx::query_scalar("SELECT media_item FROM annotated_items ORDER BY media_item")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+/// A photo with a mark, a caption or a ref attached by hand is annotated, in whatever order
+/// they come and go, in a library that was annotated before marks existed.
+#[tokio::test]
+async fn marks_count_as_annotations_in_a_library_annotated_before_them() {
+    let directory = tempfile::TempDir::new().unwrap();
+    let pool = migrated_with(
+        directory.path(),
+        &[
+            "0001_accounts_and_sessions.sql",
+            "0002_library.sql",
+            "0003_refs.sql",
+            "0004_display.sql",
+        ],
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO ref_nodes (number, identifier, ref_type, name, name_key, created_at)
+         VALUES (1, '00000000-0000-4000-8000-000000000001', 'Album', 'Trip', 'trip', 0)",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let items: Vec<String> = (0..4)
+        .map(|index| format!("00000000-0000-4000-8000-{index:012}"))
+        .collect();
+    for (index, item) in (0_u8..).zip(&items) {
+        sqlx::query(
+            "INSERT INTO media_items (identifier, content_hash, media_kind, format, width,
+                 height, capture_date_uncertain, high_dynamic_range, rendering_version,
+                 added_at)
+             VALUES (?, ?, 'photo', 'jpeg', 40, 30, 0, 0, 1, 0)",
+        )
+        .bind(item)
+        .bind(vec![index])
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    // Before 0005: a caption, a ref, both, and nothing.
+    for (change, item) in [(2, 0), (4, 1), (2, 2), (4, 2)] {
+        run(&pool, CHANGES[change].1, &items[item]).await;
+    }
+    assert_eq!(annotated(&pool).await, items[..3]);
+    pool.close().await;
+
+    Database::open(directory.path())
+        .await
+        .unwrap()
+        .close()
+        .await;
+    let pool = SqlitePool::connect_with(
+        SqliteConnectOptions::new()
+            .filename(directory.path().join("photodyssey.sqlite3"))
+            .foreign_keys(true),
+    )
+    .await
+    .unwrap();
+    assert_eq!(annotated(&pool).await, items[..3]);
+    // What was annotated before stays so through a mark set and cleared.
+    for item in &items {
+        run(&pool, CHANGES[0].1, item).await;
+    }
+    assert_eq!(annotated(&pool).await, items);
+    for item in &items {
+        run(&pool, CHANGES[1].1, item).await;
+    }
+    assert_eq!(annotated(&pool).await, items[..3]);
+    // The triggers dropped and made again still forget what has nothing left.
+    for (change, item) in [(3, 0), (5, 1), (3, 2), (5, 2)] {
+        run(&pool, CHANGES[change].1, &items[item]).await;
+    }
+    assert_eq!(annotated(&pool).await, Vec::<String>::new());
+
+    // Every sequence of five changes, from nothing.
+    let item = &items[3];
+    for sequence in 0..6_usize.pow(5) {
+        for reset in [1, 3, 5] {
+            run(&pool, CHANGES[reset].1, item).await;
+        }
+        let mut held = [false; 3];
+        let mut done = Vec::new();
+        let mut rest = sequence;
+        for _ in 0..5 {
+            let change = rest % 6;
+            rest /= 6;
+            run(&pool, CHANGES[change].1, item).await;
+            held[change / 2] = change % 2 == 0;
+            done.push(CHANGES[change].0);
+            assert_eq!(
+                !annotated(&pool).await.is_empty(),
+                held.contains(&true),
+                "{done:?}"
+            );
+        }
+    }
+    pool.close().await;
+}

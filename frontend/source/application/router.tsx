@@ -11,24 +11,11 @@ import { sessionQuery } from '../features/account/session';
 import { SignInScreen } from '../features/account/SignInScreen';
 import { validateLibrarySearch } from '../features/library/filter';
 import { LibraryScreen } from '../features/library/LibraryScreen';
+import { parseSearch, stringifySearch } from '../features/navigationTrail/searchText';
 import { AuthenticatedLayout } from './AuthenticatedLayout';
 import { ErrorScreen, LoadingScreen, NotFoundScreen } from './statusScreens';
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()();
-
-/** Search values stay plain text: a year in the address is "2026", not a quoted number. */
-function parseSearch(search: string): Record<string, string> {
-  return Object.fromEntries(new URLSearchParams(search));
-}
-
-function stringifySearch(search: Record<string, unknown>): string {
-  const parameters = new URLSearchParams();
-  for (const [key, value] of Object.entries(search)) {
-    if (typeof value === 'string') parameters.set(key, value);
-  }
-  const text = parameters.toString();
-  return text ? `?${text}` : '';
-}
 
 /** Only a path of this application can be returned to after signing in. */
 function internalPath(value: unknown): string | undefined {

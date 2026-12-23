@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -11,30 +11,34 @@ import {
   WHOLE_LIBRARY,
   type LibraryFilter,
 } from '../navigationTrail/libraryFilter';
-import { useAnnotationCommands } from '../refs/annotationCommands';
+import type { RefMenus } from '../refs/refMenus';
 import { RefSections } from '../refs/RefSections';
-import { RefTypesDialog } from '../refs/RefTypeDialog';
-import { useRefTypes } from '../refs/useRefTypes';
-import { dateTreeQuery } from './api';
+import { useShownRefTypes } from '../refs/useShownRefTypes';
 import { DateTreeView } from './DateTreeView';
 import { dateNodes } from './dateTree';
 import { toggleDateFilter } from './filter';
 import styles from './NavigationPanel.module.css';
+import { useLibrarySource } from './source';
 
 interface NavigationPanelProps {
   filter: LibraryFilter;
   onFilter: (filter: LibraryFilter) => void;
   /** Attaches the photos being dragged; absent where nothing can be dragged. */
   onDropSelection?: ((identifier: string) => void) | undefined;
+  /** What can be done with refs and sections; absent for guests. */
+  menus?: RefMenus | undefined;
+  /** Below the sections. */
+  actions?: ReactNode;
+  /** Guests of a share without capture dates have no date tree. */
+  dates?: boolean;
 }
 
-export function NavigationPanel({ filter, onFilter, onDropSelection }: NavigationPanelProps) {
-  const tree = useQuery(dateTreeQuery);
+export function NavigationPanel(properties: NavigationPanelProps) {
+  const { filter, onFilter, onDropSelection, menus, actions, dates = true } = properties;
+  const tree = useQuery(useLibrarySource().queries.dateTree());
   const errorMessage = useErrorMessage();
   const { numbers } = useLocalization();
-  const { refTypes } = useRefTypes();
-  const [dialog, setDialog] = useState<'types' | null>(null);
-  const commands = useAnnotationCommands();
+  const { refTypes } = useShownRefTypes();
   const nodes = useMemo(() => (tree.data ? dateNodes(tree.data) : null), [tree.data]);
   const everything = !filter.date && filter.refs.length === 0;
   const sections = refTypes.some((type) => type.refCount > 0);
@@ -70,41 +74,29 @@ export function NavigationPanel({ filter, onFilter, onDropSelection }: Navigatio
         </span>
         {tree.data && <span className={styles.count}>{numbers.integer(tree.data.totalCount)}</span>}
       </Button>
-      <h2 className={styles.heading}>
-        <FormattedMessage id="library.dates" />
-      </h2>
-      {tree.isError && <Notice tone="error">{errorMessage(tree.error)}</Notice>}
-      {nodes && (
-        <DateTreeView nodes={nodes} chosen={filter.date} onChoose={chooseDate} bounded={sections} />
+      {dates && (
+        <>
+          <h2 className={styles.heading}>
+            <FormattedMessage id="library.dates" />
+          </h2>
+          {tree.isError && <Notice tone="error">{errorMessage(tree.error)}</Notice>}
+          {nodes && (
+            <DateTreeView
+              nodes={nodes}
+              chosen={filter.date}
+              onChoose={chooseDate}
+              bounded={sections}
+            />
+          )}
+        </>
       )}
-      <RefSections chosen={filter.refs} onChoose={chooseRef} onDropSelection={onDropSelection} />
-      {refTypes.length > 0 && (
-        <div className={styles.actions}>
-          <Button
-            variant="quiet"
-            onPress={() => {
-              commands.createRef({});
-            }}
-          >
-            <FormattedMessage id="refForm.create" />
-          </Button>
-          <Button
-            variant="quiet"
-            onPress={() => {
-              setDialog('types');
-            }}
-          >
-            <FormattedMessage id="types.title" />
-          </Button>
-        </div>
-      )}
-      {dialog === 'types' && (
-        <RefTypesDialog
-          onClose={() => {
-            setDialog(null);
-          }}
-        />
-      )}
+      <RefSections
+        chosen={filter.refs}
+        onChoose={chooseRef}
+        onDropSelection={onDropSelection}
+        menus={menus}
+      />
+      {actions}
     </div>
   );
 }

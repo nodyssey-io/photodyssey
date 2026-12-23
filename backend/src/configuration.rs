@@ -12,6 +12,7 @@ use crate::imaging::ToolSettings;
 pub const LISTEN_ADDRESS: &str = "PHOTODYSSEY_LISTEN_ADDRESS";
 pub const DATA_DIRECTORY: &str = "PHOTODYSSEY_DATA_DIRECTORY";
 pub const ADMIN_BASE_URL: &str = "PHOTODYSSEY_ADMIN_BASE_URL";
+pub const SHARE_BASE_URL: &str = "PHOTODYSSEY_SHARE_BASE_URL";
 pub const FRONTEND_DIRECTORY: &str = "PHOTODYSSEY_FRONTEND_DIRECTORY";
 pub const CLIENT_ADDRESS_HEADER: &str = "PHOTODYSSEY_CLIENT_ADDRESS_HEADER";
 pub const INSECURE_COOKIES: &str = "PHOTODYSSEY_INSECURE_COOKIES";
@@ -54,6 +55,9 @@ fn invalid(name: &'static str, reason: &'static str) -> ConfigurationError {
 pub struct HttpSettings {
     /// Origin of the admin base URL, as browsers send it in the `Origin` header.
     pub admin_origin: String,
+    /// Origin of the addresses of share links. When its host is not the admin one, the
+    /// other hosts answer guests only.
+    pub share_origin: String,
     pub frontend_directory: Option<PathBuf>,
     /// Header holding the client address, set by a trusted proxy.
     pub client_address_header: Option<HeaderName>,
@@ -196,7 +200,11 @@ impl ServerConfiguration {
 
         let admin_base_url =
             optional(ADMIN_BASE_URL).ok_or(ConfigurationError::Missing(ADMIN_BASE_URL))?;
-        let admin_origin = origin_of(&admin_base_url, insecure_cookies)?;
+        let admin_origin = origin_of(ADMIN_BASE_URL, &admin_base_url, insecure_cookies)?;
+        let share_origin = optional(SHARE_BASE_URL).map_or_else(
+            || Ok(admin_origin.clone()),
+            |url| origin_of(SHARE_BASE_URL, &url, insecure_cookies),
+        )?;
 
         let frontend_directory = optional(FRONTEND_DIRECTORY).map(PathBuf::from);
         if let Some(directory) = &frontend_directory
@@ -241,6 +249,7 @@ impl ServerConfiguration {
             data_directory,
             http: HttpSettings {
                 admin_origin,
+                share_origin,
                 frontend_directory,
                 client_address_header,
                 insecure_cookies,
@@ -250,8 +259,12 @@ impl ServerConfiguration {
     }
 }
 
-fn origin_of(base_url: &str, insecure_cookies: bool) -> Result<String, ConfigurationError> {
-    let error = |reason| invalid(ADMIN_BASE_URL, reason);
+fn origin_of(
+    name: &'static str,
+    base_url: &str,
+    insecure_cookies: bool,
+) -> Result<String, ConfigurationError> {
+    let error = |reason| invalid(name, reason);
     let uri: Uri = base_url.parse().map_err(|_| error("not a URL"))?;
     let scheme = uri
         .scheme_str()
@@ -303,6 +316,10 @@ mod tests {
             configuration.http.admin_origin,
             "https://photos.example.org"
         );
+        assert_eq!(
+            configuration.http.share_origin,
+            "https://photos.example.org"
+        );
         assert!(!configuration.http.insecure_cookies);
         assert!(configuration.http.client_address_header.is_none());
         assert_eq!(
@@ -330,6 +347,9 @@ mod tests {
             (ADMIN_BASE_URL, "photos.example.org"),
             (ADMIN_BASE_URL, "http://photos.example.org"),
             (ADMIN_BASE_URL, "https://photos.example.org/admin"),
+            (SHARE_BASE_URL, "share.example.org"),
+            (SHARE_BASE_URL, "http://share.example.org"),
+            (SHARE_BASE_URL, "https://share.example.org/path"),
             (LISTEN_ADDRESS, "8080"),
             (INSECURE_COOKIES, "yes"),
             (FRONTEND_DIRECTORY, "/does/not/exist"),

@@ -9,5 +9,5 @@ export default function globalSetup(): void {
     env: { ...process.env, SQLX_OFFLINE: 'true' },
     stdio: 'inherit',
   });
-  execFileSync('npx', ['vite', 'build'], { cwd: frontend, stdio: 'inherit' });
+  execFileSync('npm', ['run', 'build:pages'], { cwd: frontend, stdio: 'inherit' });
 }

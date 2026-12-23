@@ -8,6 +8,7 @@ import { openCaption } from '../captions/captionEditing';
 import { captionKey } from '../captions/saveCaption';
 import type { RefEntry } from '../../generated';
 import { mediaItemQuery } from '../library/api';
+import { ShareDialog } from '../shareLinks/ShareDialog';
 import { commandForKey, isTypingTarget } from '../library/keyboard';
 import type { AnnotationCommands, AnnotationTarget } from './annotationCommands';
 import { AttachDialog } from './AttachDialog';
@@ -24,7 +25,7 @@ type Open =
   | { kind: 'caption'; target: AnnotationTarget }
   | { kind: 'one'; identifier: string }
   | { kind: 'createRef'; initial: NewRef }
-  | { kind: 'editRef' | 'mergeRef' | 'deleteRef'; refNode: RefEntry }
+  | { kind: 'editRef' | 'mergeRef' | 'deleteRef' | 'shareRef'; refNode: RefEntry }
   | null;
 
 /** What the dialogs of a ref need from the screen. */
@@ -62,6 +63,9 @@ export function useAnnotations() {
       },
       deleteRef: (refNode) => {
         setOpen({ kind: 'deleteRef', refNode });
+      },
+      shareRef: (refNode) => {
+        setOpen({ kind: 'shareRef', refNode });
       },
     }),
     [],
@@ -103,6 +107,7 @@ export function useAnnotations() {
       {open?.kind === 'attach' && <AttachDialog target={open.target} onClose={close} />}
       {open?.kind === 'caption' && <BulkCaptionDialog target={open.target} onClose={close} />}
       {open?.kind === 'one' && <CaptionDialog identifier={open.identifier} onClose={close} />}
+      {open?.kind === 'shareRef' && <ShareDialog refNode={open.refNode} onClose={close} />}
       {open?.kind === 'createRef' && <CreateRefDialog initial={open.initial} onClose={close} />}
       {open?.kind === 'editRef' && (
         <EditRefDialog

@@ -10,6 +10,11 @@ pub(super) fn serve<S: Clone + Send + Sync + 'static>(
     directory: &Path,
 ) -> Router<S> {
     router
+        // Guests get their own, lighter application, whatever the link.
+        .route_service(
+            "/share/{*path}",
+            ServeFile::new(directory.join("share.html")),
+        )
         // A missing asset is a 404, not the application page.
         .nest_service("/assets", ServeDir::new(directory.join("assets")))
         .fallback_service(

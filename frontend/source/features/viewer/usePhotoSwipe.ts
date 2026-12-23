@@ -5,6 +5,7 @@ import PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { MediaSummary } from '../../generated';
+import type { LibrarySource } from '../library/source';
 import {
   addFullSize,
   createSlideContent,
@@ -21,6 +22,7 @@ interface PhotoSwipeOptions {
   /** The gesture that leaves: swiping down, or pinching out. */
   onClose: () => void;
   onTap: () => void;
+  imageAddress: LibrarySource['imageAddress'];
 }
 
 const keyOf = (item: MediaSummary | undefined) =>
@@ -79,7 +81,9 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
     pswp.on('contentLoad', (event) => {
       event.preventDefault();
       const item = event.content.data.item as MediaSummary | undefined;
-      const element = item ? createSlideContent(item) : document.createElement('div');
+      const element = item
+        ? createSlideContent(item, latest.current.imageAddress)
+        : document.createElement('div');
       event.content.element = element;
     });
     pswp.on('contentDestroy', (event) => {
@@ -116,7 +120,7 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
           element &&
           needsFullSize(item, slide.currZoomLevel, window.devicePixelRatio)
         ) {
-          addFullSize(element, item);
+          addFullSize(element, item, latest.current.imageAddress);
         }
       }, 350);
     };

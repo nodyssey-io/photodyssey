@@ -64,11 +64,11 @@ const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').to
 
 /** Whether the filter of a long section keeps a ref: its name, an alias or a parent name. */
 export function matchesFilter(
-  ref: LabelledRef & { aliases: readonly string[] },
+  ref: LabelledRef & { aliases?: readonly string[] },
   text: string,
 ): boolean {
   const wanted = folded(text.trim());
-  return [ref.name, ...ref.aliases, ...ref.ancestors.map((each) => each.name)].some((each) =>
-    folded(each).includes(wanted),
+  return [ref.name, ...(ref.aliases ?? []), ...ref.ancestors.map((each) => each.name)].some(
+    (each) => folded(each).includes(wanted),
   );
 }

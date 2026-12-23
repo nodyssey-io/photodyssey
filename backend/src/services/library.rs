@@ -6,6 +6,7 @@ use std::sync::Arc;
 use jiff::Timestamp;
 
 use super::Annotations;
+use crate::authentication::share::ShareSessions;
 use crate::configuration::LibrarySettings;
 use crate::domain::{
     Clock, DateFilter, DateRange, FailureReason, MediaDetail, MediaIdentifier, MediaSummary,
@@ -99,7 +100,7 @@ pub struct Timeline {
 impl Timeline {
     /// Adds a day, or the undated items, after what is older or newer in the order days are
     /// counted in: newest first, undated last.
-    pub(super) fn add(&mut self, day: Option<String>, count: u64) -> Result<(), StorageError> {
+    pub(crate) fn add(&mut self, day: Option<String>, count: u64) -> Result<(), StorageError> {
         let month = match &day {
             Some(day) => month_of(day).ok_or(StorageError::Corrupted("capture day"))?,
             None => MonthKey::Undated,
@@ -207,6 +208,10 @@ impl Library {
         let annotations = Annotations::new(self.database.clone(), Arc::clone(&self.clock.0));
         if let Err(error) = annotations.forget_old_operations().await {
             tracing::warn!(%error, "old operations could not be forgotten");
+        }
+        let shares = ShareSessions::new(self.database.clone(), Arc::clone(&self.clock.0));
+        if let Err(error) = shares.forget_expired().await {
+            tracing::warn!(%error, "expired guest sessions could not be removed");
         }
         Ok(self.indexer.start().await?)
     }

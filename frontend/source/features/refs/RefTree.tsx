@@ -15,17 +15,17 @@ import {
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useContextMenu } from '../../components/ContextMenu';
 import { Icon } from '../../components/Icon';
-import type { RefEntry } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { matchesMedia } from '../library/useMediaQuery';
 import { useStepModifier } from '../navigationTrail/useStepModifier';
-import { refChildrenQuery } from './api';
+import { useLibrarySource, type ShownRef } from '../library/source';
 import { SELECTION_DRAG_TYPE } from './dragAndDrop';
 import { RefIcon } from './RefIcon';
-import { RefMenu } from './RefMenu';
+import { SharedMark } from './SharedMark';
 import { fullPathName, parentHints } from './refLabels';
+import type { RefMenus } from './refMenus';
 import styles from './RefTree.module.css';
-import { useRefTypes } from './useRefTypes';
+import { useShownRefTypes } from './useShownRefTypes';
 
 const layoutOptions = { rowHeight: 28 };
 const touchLayoutOptions = { rowHeight: 44 };
@@ -36,15 +36,18 @@ interface RefTreeProps {
   label: string;
   refType: string;
   /** The first level, already in order. */
-  refs: readonly RefEntry[];
+  refs: readonly ShownRef[];
   chosen: readonly string[];
   onChoose: (identifier: string, add: boolean) => void;
   onDropSelection: ((identifier: string) => void) | undefined;
+  menus: RefMenus | undefined;
 }
 
-export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelection }: RefTreeProps) {
+export function RefTree(properties: RefTreeProps) {
+  const { label, refType, refs, chosen, onChoose, onDropSelection, menus } = properties;
+  const { queries } = useLibrarySource();
   const { numbers, compareNames } = useLocalization();
-  const { find } = useRefTypes();
+  const { find } = useShownRefTypes();
   const modifier = useStepModifier();
   const [expanded, setExpanded] = useState<Set<Key>>(new Set());
   const [target, setTarget] = useState<string | null>(null);
@@ -53,7 +56,7 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
 
   const parents = [...new Set([...expanded].map(identifierOf))];
   const loaded = useQueries({
-    queries: parents.map((identifier) => refChildrenQuery(identifier)),
+    queries: parents.map((identifier) => queries.refChildren(identifier)),
     combine: (results) => results.map((result) => result.data?.refs),
   });
   const children = new Map(
@@ -71,17 +74,17 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
   const context = useContextMenu((element) => {
     const row = element.closest('[role="row"]');
     const identifier = row?.querySelector<HTMLElement>('[data-ref]')?.dataset.ref;
-    const value = identifier ? known.get(identifier) : undefined;
+    const value = menus && identifier ? known.get(identifier) : undefined;
     return row && value ? { value, element: row } : null;
   });
 
-  const rows = (list: readonly RefEntry[], route: string): number =>
+  const rows = (list: readonly ShownRef[], route: string): number =>
     list.reduce((sum, ref) => {
       const key = route ? `${route}/${ref.identifier}` : ref.identifier;
       const below = expanded.has(key) ? (children.get(ref.identifier) ?? []) : [];
       return sum + 1 + rows(below, key);
     }, 0);
-  const item = (ref: RefEntry, route: string, hint: string | undefined) => {
+  const item = (ref: ShownRef, route: string, hint: string | undefined) => {
     const key = route ? `${route}/${ref.identifier}` : ref.identifier;
     const type = find(ref.refType);
     const current = chosen.includes(ref.identifier);
@@ -140,16 +143,19 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
                   <FormattedMessage id="library.filterInEffect" />
                 </span>
               )}
+              {ref.shared && <SharedMark />}
               <span className={styles.count}>{numbers.integer(ref.mediaCount)}</span>
-              <Button
-                className={styles.more ?? ''}
-                aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name: ref.name })}
-                onPress={(event) => {
-                  context.openBeside({ value: ref, element: event.target });
-                }}
-              >
-                <Icon name="more" />
-              </Button>
+              {menus && (
+                <Button
+                  className={styles.more ?? ''}
+                  aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name: ref.name })}
+                  onPress={(event) => {
+                    context.openBeside({ value: ref, element: event.target });
+                  }}
+                >
+                  <Icon name="more" />
+                </Button>
+              )}
             </div>
           )}
         </TreeItemContent>
@@ -190,7 +196,7 @@ export function RefTree({ label, refType, refs, chosen, onChoose, onDropSelectio
           {items}
         </Tree>
       </Virtualizer>
-      {context.menu && <RefMenu menu={context.menu} onClose={context.close} />}
+      {context.menu && menus?.ref(context.menu, context.close)}
     </div>
   );
 }

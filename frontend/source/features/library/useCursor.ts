@@ -2,9 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { mediaItemQuery, type ListedFilter } from './api';
 import { monthKeyOf } from './filter';
 import type { MonthCount } from './geometry';
+import { useLibrarySource, type ListedFilter } from './source';
 import { monthSpans, useTimelineItems } from './useTimelineItems';
 import type { useViewerNavigation } from './useViewerNavigation';
 
@@ -20,6 +20,7 @@ export function useCursor(
   listed: ListedFilter,
 ) {
   const { photo, view, replacePhoto } = navigation;
+  const { queries } = useLibrarySource();
   const [cursor, setCursor] = useState<Cursor | null>(null);
   /** A photo named by the address whose position is not known yet. */
   const [wanted, setWanted] = useState(photo ?? null);
@@ -50,7 +51,7 @@ export function useCursor(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [carried, photo]);
 
-  const detail = useQuery({ ...mediaItemQuery(wanted ?? ''), enabled: wanted !== null });
+  const detail = useQuery({ ...queries.mediaItem(wanted ?? ''), enabled: wanted !== null });
   const wantedMonth = detail.data ? monthKeyOf(detail.data.capturedAtLocal) : null;
   const wantedSpan = monthSpans(months ?? []).find((span) => span.month === wantedMonth);
   const bands = [

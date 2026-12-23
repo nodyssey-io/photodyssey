@@ -1,6 +1,6 @@
 import { useIntl } from 'react-intl';
-import { AUTOMATIC, SelectField } from '../../components/SelectField';
-import { isLanguage, LANGUAGE_NAMES, LANGUAGES, type Language } from '../../localization/languages';
+import { AUTOMATIC, SelectField } from '../components/SelectField';
+import { isLanguage, LANGUAGE_NAMES, LANGUAGES, type Language } from './languages';
 
 interface LanguageFieldProps {
   value: Language | null;

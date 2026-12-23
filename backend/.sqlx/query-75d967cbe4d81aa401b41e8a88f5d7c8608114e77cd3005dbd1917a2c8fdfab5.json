@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM share_links WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "75d967cbe4d81aa401b41e8a88f5d7c8608114e77cd3005dbd1917a2c8fdfab5"
+}

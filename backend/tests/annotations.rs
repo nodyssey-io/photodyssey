@@ -1172,7 +1172,9 @@ async fn operations_on_a_selection_can_be_undone() {
         .await;
     assert_eq!(
         again,
-        json!({ "identifier": null, "changedCount": 0, "stillCarriedCount": 0 })
+        json!({
+            "identifier": null, "changedCount": 0, "stillCarriedCount": 0, "sharedThrough": [],
+        })
     );
 
     let detached = fixture

@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: ninth draft, 2026-12-23. Phases 0, 1a and 2 (section 13) are implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: tenth draft, 2026-12-23. Phases 0, 1a, 2 and 3a (section 13) are implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -381,7 +381,7 @@ The address is `/share/{shareLinkIdentifier}#{secret}`.
 - Sharing a ref covers its descendants: sharing `Voyage Japon 2026` shares its sub-albums.
 - The share is **live** (D13): adding a photo to the album publishes it, removing it withdraws it. The interface shows a "shared" mark on such refs and says so when photos are attached.
 - Only `manual` attachments count (section 3.4).
-- A photo can be marked **never share**, which wins over everything.
+- A photo can be marked **never share**, which wins over everything. The mark counts as an annotation: removing a source directory warns before losing it.
 - **What would publish more than expected is announced**: refs that are shared, or inside a shared one, carry a mark wherever they are chosen (attaching, moving, merging), and the result of an attachment names the shares it reached.
 - **Merging or deleting a shared ref revokes its links**, after a warning: following the merge would publish the photos of the other ref.
 
@@ -409,7 +409,7 @@ A guest browses the shared photos as if they were the whole library (D14). In a 
 
 | Case | Behaviour |
 | --- | --- |
-| A shared text mentions a ref that no shared photo carries, for example the album text mentions Bob, who is in no photo | Shown as plain text, without link |
+| A shared text mentions a ref that no shared photo carries, for example the album text mentions Bob, who is in no photo | Shown as plain text (its label, or its bare name without its parents), without link. The same for any reference that is not a visible ref, whether or not it exists, so that a text reveals nothing |
 | Text of a ref that is only visible, not shared: the description of `Person/Alice` | **Not sent**: it was written about Alice in general. Guests see her name and photos |
 | Other albums containing the same photos | **Not shown** (D16): the name of another album says something about the rest of the library. Only the shared album and its sub-albums appear, without the parent album |
 
@@ -430,6 +430,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 | Trees, counts, search, backlinks | Computed from the share only |
 | Aliases, missing files, source paths, authors | Never sent |
 | Generated images and videos | No metadata |
+| Originals, when allowed | A neutral file name, no modification date in the headers; the content is the file itself |
 
 **Enforcement in the code:**
 
@@ -551,7 +552,7 @@ On a phone, for guests and admins:
 
 **Fluidity criteria**, checked on a real mid-range phone over a mobile network: no visible stutter while scrolling 10,000 photos; an already loaded neighbour appears immediately on a swipe; a placeholder is always shown, never a blank area. Means: tiny placeholders, neighbours loaded in advance, off-screen requests cancelled, images decoded outside the main thread, long browser cache on image addresses that change with their content. The home connection's upload speed is the likely limit, which is why image weight matters.
 
-The guest interface is a separate, lighter bundle.
+The guest interface is a separate, lighter bundle, built apart (`share.html`). The build fails if it contains an admin address or the text editor. Shared components reach the API through a `LibrarySource` that each application provides.
 
 ```
 frontend/source/
@@ -611,7 +612,9 @@ The user confirmed the HDR look in Chrome on an HDR screen. A real HEIC file fro
 
 **Phase 2**, on a synthetic library of 300,000 items, 20,000 refs and 1.5 million attachments: a ref section in 18 ms, completion in 33 ms, attaching a ref to 50,000 photos in 1.5 s, a filtered timeline in about 10 ms for ordinary refs and 200 to 260 ms for a ref of 120,000 photos. Writing a caption on 50,000 photos, or renaming a ref mentioned in 50,000 captions, takes 6 to 8 s, during which other writes wait.
 
-**Known limits**: HDR HEIC files from an iPhone are shown in standard range; a turned gain-map JPEG loses the camera's own standard rendition; a separate dataset unmounted *inside* a source directory makes its photos `missing` until it returns, without losing anything.
+**Phase 3a**, on the same library: every guest request on a share of 5,000 photos under 60 ms; on a share of 120,000 photos, 0.9 s for the first request after a change and under 200 ms afterwards, 2 s for the preview shown to the admin. Fifteen deliberate errors in the projection were tried against the isolation suite; it caught fourteen, and the missing case was added.
+
+**Known limits**: an image that a guest has already seen can stay in their browser cache after a revocation; HDR HEIC files from an iPhone are shown in standard range; a turned gain-map JPEG loses the camera's own standard rendition; a separate dataset unmounted *inside* a source directory makes its photos `missing` until it returns, without losing anything.
 
 **Not verified**: real phones, Safari and Firefox; gain-map JPEG files and HDR HEIC files from a phone, and Live Photos (no sample yet); conversion speed on the target server; that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; which browsers display HDR JPEG in HDR; how strictly Cloudflare applies its terms to a small personal site; the quality of the candidate mobile viewers. Comparisons with alternatives come from general knowledge.
 

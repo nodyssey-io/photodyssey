@@ -8,6 +8,7 @@ mod media;
 mod refs;
 mod session;
 mod shapes;
+mod sharing;
 mod sources;
 
 use axum::extract::DefaultBodyLimit;
@@ -16,7 +17,12 @@ use utoipa_axum::router::{OpenApiRouter, UtoipaMethodRouterExt as _};
 use utoipa_axum::routes;
 
 use super::ApplicationState;
-pub(super) use media::ImageSizeName;
+pub(super) use media::{
+    CapturePrecision, DateQuery, DaysQuery, ImageSizeName, LASTING, MediaKindName, OrderQuery,
+    PASSING, accepted, attachment, filter,
+};
+pub(super) use refs::{RefColor, RefIcon, named};
+pub(super) use shapes::{Grouping, SortOrder};
 
 /// A text of 20,000 characters, however its JSON escapes them.
 const MAXIMUM_TEXT_BODY_BYTES: usize = 256 * 1024;
@@ -74,6 +80,21 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
                 .layer(DefaultBodyLimit::max(MAXIMUM_SELECTION_BODY_BYTES)),
         )
         .routes(routes!(annotations::undo_media_operation))
+        .routes(routes!(
+            sharing::list_share_links,
+            sharing::create_share_link
+        ))
+        .routes(routes!(
+            sharing::update_share_link,
+            sharing::revoke_share_link
+        ))
+        .routes(routes!(sharing::replace_share_address))
+        .routes(routes!(sharing::open_share_preview))
+        .routes(routes!(sharing::preview_share))
+        .routes(
+            routes!(sharing::set_media_sharing)
+                .layer(DefaultBodyLimit::max(MAXIMUM_SELECTION_BODY_BYTES)),
+        )
 }
 
 fn public_routes() -> OpenApiRouter<ApplicationState> {

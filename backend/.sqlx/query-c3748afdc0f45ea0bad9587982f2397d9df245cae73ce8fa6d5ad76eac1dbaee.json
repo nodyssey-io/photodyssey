@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE share_links SET last_opened_at = ? WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c3748afdc0f45ea0bad9587982f2397d9df245cae73ce8fa6d5ad76eac1dbaee"
+}

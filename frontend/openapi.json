@@ -545,6 +545,68 @@
         }
       }
     },
+    "/api/admin/media-sharing": {
+      "post": {
+        "operationId": "setMediaSharing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaSharingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaSharingResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/media/{identifier}": {
       "get": {
         "operationId": "getMediaItem",
@@ -2065,6 +2127,435 @@
         }
       }
     },
+    "/api/admin/share-links": {
+      "get": {
+        "operationId": "listShareLinks",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "query",
+            "description": "Only the links of this ref.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createShareLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShareLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkAddress"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/share-links/{identifier}": {
+      "put": {
+        "operationId": "updateShareLink",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeShareLink",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/share-links/{identifier}/address": {
+      "post": {
+        "operationId": "replaceShareAddress",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLinkAddress"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/share-links/{identifier}/preview": {
+      "post": {
+        "operationId": "openSharePreview",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Guest cookie of the link"
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/share-previews": {
+      "post": {
+        "operationId": "previewShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/source-directories": {
       "get": {
         "operationId": "listSourceDirectories",
@@ -2509,6 +3000,967 @@
             }
           },
           "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}": {
+      "get": {
+        "operationId": "getShare",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestShare"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/dates": {
+      "get": {
+        "operationId": "getGuestDateTree",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestDateTree"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/media/{identifier}": {
+      "get": {
+        "operationId": "getGuestMediaItem",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestMediaDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/media/{identifier}/images/{size}": {
+      "get": {
+        "operationId": "getGuestMediaImage",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ImageSize"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The `imageVersion` of the item, which makes the address change with the content.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/media/{identifier}/original": {
+      "get": {
+        "operationId": "getGuestMediaOriginal",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/ref-types": {
+      "get": {
+        "operationId": "listGuestRefTypes",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestRefTypeList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/refs": {
+      "get": {
+        "operationId": "listGuestRefs",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "The key of a type.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestRefList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/refs/{identifier}": {
+      "get": {
+        "operationId": "getGuestRef",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestRefDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/refs/{identifier}/children": {
+      "get": {
+        "operationId": "listGuestRefChildren",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestRefList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/session": {
+      "post": {
+        "operationId": "openShareSession",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestSecret"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Guest cookie of the link"
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/timeline": {
+      "get": {
+        "operationId": "getGuestTimeline",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "`2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refs",
+            "in": "query",
+            "description": "Up to 10 ref identifiers, separated by commas: items carrying all of them or their\ndescendants.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direct",
+            "in": "query",
+            "description": "The last ref only matches items that carry it itself.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Newest first without it. Items without a date come last in both orders.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Also count the items of each day.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestTimeline"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/{shareLinkIdentifier}/timeline/{month}": {
+      "get": {
+        "operationId": "getGuestTimelineMonth",
+        "parameters": [
+          {
+            "name": "shareLinkIdentifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "description": "`2026-07` or `undated`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "`2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refs",
+            "in": "query",
+            "description": "Up to 10 ref identifiers, separated by commas: items carrying all of them or their\ndescendants.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direct",
+            "in": "query",
+            "description": "The last ref only matches items that carry it itself.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Newest first without it. Items without a date come last in both orders.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SortOrder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestTimelineMonth"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2994,6 +4446,869 @@
           "none"
         ]
       },
+      "GuestContentNode": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GuestContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "paragraph"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lineBreak"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GuestContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "emphasis"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GuestContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "strong"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "ordered",
+              "items",
+              "kind"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GuestContentNode"
+                  }
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "list"
+                ]
+              },
+              "ordered": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "address",
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GuestContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "webLink"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "refNode",
+              "label",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "refLink"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "refNode": {
+                "$ref": "#/components/schemas/GuestRefLabel"
+              }
+            }
+          }
+        ]
+      },
+      "GuestDateTree": {
+        "type": "object",
+        "required": [
+          "totalCount",
+          "undatedCount",
+          "years"
+        ],
+        "properties": {
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "undatedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestYearCount"
+            }
+          }
+        }
+      },
+      "GuestDayCount": {
+        "type": "object",
+        "required": [
+          "day",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "day": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "GuestMediaDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GuestMediaSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "captureOffsetMinutes",
+              "capturePrecision",
+              "captureDateUncertain",
+              "camera",
+              "lens",
+              "exposureTimeSeconds",
+              "aperture",
+              "sensitivity",
+              "focalLengthMillimetres",
+              "latitude",
+              "longitude",
+              "caption",
+              "refs",
+              "originalAvailable"
+            ],
+            "properties": {
+              "aperture": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "camera": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "caption": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestText"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "captureDateUncertain": {
+                "type": "boolean"
+              },
+              "captureOffsetMinutes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int32"
+              },
+              "capturePrecision": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CapturePrecision"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "exposureTimeSeconds": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "focalLengthMillimetres": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "lens": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "originalAvailable": {
+                "type": "boolean"
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GuestRefLabel"
+                }
+              },
+              "sensitivity": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              }
+            }
+          }
+        ]
+      },
+      "GuestMediaSummary": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "mediaKind",
+          "width",
+          "height",
+          "durationSeconds",
+          "capturedAtLocal",
+          "highDynamicRange",
+          "hasMotion",
+          "imageVersion",
+          "placeholder"
+        ],
+        "properties": {
+          "capturedAtLocal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationSeconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "hasMotion": {
+            "type": "boolean"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "highDynamicRange": {
+            "type": "boolean"
+          },
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imageVersion": {
+            "type": "string"
+          },
+          "mediaKind": {
+            "$ref": "#/components/schemas/MediaKind"
+          },
+          "placeholder": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A `ThumbHash` in standard base64."
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "GuestMonthCount": {
+        "type": "object",
+        "required": [
+          "month",
+          "count",
+          "days"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestDayCount"
+            }
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "GuestRefAncestor": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "refType",
+          "name"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string"
+          }
+        }
+      },
+      "GuestRefDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GuestRefEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "cover"
+            ],
+            "properties": {
+              "cover": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestMediaSummary"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "text": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/GuestText"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "GuestRefEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GuestRefLabel"
+          },
+          {
+            "type": "object",
+            "required": [
+              "mediaCount",
+              "childCount"
+            ],
+            "properties": {
+              "childCount": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "mediaCount": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Shared items carrying the ref or a descendant.",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "GuestRefLabel": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "refType",
+          "name",
+          "ancestors"
+        ],
+        "properties": {
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestRefAncestor"
+            },
+            "description": "The ancestors a guest sees, from the root."
+          },
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string",
+            "description": "The key of the type."
+          }
+        }
+      },
+      "GuestRefList": {
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestRefEntry"
+            }
+          }
+        }
+      },
+      "GuestRefType": {
+        "type": "object",
+        "required": [
+          "key",
+          "builtIn",
+          "names",
+          "icon",
+          "color",
+          "refCount",
+          "sortOrder",
+          "grouping"
+        ],
+        "properties": {
+          "builtIn": {
+            "type": "boolean"
+          },
+          "color": {
+            "$ref": "#/components/schemas/RefColor"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/Grouping"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/RefIcon"
+          },
+          "key": {
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/GuestRefTypeNames"
+          },
+          "refCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Refs of this type that a guest sees.",
+            "minimum": 0
+          },
+          "sortOrder": {
+            "$ref": "#/components/schemas/SortOrder"
+          }
+        }
+      },
+      "GuestRefTypeList": {
+        "type": "object",
+        "required": [
+          "refTypes"
+        ],
+        "properties": {
+          "refTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestRefType"
+            }
+          }
+        }
+      },
+      "GuestRefTypeNames": {
+        "type": "object",
+        "required": [
+          "en",
+          "fr"
+        ],
+        "properties": {
+          "en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "GuestSecret": {
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        }
+      },
+      "GuestShare": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "text",
+          "cover",
+          "itemCount",
+          "videoCount",
+          "sortOrder",
+          "grouping",
+          "options"
+        ],
+        "properties": {
+          "cover": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GuestMediaSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/Grouping"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "options": {
+            "$ref": "#/components/schemas/GuestShareOptions"
+          },
+          "refNode": {
+            "$ref": "#/components/schemas/GuestRefEntry"
+          },
+          "sortOrder": {
+            "$ref": "#/components/schemas/SortOrder"
+          },
+          "text": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GuestText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "videoCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those of the items that are videos.",
+            "minimum": 0
+          }
+        }
+      },
+      "GuestShareOptions": {
+        "type": "object",
+        "required": [
+          "captions",
+          "captureDate",
+          "cameraMetadata",
+          "location",
+          "originals"
+        ],
+        "properties": {
+          "cameraMetadata": {
+            "type": "boolean"
+          },
+          "captions": {
+            "type": "boolean"
+          },
+          "captureDate": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "boolean"
+          },
+          "originals": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GuestText": {
+        "type": "object",
+        "required": [
+          "content",
+          "tags"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestContentNode"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestRefLabel"
+            }
+          }
+        }
+      },
+      "GuestTimeline": {
+        "type": "object",
+        "required": [
+          "totalCount",
+          "months"
+        ],
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestTimelineMonthCount"
+            }
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "GuestTimelineDayCount": {
+        "type": "object",
+        "required": [
+          "day",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "day": {
+            "type": "string",
+            "description": "`2026-07-14`."
+          }
+        }
+      },
+      "GuestTimelineMonth": {
+        "type": "object",
+        "required": [
+          "month",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestMediaSummary"
+            }
+          },
+          "month": {
+            "type": "string"
+          }
+        }
+      },
+      "GuestTimelineMonthCount": {
+        "type": "object",
+        "required": [
+          "month",
+          "count",
+          "days"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "days": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GuestTimelineDayCount"
+            },
+            "description": "In the order of the timeline, when asked for; `null` for undated items."
+          },
+          "month": {
+            "type": "string",
+            "description": "`2026-07` or `undated`."
+          }
+        }
+      },
+      "GuestYearCount": {
+        "type": "object",
+        "required": [
+          "year",
+          "count",
+          "months"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestMonthCount"
+            }
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "HealthState": {
         "type": "string",
         "enum": [
@@ -3227,7 +5542,9 @@
               "files",
               "caption",
               "captionRevision",
-              "refs"
+              "refs",
+              "neverShared",
+              "sharedThrough"
             ],
             "properties": {
               "aperture": {
@@ -3310,6 +5627,9 @@
                 ],
                 "format": "double"
               },
+              "neverShared": {
+                "type": "boolean"
+              },
               "refs": {
                 "type": "array",
                 "items": {
@@ -3322,6 +5642,13 @@
                   "null"
                 ],
                 "format": "int64"
+              },
+              "sharedThrough": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RefLabel"
+                },
+                "description": "Refs with an unexpired share link through which guests see the item."
               }
             }
           }
@@ -3382,7 +5709,8 @@
         "required": [
           "identifier",
           "changedCount",
-          "stillCarriedCount"
+          "stillCarriedCount",
+          "sharedThrough"
         ],
         "properties": {
           "changedCount": {
@@ -3397,6 +5725,13 @@
             ],
             "format": "uuid",
             "description": "Absent when nothing changed."
+          },
+          "sharedThrough": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefLabel"
+            },
+            "description": "After an attachment, the shared refs through which the items are now visible."
           },
           "stillCarriedCount": {
             "type": "integer",
@@ -3490,6 +5825,34 @@
             }
           }
         ]
+      },
+      "MediaSharingRequest": {
+        "type": "object",
+        "required": [
+          "selection",
+          "neverShared"
+        ],
+        "properties": {
+          "neverShared": {
+            "type": "boolean"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/MediaSelection"
+          }
+        }
+      },
+      "MediaSharingResult": {
+        "type": "object",
+        "required": [
+          "changedCount"
+        ],
+        "properties": {
+          "changedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       },
       "MediaSummary": {
         "type": "object",
@@ -3649,6 +6012,34 @@
           }
         }
       },
+      "NewShareLink": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "name",
+          "options",
+          "expiresAt"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ShareOptions"
+          },
+          "refNode": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "PasswordChangeRequest": {
         "type": "object",
         "required": [
@@ -3753,6 +6144,9 @@
           "invalid_name",
           "text_too_long",
           "operation_already_undone",
+          "share_not_available",
+          "share_session_required",
+          "invalid_expiry",
           "internal_error"
         ]
       },
@@ -3954,7 +6348,8 @@
             "required": [
               "mediaCount",
               "childCount",
-              "aliases"
+              "aliases",
+              "shared"
             ],
             "properties": {
               "aliases": {
@@ -3973,6 +6368,10 @@
                 "format": "int64",
                 "description": "Distinct items carrying the ref or a descendant.",
                 "minimum": 0
+              },
+              "shared": {
+                "type": "boolean",
+                "description": "The ref or an ancestor has an unexpired share link."
               }
             }
           }
@@ -4254,7 +6653,8 @@
           "captionedCount",
           "commonCaption",
           "refCount",
-          "refs"
+          "refs",
+          "neverSharedCount"
         ],
         "properties": {
           "captionedCount": {
@@ -4274,6 +6674,11 @@
             ]
           },
           "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "neverSharedCount": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
@@ -4299,6 +6704,209 @@
         "properties": {
           "selection": {
             "$ref": "#/components/schemas/MediaSelection"
+          }
+        }
+      },
+      "ShareLink": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "refNode",
+          "name",
+          "options",
+          "createdAt",
+          "expiresAt",
+          "expired",
+          "lastOpenedAt"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lastOpenedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ShareOptions"
+          },
+          "refNode": {
+            "$ref": "#/components/schemas/RefLabel"
+          }
+        }
+      },
+      "ShareLinkAddress": {
+        "type": "object",
+        "required": [
+          "shareLink",
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Shown once: only a hash of the secret is kept."
+          },
+          "shareLink": {
+            "$ref": "#/components/schemas/ShareLink"
+          }
+        }
+      },
+      "ShareLinkChange": {
+        "type": "object",
+        "required": [
+          "name",
+          "options",
+          "expiresAt"
+        ],
+        "properties": {
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/ShareOptions"
+          }
+        }
+      },
+      "ShareLinkList": {
+        "type": "object",
+        "required": [
+          "shareLinks"
+        ],
+        "properties": {
+          "shareLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShareLink"
+            }
+          }
+        }
+      },
+      "ShareOptions": {
+        "type": "object",
+        "required": [
+          "includeCaptions",
+          "includeCaptureDate",
+          "includeCameraMetadata",
+          "includeLocation",
+          "allowOriginalDownload"
+        ],
+        "properties": {
+          "allowOriginalDownload": {
+            "type": "boolean"
+          },
+          "includeCameraMetadata": {
+            "type": "boolean"
+          },
+          "includeCaptions": {
+            "type": "boolean"
+          },
+          "includeCaptureDate": {
+            "type": "boolean"
+          },
+          "includeLocation": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SharePreview": {
+        "type": "object",
+        "required": [
+          "itemCount",
+          "videoCount",
+          "neverSharedCount",
+          "mentionedOnlyCount",
+          "refs"
+        ],
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Videos included.",
+            "minimum": 0
+          },
+          "mentionedOnlyCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items carrying the ref only by a caption or their metadata, so not shared.",
+            "minimum": 0
+          },
+          "neverSharedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharePreviewRef"
+            },
+            "description": "What a guest would see, the most carried first."
+          },
+          "videoCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "SharePreviewRef": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "itemCount"
+        ],
+        "properties": {
+          "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "refNode": {
+            "$ref": "#/components/schemas/GuestRefLabel"
+          }
+        }
+      },
+      "SharePreviewRequest": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "options"
+        ],
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/ShareOptions"
+          },
+          "refNode": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

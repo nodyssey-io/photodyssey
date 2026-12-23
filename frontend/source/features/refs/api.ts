@@ -1,58 +1,24 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
-  getRef,
-  getRefCounts,
   listRefBacklinks,
-  listRefChildren,
-  listRefs,
-  listRefTypes,
   summarizeSelection,
   suggestRefs,
   type MediaSelection,
 } from '../../generated';
 import { callApi } from '../account/api';
-import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
+import { adminQueries } from '../library/api';
 
-export const refTypesQuery = queryOptions({
-  queryKey: ['ref-types'],
-  queryFn: ({ signal }) => callApi(listRefTypes({ signal })),
-  staleTime: 30_000,
-});
-
-/** The first level of the section of a type. */
-export const refsOfTypeQuery = (refType: string) =>
-  queryOptions({
-    queryKey: ['refs', 'type', refType],
-    queryFn: ({ signal }) => callApi(listRefs({ query: { type: refType }, signal })),
-    staleTime: 30_000,
-  });
+export const refTypesQuery = queryOptions(adminQueries.refTypes());
 
 export const refChildrenQuery = (identifier: string) =>
-  queryOptions({
-    queryKey: ['refs', 'children', identifier],
-    queryFn: ({ signal }) => callApi(listRefChildren({ path: { identifier }, signal })),
-    staleTime: 30_000,
-  });
+  queryOptions(adminQueries.refChildren(identifier));
 
-export const refQuery = (identifier: string) =>
-  queryOptions({
-    queryKey: ['ref', identifier],
-    queryFn: ({ signal }) => callApi(getRef({ path: { identifier }, signal })),
-    staleTime: 30_000,
-  });
+export const refQuery = (identifier: string) => queryOptions(adminQueries.ref(identifier));
 
 export const backlinksQuery = (identifier: string) =>
   queryOptions({
     queryKey: ['ref-backlinks', identifier],
     queryFn: ({ signal }) => callApi(listRefBacklinks({ path: { identifier }, signal })),
-    staleTime: 30_000,
-  });
-
-export const refCountsQuery = (identifier: string, filter: LibraryFilter) =>
-  queryOptions({
-    queryKey: ['ref-counts', identifier, filterKey(filter)],
-    queryFn: ({ signal }) =>
-      callApi(getRefCounts({ path: { identifier }, query: filterQuery(filter), signal })),
     staleTime: 30_000,
   });
 
@@ -88,6 +54,7 @@ export async function invalidateAnnotations(queryClient: QueryClient): Promise<v
     'ref-backlinks',
     'ref-counts',
     'ref-suggestions',
+    'share-links',
   ];
   await Promise.all([
     ...roots.map((root) => queryClient.invalidateQueries({ queryKey: [root] })),

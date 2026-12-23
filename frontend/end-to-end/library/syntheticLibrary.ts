@@ -205,26 +205,33 @@ export class SyntheticLibrary {
     return { month, items: order === 'ascending' ? items.reverse() : items };
   }
 
-  dates() {
+  /** The date tree of the items that pass the test, of all of them by default. */
+  dates(keep?: (number: number) => boolean) {
     const years = new Map<number, { month: number; count: number; days: Map<number, number> }[]>();
     let undatedCount = 0;
-    for (const { month, count } of this.months) {
+    let total = 0;
+    for (const [monthIndex, { month, count }] of this.months.entries()) {
+      const positions = Array.from({ length: count }, (_, position) => position).filter(
+        (position) => !keep || keep((this.starts[monthIndex] ?? 0) + position),
+      );
+      total += positions.length;
       if (month === 'undated') {
-        undatedCount = count;
+        undatedCount = positions.length;
         continue;
       }
+      if (positions.length === 0) continue;
       const [year = 0, number = 1] = month.split('-').map(Number);
       const days = new Map<number, number>();
-      for (let position = 0; position < count; position += 1) {
+      for (const position of positions) {
         const day = this.day(position, count);
         days.set(day, (days.get(day) ?? 0) + 1);
       }
       const months = years.get(year) ?? [];
-      months.push({ month: number, count, days });
+      months.push({ month: number, count: positions.length, days });
       years.set(year, months);
     }
     return {
-      totalCount: this.totalCount,
+      totalCount: total,
       undatedCount,
       years: [...years].map(([year, months]) => ({
         year,

@@ -4,51 +4,20 @@ import { useQueryClient } from '@tanstack/react-query';
 import { defineMessages, FormattedMessage, useIntl, type MessageDescriptor } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
-import type { MediaDetail, MediaRefEntry, RefOrigin } from '../../generated';
-import { useLocalization } from '../../localization/context';
+import type { MediaDetail, RefOrigin } from '../../generated';
 import { useAnnotationCommands } from './annotationCommands';
+import { RefGroupTitle, useGroupedByType } from './groupedByType';
 import styles from './MediaRefs.module.css';
 import { applyOperation } from './operations';
-import { RefIcon } from './RefIcon';
 import { parentHints } from './refLabels';
 import { RefLinkButton } from './RefLinkButton';
 import { useAccountIdentifier } from './useAccount';
-import { useRefTypes } from './useRefTypes';
 
 const origins: Record<RefOrigin, MessageDescriptor> = defineMessages({
   manual: { id: 'refs.origin.manual' },
   caption: { id: 'refs.origin.caption' },
   metadata: { id: 'refs.origin.metadata' },
 });
-
-/** Groups entries by type, in the order of the types, names in natural order. */
-export function useGroupedByType() {
-  const { refTypes } = useRefTypes();
-  const { compareNames } = useLocalization();
-  return <TEntry extends { refNode: MediaRefEntry['refNode'] }>(entries: readonly TEntry[]) => {
-    const rank = (key: string) => refTypes.findIndex((each) => each.key === key);
-    const keys = [...new Set(entries.map((entry) => entry.refNode.refType))];
-    return keys
-      .sort((first, second) => rank(first) - rank(second))
-      .map((key) => ({
-        key,
-        entries: entries
-          .filter((entry) => entry.refNode.refType === key)
-          .sort((first, second) => compareNames(first.refNode.name, second.refNode.name)),
-      }));
-  };
-}
-
-export function RefGroupTitle({ refType }: { refType: string }) {
-  const { find, nameOf } = useRefTypes();
-  const type = find(refType);
-  return (
-    <h4 className={styles.type}>
-      <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />
-      {nameOf(refType)}
-    </h4>
-  );
-}
 
 export function MediaRefs({ item }: { item: MediaDetail }) {
   const intl = useIntl();

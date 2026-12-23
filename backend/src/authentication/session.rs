@@ -16,7 +16,7 @@ const TOKEN_BYTES: usize = 32;
 pub struct SessionToken(String);
 
 impl SessionToken {
-    fn random() -> Result<Self, AuthenticationError> {
+    pub(crate) fn random() -> Result<Self, AuthenticationError> {
         let mut bytes = [0; TOKEN_BYTES];
         getrandom::fill(&mut bytes).map_err(|_| AuthenticationError::Hashing)?;
         Ok(Self(BASE64URL_NOPAD.encode(&bytes)))

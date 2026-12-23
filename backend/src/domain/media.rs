@@ -32,6 +32,7 @@ identifier!(MediaIdentifier);
 identifier!(SourceDirectoryIdentifier);
 identifier!(RefIdentifier);
 identifier!(OperationIdentifier);
+identifier!(ShareLinkIdentifier);
 
 /// The number of a ref inside the database, never shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

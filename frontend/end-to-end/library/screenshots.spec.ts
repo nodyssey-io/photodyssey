@@ -135,7 +135,7 @@ for (const { name, locale, colorScheme, french } of annotated) {
       await cell(page, 5).click({ modifiers: ['Shift'] });
       await shot('several');
       await page.keyboard.press('r');
-      await page.getByRole('combobox').fill('pa');
+      await page.getByRole('dialog').getByRole('combobox').fill('pa');
       await shot('attach');
       await page.keyboard.press('Enter');
       await shot('notice');

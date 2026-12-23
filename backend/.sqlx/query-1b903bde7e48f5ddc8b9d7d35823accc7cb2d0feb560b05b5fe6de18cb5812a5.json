@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE share_links SET secret_hash = ? WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1b903bde7e48f5ddc8b9d7d35823accc7cb2d0feb560b05b5fe6de18cb5812a5"
+}

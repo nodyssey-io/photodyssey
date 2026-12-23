@@ -1,6 +1,6 @@
 import { useIntl } from 'react-intl';
 import { useLayoutEffect, useState } from 'react';
-import type { ListedFilter } from './api';
+import type { ListedFilter } from './source';
 import styles from './FilmStrip.module.css';
 import type { MonthCount } from './geometry';
 import { MediaMarks, Thumbnail, useMediaLabel } from './MediaCell';

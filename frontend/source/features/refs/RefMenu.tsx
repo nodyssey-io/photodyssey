@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useIntl } from 'react-intl';
 import { ContextMenu, type MenuAction, type MenuAt } from '../../components/ContextMenu';
 import type { RefEntry, RefType } from '../../generated';
+import type { ShownRef } from '../library/source';
 import { useRefNavigation } from '../navigationTrail/RefNavigation';
 import { useAnnotationCommands } from './annotationCommands';
 import { refChildrenQuery } from './api';
@@ -11,13 +12,14 @@ import { childRefType } from './refCreation';
 import { fullPathName } from './refLabels';
 import { useRefTypes } from './useRefTypes';
 
-export function RefMenu({ menu, onClose }: { menu: MenuAt<RefEntry>; onClose: () => void }) {
+export function RefMenu({ menu, onClose }: { menu: MenuAt<ShownRef>; onClose: () => void }) {
   const intl = useIntl();
   const commands = useAnnotationCommands();
   const navigation = useRefNavigation();
   const queryClient = useQueryClient();
   const { refTypes } = useRefTypes();
-  const ref = menu.value;
+  // The tree shows what the admin routes answered.
+  const ref = menu.value as RefEntry;
 
   const createInside = () => {
     const parent = { identifier: ref.identifier, path: fullPathName(ref) };
@@ -36,6 +38,13 @@ export function RefMenu({ menu, onClose }: { menu: MenuAt<RefEntry>; onClose: ()
   };
   const actions: MenuAction[] = [
     { id: 'inside', label: intl.formatMessage({ id: 'menu.newInside' }), run: createInside },
+    {
+      id: 'share',
+      label: intl.formatMessage({ id: 'menu.share' }),
+      run: () => {
+        commands.shareRef(ref);
+      },
+    },
     {
       id: 'edit',
       label: intl.formatMessage({ id: 'menu.edit' }),

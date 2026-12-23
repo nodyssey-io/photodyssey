@@ -3,7 +3,7 @@
 // they are served, never drawn into a canvas, which would lose their high dynamic range.
 
 import type { MediaSummary } from '../../generated';
-import { imageAddress } from '../library/api';
+import type { LibrarySource } from '../library/source';
 import { placeholderImage } from '../library/thumbHash';
 import styles from './Viewer.module.css';
 
@@ -35,7 +35,10 @@ function layer(address: string, className: string | undefined): HTMLImageElement
   return image;
 }
 
-export function createSlideContent(item: MediaSummary): HTMLDivElement {
+export function createSlideContent(
+  item: MediaSummary,
+  imageAddress: LibrarySource['imageAddress'],
+): HTMLDivElement {
   const element = document.createElement('div');
   element.className = styles.media ?? '';
   element.dataset.identifier = item.identifier;
@@ -53,7 +56,11 @@ export function createSlideContent(item: MediaSummary): HTMLDivElement {
   return element;
 }
 
-export function addFullSize(element: HTMLElement, item: MediaSummary): void {
+export function addFullSize(
+  element: HTMLElement,
+  item: MediaSummary,
+  imageAddress: LibrarySource['imageAddress'],
+): void {
   if (element.querySelector('[data-size="full"]')) return;
   const full = layer(imageAddress(item, 'full'), styles.layer);
   full.dataset.size = 'full';

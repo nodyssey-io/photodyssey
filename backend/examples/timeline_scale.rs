@@ -8,12 +8,17 @@
 use std::error::Error;
 use std::time::Instant;
 
+use photodyssey::authentication::share::ShareSessions;
 use photodyssey::configuration::LibrarySettings;
 use photodyssey::domain::{
-    CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, RefIdentifier, SortOrder, system_clock,
+    CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, RefIdentifier, ShareOptions, SortOrder,
+    system_clock,
 };
-use photodyssey::services::{Action, Annotations, Filter, ItemSelection, Library};
+use photodyssey::services::{
+    Action, Annotations, Filter, ItemSelection, Library, ShareLinkSettings, Sharing,
+};
 use photodyssey::storage::{Database, FoundFile, NewItem, ScanChanges};
+use photodyssey::visibility::{GuestLibrary, GuestScope};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
 const ITEMS: u32 = 300_000;
@@ -95,6 +100,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             sources[0].annotated_item_count
         );
     }
+    time_guests(&database, &annotations, directory.path()).await?;
     time_refs(&annotations, directory.path()).await?;
     for _ in 0..3 {
         let start = Instant::now();
@@ -359,6 +365,125 @@ async fn time_refs(
         "merge of two large refs",
         annotations.merge_ref(large, country)
     );
+    Ok(())
+}
+
+/// Every guest route on shares of 5,000 and of 120,000 photos, up to the JSON.
+async fn time_guests(
+    database: &Database,
+    annotations: &Annotations,
+    directory: &std::path::Path,
+) -> Result<(), Box<dyn Error>> {
+    let large = identifier_of(directory, 1).await?;
+    let everything = Filter {
+        date: DateFilter::All,
+        refs: vec![large],
+        direct: false,
+    };
+    // 5,000 photos of the large country, spread over the years, shared through a new ref.
+    let mut identifiers = Vec::new();
+    for entry in annotations.timeline(&everything).await?.months {
+        let items = annotations
+            .timeline_month(entry.month, &everything, SortOrder::Descending)
+            .await?;
+        identifiers.extend(items.into_iter().step_by(24).map(|item| item.identifier));
+    }
+    identifiers.truncate(5_000);
+    let small = annotations
+        .create_ref("Event", "Shared", None)
+        .await?
+        .entry
+        .label
+        .identifier;
+    annotations
+        .apply(
+            &ItemSelection::List(identifiers),
+            &Action::Attach(vec![small]),
+            "ada",
+        )
+        .await?;
+
+    let guests = GuestLibrary::new(database.clone());
+    let sharing = Sharing::new(database.clone(), system_clock(), guests);
+    let sessions = ShareSessions::new(database.clone(), system_clock());
+    let options = ShareOptions {
+        include_captions: true,
+        include_capture_date: true,
+        include_camera_metadata: false,
+        include_location: false,
+        allow_original_download: false,
+    };
+    for (name, ref_node) in [("5,000", small), ("120,000", large)] {
+        println!("--- guest of a share of {name}");
+        let (link, secret) = sharing
+            .create(
+                ref_node,
+                ShareLinkSettings {
+                    name: String::new(),
+                    options,
+                    expires_at: None,
+                },
+            )
+            .await?;
+        let token = timed!(
+            "open session",
+            sessions.open(link.identifier, secret.as_str())
+        );
+        let resumed = timed!("resume session", sessions.resume(link.identifier, &token));
+        let scope = resumed.ok_or("session")?.scope;
+        timed!("preview", sharing.preview(ref_node, options));
+        time_guest_routes(database, &scope).await?;
+    }
+    Ok(())
+}
+
+async fn time_guest_routes(database: &Database, scope: &GuestScope) -> Result<(), Box<dyn Error>> {
+    // Nothing kept yet: what the first request after any change of the library costs.
+    let guests = GuestLibrary::new(database.clone());
+    let share = timed!("share, cold", guests.share(scope));
+    println!("    {} items", share.item_count);
+    timed!("share", guests.share(scope));
+    let types = timed!("ref types", guests.ref_types(scope));
+    let all = Filter {
+        date: DateFilter::All,
+        refs: Vec::new(),
+        direct: false,
+    };
+    let timeline = timed!("timeline with days", guests.timeline(scope, &all));
+    let month = timeline
+        .months
+        .iter()
+        .max_by_key(|month| month.count)
+        .ok_or("month")?;
+    let items = timed!(
+        "largest month",
+        guests.timeline_month(scope, month.month, &all, SortOrder::Ascending)
+    );
+    println!("    {} items", items.len());
+    let mut widest = None;
+    for one in &types {
+        let key = one.ref_type.key.as_str();
+        let refs = timed!(format!("section {key}"), guests.refs_of_type(scope, key));
+        println!("    {} of {} refs listed", refs.len(), one.ref_count);
+        if key == "Person" {
+            widest = refs.first().map(|entry| entry.label.identifier);
+        }
+    }
+    let person = widest.ok_or("person")?;
+    timed!("ref detail", guests.ref_detail(scope, person));
+    timed!("ref children", guests.ref_children(scope, person));
+    let filtered = Filter {
+        refs: vec![person],
+        ..all
+    };
+    timed!("timeline of a person", guests.timeline(scope, &filtered));
+    timed!(
+        "largest month of a person",
+        guests.timeline_month(scope, month.month, &filtered, SortOrder::Descending)
+    );
+    let item = items.first().ok_or("item")?.identifier;
+    timed!("photo", guests.media_item(scope, item));
+    timed!("check before an image", guests.require_shared(scope, item));
     Ok(())
 }
 

@@ -1,8 +1,8 @@
 import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import type { MediaSummary, TimelineMonth } from '../../generated';
-import { timelineMonthQuery, type ListedFilter } from './api';
 import type { MonthCount } from './geometry';
+import { useLibrarySource, type ListedFilter } from './source';
 
 /** A band of item indexes, both ends included. */
 export interface IndexBand {
@@ -52,10 +52,11 @@ export function useTimelineItems(
   bands: readonly IndexBand[],
 ): TimelineItems {
   const queryClient = useQueryClient();
+  const { queries } = useLibrarySource();
   const spans = useMemo(() => monthSpans(months ?? []), [months]);
   const wanted = monthsInBands(spans, bands);
   const loaded = useQueries({
-    queries: wanted.map((span) => timelineMonthQuery(span.month, filter)),
+    queries: wanted.map((span) => queries.timelineMonth(span.month, filter)),
     combine,
   });
 
@@ -78,13 +79,13 @@ export function useTimelineItems(
     async ({ start, end }: IndexBand) => {
       const parts = await Promise.all(
         monthsInBands(spans, [{ start, end }]).map(async (span) => {
-          const month = await queryClient.query(timelineMonthQuery(span.month, filter));
+          const month = await queryClient.query(queries.timelineMonth(span.month, filter));
           return month.items.slice(Math.max(0, start - span.first), end - span.first + 1);
         }),
       );
       return parts.flat();
     },
-    [queryClient, spans, filter],
+    [queryClient, queries, spans, filter],
   );
 
   return { totalCount, itemAt, indexOf, fetchBand };

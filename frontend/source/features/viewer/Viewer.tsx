@@ -7,9 +7,10 @@ import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { FilmStrip } from '../library/FilmStrip';
 import type { MonthCount } from '../library/geometry';
-import type { ListedFilter } from '../library/api';
+import type { ListedFilter } from '../library/source';
 import { useMediaLabel } from '../library/MediaCell';
 import type { Selection } from '../library/selection';
+import { useLibrarySource } from '../library/source';
 import { useTimelineItems } from '../library/useTimelineItems';
 import { usePhotoSwipe } from './usePhotoSwipe';
 import styles from './Viewer.module.css';
@@ -39,6 +40,7 @@ export default function Viewer(properties: ViewerProps) {
   const intl = useIntl();
   const { numbers } = useLocalization();
   const label = useMediaLabel();
+  const { imageAddress } = useLibrarySource();
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [controls, setControls] = useState(true);
@@ -47,6 +49,7 @@ export default function Viewer(properties: ViewerProps) {
 
   const { toggleZoom } = usePhotoSwipe({
     stage,
+    imageAddress,
     index,
     totalCount: items.totalCount,
     itemAt: items.itemAt,

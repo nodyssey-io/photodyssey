@@ -136,3 +136,8 @@
 .body[hidden] {
   display: none;
 }
+
+.body p.warning,
+.warning {
+  color: var(--color-error);
+}
