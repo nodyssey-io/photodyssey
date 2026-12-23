@@ -1,13 +1,14 @@
 // The name, the options and the expiry of a link, for a new one and for one that changes.
 
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { DateField, DateInput, DateSegment, Label } from 'react-aria-components';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
 import type { ShareLinkChange, ShareOptions } from '../../generated';
+import { useLocalization } from '../../localization/context';
 import { parseLocalDateTime } from '../../localization/dates';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { endOfDay, localDateTimeOf } from './expiry';
@@ -24,6 +25,8 @@ interface ShareFormProps {
   onOptions?: ((options: ShareOptions) => void) | undefined;
   /** What the options would show, told before the button that does it. */
   preview?: ReactNode;
+  /** Refs with a text that only its option sends, once known. */
+  refTextCount?: number | undefined;
   /** False while what the preview tells is not known. */
   ready?: boolean | undefined;
 }
@@ -37,6 +40,8 @@ export function ShareForm(properties: ShareFormProps) {
   const { initial, submitLabel, onSubmit, onCancel } = properties;
   const intl = useIntl();
   const errorMessage = useErrorMessage();
+  const { numbers } = useLocalization();
+  const refTextsHint = useId();
   const [name, setName] = useState(initial?.name ?? '');
   const [options, setOptions] = useState<ShareOptions>(initial?.options ?? DEFAULT_OPTIONS);
   const [expires, setExpires] = useState(Boolean(initial?.expiresAt));
@@ -78,20 +83,37 @@ export function ShareForm(properties: ShareFormProps) {
         <legend>
           <FormattedMessage id="sharing.options" />
         </legend>
-        {OPTION_KEYS.map((key) => (
-          <label key={key} className={styles.choice}>
-            <input
-              type="checkbox"
-              checked={options[key]}
-              onChange={(event) => {
-                const next = { ...options, [key]: event.target.checked };
-                setOptions(next);
-                properties.onOptions?.(next);
-              }}
-            />
-            <span>{intl.formatMessage(optionLabels[key])}</span>
-          </label>
-        ))}
+        {OPTION_KEYS.map((key) => {
+          const hinted = key === 'includeRefTexts' && properties.refTextCount !== undefined;
+          return (
+            <Fragment key={key}>
+              <label className={styles.choice}>
+                <input
+                  type="checkbox"
+                  checked={options[key]}
+                  aria-describedby={hinted ? refTextsHint : undefined}
+                  onChange={(event) => {
+                    const next = { ...options, [key]: event.target.checked };
+                    setOptions(next);
+                    properties.onOptions?.(next);
+                  }}
+                />
+                <span>{intl.formatMessage(optionLabels[key])}</span>
+              </label>
+              {hinted && (
+                <p id={refTextsHint} className={styles.hint}>
+                  <FormattedMessage
+                    id="sharing.refTextsHint"
+                    values={{
+                      count: properties.refTextCount,
+                      formattedCount: numbers.integer(properties.refTextCount ?? 0),
+                    }}
+                  />
+                </p>
+              )}
+            </Fragment>
+          );
+        })}
         {options.allowOriginalDownload && (
           <p className={styles.warning} role="note">
             <FormattedMessage id="sharing.originalsWarning" />

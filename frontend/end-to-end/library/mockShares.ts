@@ -26,6 +26,7 @@ export const SECRET = 'synthetic-secret-of-the-first-link';
 
 export const DEFAULT_SHARE_OPTIONS: ShareOptions = {
   includeCaptions: true,
+  includeRefTexts: false,
   includeCaptureDate: true,
   includeLocation: false,
   includeCameraMetadata: false,
@@ -122,6 +123,13 @@ export class MockShares {
     return { ...label, ancestors: label.ancestors.filter((each) => !this.hidden(each, link)) };
   }
 
+  /** Whether the ref has a text that only the option on the texts of other refs sends. */
+  private hasOwnText(identifier: string, link: ShareLink): boolean {
+    const ref = this.refs.find(identifier);
+    if (!ref?.description || this.refs.below(link.refNode.identifier).has(identifier)) return false;
+    return !this.hidden(this.refs.label(ref), link);
+  }
+
   private videos(numbers: number[], link: ShareLink): number {
     return numbers.filter((number) => this.item(number, link).mediaKind === 'video').length;
   }
@@ -148,8 +156,16 @@ export class MockShares {
         const label = this.refs.label(each);
         return this.hidden(label, link)
           ? []
-          : [{ refNode: this.guestLabel(label, link), itemCount }];
+          : [
+              {
+                refNode: this.guestLabel(label, link),
+                itemCount,
+                hasText: this.hasOwnText(identifier, link),
+              },
+            ];
       }),
+      refTextCount: [...counts.keys()].filter((identifier) => this.hasOwnText(identifier, link))
+        .length,
     };
   }
 
@@ -223,7 +239,7 @@ export class MockShares {
   }
 
   private guestText(raw: string, link: ShareLink): GuestText | null {
-    if (!raw || !link.options.includeCaptions) return null;
+    if (!raw) return null;
     const { content, tags } = this.refs.annotate(raw);
     return {
       content: this.guestNodes(content, link),
@@ -258,10 +274,16 @@ export class MockShares {
     const ref = this.refs.find(identifier);
     const entry = this.guestEntry(identifier, link);
     if (!ref || !entry) return null;
+    // Inside the share, texts go with the captions; elsewhere, text and cover have an option.
+    const inside = this.refs.below(link.refNode.identifier).has(identifier);
+    const { includeCaptions, includeRefTexts } = link.options;
+    const sent = inside || includeRefTexts;
     return {
       ...entry,
-      cover: ref.cover === null ? null : this.item(ref.cover, link),
-      text: this.guestText(ref.description, link),
+      cover: sent && ref.cover !== null ? this.item(ref.cover, link) : null,
+      text: (inside ? includeCaptions : includeRefTexts)
+        ? this.guestText(ref.description, link)
+        : null,
     };
   }
 
@@ -307,6 +329,7 @@ export class MockShares {
         grouping: 'month',
         options: {
           captions: options.includeCaptions,
+          refTexts: options.includeRefTexts,
           captureDate: options.includeCaptureDate,
           location: options.includeLocation,
           cameraMetadata: options.includeCameraMetadata,
@@ -345,7 +368,9 @@ export class MockShares {
         latitude: options.includeLocation ? detail.latitude : null,
         longitude: options.includeLocation ? detail.longitude : null,
         originalAvailable: options.allowOriginalDownload,
-        caption: this.guestText(this.refs.captionOf(number).raw, link),
+        caption: options.includeCaptions
+          ? this.guestText(this.refs.captionOf(number).raw, link)
+          : null,
         refs: [...this.refs.carried(number).keys()].flatMap((each) => {
           const ref = this.refs.find(each);
           if (!ref) return [];

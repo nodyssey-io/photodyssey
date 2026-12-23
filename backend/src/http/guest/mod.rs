@@ -122,6 +122,7 @@ pub(super) async fn get_share(
         cover: share.detail.cover.map(Into::into),
         options: GuestShareOptions {
             captions: options.include_captions,
+            ref_texts: options.include_ref_texts,
             capture_date: options.include_capture_date,
             camera_metadata: options.include_camera_metadata,
             location: options.include_location,

@@ -12,7 +12,14 @@ import { parentHints } from '../refs/refLabels';
 import { useShownRefTypes } from '../refs/useShownRefTypes';
 import styles from './Sharing.module.css';
 
-export function SharePreview({ preview }: { preview: UseQueryResult<Preview> }) {
+export function SharePreview({
+  preview,
+  refTexts,
+}: {
+  preview: UseQueryResult<Preview>;
+  /** Whether the texts of the other refs are to be sent. */
+  refTexts: boolean;
+}) {
   const { numbers } = useLocalization();
   const errorMessage = useErrorMessage();
   const itemCount = useItemCount();
@@ -65,7 +72,7 @@ export function SharePreview({ preview }: { preview: UseQueryResult<Preview> }) 
               {/* Scrolls on its own, hence reachable with the keyboard. */}
               {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
               <ul className={styles.refs} tabIndex={0} aria-labelledby="share-preview-heading">
-                {data.refs.map(({ refNode, itemCount: carried }) => {
+                {data.refs.map(({ refNode, itemCount: carried, hasText }) => {
                   const type = find(refNode.refType);
                   return (
                     <li key={refNode.identifier}>
@@ -77,6 +84,15 @@ export function SharePreview({ preview }: { preview: UseQueryResult<Preview> }) 
                             .filter(Boolean)
                             .join(' · ')}
                         </span>
+                        {hasText && (
+                          <span className={styles.muted}>
+                            {refTexts ? (
+                              <FormattedMessage id="sharing.preview.textSent" />
+                            ) : (
+                              <FormattedMessage id="sharing.preview.textKept" />
+                            )}
+                          </span>
+                        )}
                       </span>
                       <span>{numbers.integer(carried)}</span>
                     </li>

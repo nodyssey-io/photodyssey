@@ -15,6 +15,7 @@ import { EditRefDialog } from './EditRefDialog';
 import { RefIcon } from './RefIcon';
 import styles from './RefHeader.module.css';
 import { RefLinkButton } from './RefLinkButton';
+import { RefParents } from './RefParents';
 import { ShareDialog } from '../shareLinks/ShareDialog';
 import { SharedMark } from './SharedMark';
 import { DeleteRefDialog, MergeRefDialog } from './RemoveRefDialogs';
@@ -73,19 +74,7 @@ function Header({
         <h2 className={styles.name}>{refNode.name}</h2>
         {refNode.shared && <SharedMark />}
         <span className={styles.muted}>{nameOf(refNode.refType)}</span>
-        {refNode.ancestors.length > 0 && (
-          <span className={styles.parents}>
-            {[...refNode.ancestors].reverse().map((ancestor, position) => (
-              <RefLinkButton
-                key={ancestor.identifier}
-                refNode={{
-                  ...ancestor,
-                  ancestors: refNode.ancestors.slice(0, -1 - position),
-                }}
-              />
-            ))}
-          </span>
-        )}
+        <RefParents ancestors={refNode.ancestors} />
         <Button
           variant="quiet"
           className={styles.fold}

@@ -130,7 +130,8 @@ function NewLink({
       onSubmit={onCreate}
       onCancel={onCancel}
       onOptions={setOptions}
-      preview={<SharePreview preview={preview} />}
+      preview={<SharePreview preview={preview} refTexts={options.includeRefTexts} />}
+      refTextCount={preview.data?.refTextCount}
       ready={told}
     />
   );

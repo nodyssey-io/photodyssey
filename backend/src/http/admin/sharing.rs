@@ -26,6 +26,8 @@ use crate::services;
 #[serde(rename_all = "camelCase")]
 pub(super) struct ShareOptions {
     pub include_captions: bool,
+    /// Text and cover of the visible refs outside the shared one.
+    pub include_ref_texts: bool,
     pub include_capture_date: bool,
     pub include_camera_metadata: bool,
     pub include_location: bool,
@@ -105,6 +107,8 @@ pub(super) struct SharePreviewRequest {
 pub(super) struct SharePreviewRef {
     pub ref_node: GuestRefLabel,
     pub item_count: u64,
+    /// Whether it has a text that guests get only with `includeRefTexts`.
+    pub has_text: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -116,6 +120,8 @@ pub(super) struct SharePreview {
     pub never_shared_count: u64,
     /// Items carrying the ref only by a caption or their metadata, so not shared.
     pub mentioned_only_count: u64,
+    /// Visible refs, listed or not, whose text guests get only with `includeRefTexts`.
+    pub ref_text_count: u64,
     /// What a guest would see, the most carried first.
     pub refs: Vec<SharePreviewRef>,
 }
@@ -137,6 +143,7 @@ impl From<&ShareOptions> for domain::ShareOptions {
     fn from(options: &ShareOptions) -> Self {
         Self {
             include_captions: options.include_captions,
+            include_ref_texts: options.include_ref_texts,
             include_capture_date: options.include_capture_date,
             include_camera_metadata: options.include_camera_metadata,
             include_location: options.include_location,
@@ -154,6 +161,7 @@ impl From<services::ShareLinkEntry> for ShareLink {
             name: link.name,
             options: ShareOptions {
                 include_captions: options.include_captions,
+                include_ref_texts: options.include_ref_texts,
                 include_capture_date: options.include_capture_date,
                 include_camera_metadata: options.include_camera_metadata,
                 include_location: options.include_location,
@@ -379,12 +387,14 @@ pub(super) async fn preview_share(
         video_count: preview.video_count,
         never_shared_count: preview.never_shared_count,
         mentioned_only_count: preview.mentioned_only_count,
+        ref_text_count: preview.ref_text_count,
         refs: preview
             .refs
             .into_iter()
-            .map(|(label, item_count)| SharePreviewRef {
-                ref_node: label.into(),
-                item_count,
+            .map(|one| SharePreviewRef {
+                ref_node: one.label.into(),
+                item_count: one.item_count,
+                has_text: one.has_text,
             })
             .collect(),
     }))

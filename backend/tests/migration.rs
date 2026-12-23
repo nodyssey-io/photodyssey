@@ -4,8 +4,9 @@ use std::path::Path;
 
 use photodyssey::configuration::LibrarySettings;
 use photodyssey::domain::{DateFilter, Grouping, SortOrder, system_clock};
-use photodyssey::services::{Annotations, Library};
+use photodyssey::services::{Annotations, Library, Sharing};
 use photodyssey::storage::Database;
+use photodyssey::visibility::GuestLibrary;
 use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
@@ -148,6 +149,63 @@ async fn refs_made_before_displays_existed_follow_their_types() {
         .unwrap();
     assert_eq!(detail.entry.label.name, "Trip");
     assert_eq!((detail.sort_order, detail.grouping), (None, None));
+    database.close().await;
+}
+
+/// Links made before the texts of other refs could be shared do not share them.
+#[tokio::test]
+async fn links_made_before_ref_texts_could_be_shared_keep_them_to_themselves() {
+    let directory = tempfile::TempDir::new().unwrap();
+    let pool = migrated_with(
+        directory.path(),
+        &[
+            "0001_accounts_and_sessions.sql",
+            "0002_library.sql",
+            "0003_refs.sql",
+            "0004_display.sql",
+            "0005_sharing.sql",
+        ],
+    )
+    .await;
+    for statement in [
+        "INSERT INTO ref_nodes (number, identifier, ref_type, name, name_key, created_at)
+         VALUES (1, '00000000-0000-4000-8000-000000000001', 'Album', 'Trip', 'trip', 0)",
+        "INSERT INTO ref_closure (ancestor, descendant, depth) VALUES (1, 1, 0)",
+        "INSERT INTO share_links (identifier, ref_node, name, secret_hash, include_captions,
+             include_capture_date, include_camera_metadata, include_location,
+             allow_original_download, created_at)
+         VALUES ('00000000-0000-4000-8000-000000000002', 1, 'Family', x'00', 1, 1, 0, 1, 0, 0),
+                ('00000000-0000-4000-8000-000000000003', 1, 'Friends', x'01', 0, 0, 1, 0, 1, 1)",
+    ] {
+        sqlx::query(statement).execute(&pool).await.unwrap();
+    }
+    pool.close().await;
+
+    let database = Database::open(directory.path()).await.unwrap();
+    let guests = GuestLibrary::new(database.clone());
+    let links = Sharing::new(database.clone(), system_clock(), guests)
+        .links(None)
+        .await
+        .unwrap();
+    let kept: Vec<(&str, bool, bool, bool, bool)> = links
+        .iter()
+        .map(|link| {
+            (
+                link.name.as_str(),
+                link.options.include_captions,
+                link.options.include_location,
+                link.options.allow_original_download,
+                link.options.include_ref_texts,
+            )
+        })
+        .collect();
+    assert_eq!(
+        kept,
+        [
+            ("Friends", false, false, true, false),
+            ("Family", true, true, false, false),
+        ]
+    );
     database.close().await;
 }
 

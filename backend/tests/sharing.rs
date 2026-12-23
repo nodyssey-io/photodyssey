@@ -241,6 +241,7 @@ async fn links_are_created_changed_and_revoked() {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)] // One library, asked about in turn.
 async fn a_preview_and_the_marks_of_photos_tell_what_is_shared() {
     let library = library().await;
     let trip = library.create("Album", "Trip", None).await;
@@ -322,12 +323,81 @@ async fn a_preview_and_the_marks_of_photos_tell_what_is_shared() {
         .await;
     assert_eq!(summary["neverSharedCount"], 1);
 
+    // Which refs have a text to publish, whether the option is on or off.
+    library
+        .change(&alice, json!({ "description": "Since school" }))
+        .await;
+    // A text that says nothing once what guests may not see is left out, and one that
+    // goes with the captions.
+    let hidden = library.create("Person", "Bob", None).await;
+    library
+        .change(&hidden, json!({ "description": "Never carried" }))
+        .await;
+    library
+        .change(&day, json!({ "description": "Inside the share" }))
+        .await;
+    for options in [
+        Options::DEFAULT,
+        Options {
+            ref_texts: true,
+            ..Options::DEFAULT
+        },
+    ] {
+        let preview = library
+            .post(
+                "/share-previews",
+                &json!({ "refNode": trip, "options": options.json() }),
+            )
+            .await;
+        assert_eq!(preview["refTextCount"], 1);
+        let marked: Vec<&str> = preview["refs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|one| one["hasText"].as_bool().unwrap())
+            .map(|one| one["refNode"]["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(marked, ["Alice"]);
+    }
+
     // The preview shows what the guest then gets.
     let guest = library.guest(link).await;
     assert_eq!(library.seen(&guest, "").await["itemCount"], 2);
 }
 
 /// Removing a source directory says how many photos would lose something: a mark is such.
+/// More refs than a preview lists: those with a text are all counted.
+#[tokio::test]
+async fn a_preview_counts_the_texts_of_the_refs_it_does_not_list() {
+    let library = library().await;
+    let trip = library.create("Album", "Trip", None).await;
+    library.attach(&["a.jpg"], &[&trip]).await;
+    let mut people = Vec::new();
+    for index in 0..205 {
+        let person = library
+            .create("Person", &format!("Person {index:03}"), None)
+            .await;
+        people.push(person);
+    }
+    let people: Vec<&str> = people.iter().map(String::as_str).collect();
+    for some in people.chunks(50) {
+        library.attach(&["a.jpg"], some).await;
+    }
+    for person in &people {
+        library
+            .change(person, json!({ "description": "Said" }))
+            .await;
+    }
+    let preview = library
+        .post(
+            "/share-previews",
+            &json!({ "refNode": trip, "options": Options::DEFAULT.json() }),
+        )
+        .await;
+    assert_eq!(preview["refs"].as_array().unwrap().len(), 200);
+    assert_eq!(preview["refTextCount"], 205);
+}
+
 #[tokio::test]
 async fn a_never_shared_mark_counts_as_an_annotation() {
     let library = library().await;

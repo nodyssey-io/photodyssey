@@ -264,6 +264,10 @@ export type GuestShareOptions = {
     captureDate: boolean;
     location: boolean;
     originals: boolean;
+    /**
+     * Whether the refs outside the shared one come with their text and cover.
+     */
+    refTexts: boolean;
 };
 
 export type GuestText = {
@@ -700,6 +704,10 @@ export type ShareOptions = {
     includeCaptions: boolean;
     includeCaptureDate: boolean;
     includeLocation: boolean;
+    /**
+     * Text and cover of the visible refs outside the shared one.
+     */
+    includeRefTexts: boolean;
 };
 
 export type SharePreview = {
@@ -713,6 +721,10 @@ export type SharePreview = {
     mentionedOnlyCount: number;
     neverSharedCount: number;
     /**
+     * Visible refs, listed or not, whose text guests get only with `includeRefTexts`.
+     */
+    refTextCount: number;
+    /**
      * What a guest would see, the most carried first.
      */
     refs: Array<SharePreviewRef>;
@@ -720,6 +732,10 @@ export type SharePreview = {
 };
 
 export type SharePreviewRef = {
+    /**
+     * Whether it has a text that guests get only with `includeRefTexts`.
+     */
+    hasText: boolean;
     itemCount: number;
     refNode: GuestRefLabel;
 };

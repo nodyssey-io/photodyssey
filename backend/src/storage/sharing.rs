@@ -44,6 +44,7 @@ macro_rules! link {
             secret_hash: $row.secret_hash,
             options: ShareOptions {
                 include_captions: $row.include_captions,
+                include_ref_texts: $row.include_ref_texts,
                 include_capture_date: $row.include_capture_date,
                 include_camera_metadata: $row.include_camera_metadata,
                 include_location: $row.include_location,
@@ -63,6 +64,7 @@ pub(crate) async fn list_share_links(
     sqlx::query!(
         r#"SELECT number AS "number!", identifier, ref_node, name, secret_hash,
                   include_captions AS "include_captions!: bool",
+                  include_ref_texts AS "include_ref_texts!: bool",
                   include_capture_date AS "include_capture_date!: bool",
                   include_camera_metadata AS "include_camera_metadata!: bool",
                   include_location AS "include_location!: bool",
@@ -85,6 +87,7 @@ pub(crate) async fn find_share_link(
     sqlx::query!(
         r#"SELECT number AS "number!", identifier, ref_node, name, secret_hash,
                   include_captions AS "include_captions!: bool",
+                  include_ref_texts AS "include_ref_texts!: bool",
                   include_capture_date AS "include_capture_date!: bool",
                   include_camera_metadata AS "include_camera_metadata!: bool",
                   include_location AS "include_location!: bool",
@@ -120,8 +123,8 @@ pub(crate) async fn insert_share_link(
     sqlx::query!(
         "INSERT INTO share_links (identifier, ref_node, name, secret_hash, include_captions,
              include_capture_date, include_camera_metadata, include_location,
-             allow_original_download, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             allow_original_download, include_ref_texts, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         identifier,
         link.ref_node.0,
         link.name,
@@ -131,6 +134,7 @@ pub(crate) async fn insert_share_link(
         options.include_camera_metadata,
         options.include_location,
         options.allow_original_download,
+        options.include_ref_texts,
         created_at,
         expires_at,
     )
@@ -150,7 +154,7 @@ pub(crate) async fn update_share_link(
     sqlx::query!(
         "UPDATE share_links SET name = ?, include_captions = ?, include_capture_date = ?,
              include_camera_metadata = ?, include_location = ?, allow_original_download = ?,
-             expires_at = ?
+             include_ref_texts = ?, expires_at = ?
          WHERE number = ?",
         name,
         options.include_captions,
@@ -158,6 +162,7 @@ pub(crate) async fn update_share_link(
         options.include_camera_metadata,
         options.include_location,
         options.allow_original_download,
+        options.include_ref_texts,
         expires_at,
         number,
     )
@@ -280,6 +285,20 @@ pub(crate) async fn delete_expired_share_sessions(
         .execute(connection)
         .await?;
     Ok(())
+}
+
+/// The refs whose text is not empty.
+pub(crate) async fn described_refs(
+    connection: &mut SqliteConnection,
+) -> Result<Vec<RefNumber>, StorageError> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT number AS "number!" FROM ref_nodes WHERE description <> ''"#)
+            .fetch_all(connection)
+            .await?
+            .into_iter()
+            .map(RefNumber)
+            .collect(),
+    )
 }
 
 /// The refs that have an unexpired link.

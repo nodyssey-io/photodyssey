@@ -215,6 +215,7 @@ mod tests {
                 secret_hash: blake3::hash(b"right").as_bytes(),
                 options: ShareOptions {
                     include_captions: true,
+                    include_ref_texts: false,
                     include_capture_date: true,
                     include_camera_metadata: false,
                     include_location: false,

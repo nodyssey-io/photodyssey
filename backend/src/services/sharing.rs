@@ -13,7 +13,7 @@ use crate::storage::sharing::{
     list_share_links, replace_share_secret, set_never_shared, unshared_counts, update_share_link,
 };
 use crate::storage::{Database, StorageError};
-use crate::visibility::{GuestError, GuestLibrary, GuestScope};
+use crate::visibility::{GuestError, GuestLibrary, GuestPreviewRef, GuestScope};
 
 const MAXIMUM_NAME_CHARACTERS: usize = 200;
 /// Refs a preview tells about.
@@ -77,7 +77,8 @@ pub struct SharePreview {
     pub video_count: u64,
     pub never_shared_count: u64,
     pub mentioned_only_count: u64,
-    pub refs: Vec<(Label, u64)>,
+    pub ref_text_count: u64,
+    pub refs: Vec<GuestPreviewRef>,
 }
 
 #[derive(Clone)]
@@ -266,13 +267,15 @@ impl Sharing {
             (number, never_shared, mentioned_only)
         };
         let scope = GuestScope::hypothetical_for_preview(number, options);
-        let (item_count, video_count, mut refs) = self.guests.preview(&scope).await?;
+        let preview = self.guests.preview(&scope).await?;
+        let mut refs = preview.refs;
         refs.truncate(MAXIMUM_PREVIEW_REFS);
         Ok(SharePreview {
-            item_count,
-            video_count,
+            item_count: preview.item_count,
+            video_count: preview.video_count,
             never_shared_count,
             mentioned_only_count,
+            ref_text_count: preview.ref_text_count,
             refs,
         })
     }

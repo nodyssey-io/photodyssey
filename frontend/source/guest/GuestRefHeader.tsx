@@ -8,9 +8,10 @@ import { AnnotatedTextView } from '../features/captions/AnnotatedTextView';
 import { useDateRange } from '../features/library/useDateRange';
 import { useLibrarySource } from '../features/library/source';
 import { RefIcon } from '../features/refs/RefIcon';
+import { RefParents } from '../features/refs/RefParents';
 import styles from '../features/refs/RefHeader.module.css';
 import { useShownRefTypes } from '../features/refs/useShownRefTypes';
-import { getGuestRef, type GuestRefDetail } from '../generated';
+import { getGuestRef, type GuestRefDetail, type GuestRefEntry } from '../generated';
 import { useLocalization } from '../localization/context';
 import { useItemCount } from '../localization/useItemCount';
 import { dateSpan } from './dateSpan';
@@ -58,7 +59,7 @@ function Header({
   folded,
   onFold,
 }: GuestRefHeaderProps & {
-  refNode: GuestRefDetail | { name: string; refType: string };
+  refNode: GuestRefEntry;
   text: GuestRefDetail['text'];
   cover: GuestRefDetail['cover'];
 }) {
@@ -88,6 +89,7 @@ function Header({
         <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />
         <h2 className={styles.name}>{refNode.name}</h2>
         <span className={styles.muted}>{nameOf(refNode.refType)}</span>
+        <RefParents ancestors={refNode.ancestors} />
         {more && (
           <Button
             variant="quiet"

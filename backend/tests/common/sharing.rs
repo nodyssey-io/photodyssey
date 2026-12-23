@@ -46,6 +46,7 @@ pub struct Library {
 #[derive(Clone)]
 pub struct Options {
     pub captions: bool,
+    pub ref_texts: bool,
     pub date: bool,
     pub camera: bool,
     pub location: bool,
@@ -55,6 +56,7 @@ pub struct Options {
 impl Options {
     pub const DEFAULT: Self = Self {
         captions: true,
+        ref_texts: false,
         date: true,
         camera: false,
         location: false,
@@ -62,6 +64,7 @@ impl Options {
     };
     pub const EVERYTHING: Self = Self {
         captions: true,
+        ref_texts: true,
         date: true,
         camera: true,
         location: true,
@@ -69,6 +72,7 @@ impl Options {
     };
     pub const NOTHING: Self = Self {
         captions: false,
+        ref_texts: false,
         date: false,
         camera: false,
         location: false,
@@ -76,13 +80,14 @@ impl Options {
     };
 
     pub fn all() -> Vec<Self> {
-        (0..32_u8)
+        (0..64_u8)
             .map(|bits| Self {
                 captions: bits & 1 != 0,
                 date: bits & 2 != 0,
                 camera: bits & 4 != 0,
                 location: bits & 8 != 0,
                 originals: bits & 16 != 0,
+                ref_texts: bits & 32 != 0,
             })
             .collect()
     }
@@ -90,6 +95,7 @@ impl Options {
     pub fn json(&self) -> Value {
         json!({
             "includeCaptions": self.captions,
+            "includeRefTexts": self.ref_texts,
             "includeCaptureDate": self.date,
             "includeCameraMetadata": self.camera,
             "includeLocation": self.location,

@@ -1,6 +1,6 @@
 //! The share as a small library. Every method takes the scope of the guest.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::GuestScope;
 use super::projection::{Cache, Projection, unusable_refs};
@@ -14,6 +14,7 @@ use crate::storage::guest::{
     GuestRefFilter, Listed, count_shared_days, find_shared_detail, is_shared, list_shared,
 };
 use crate::storage::refs::{description_refs, stored_ref};
+use crate::storage::sharing::described_refs;
 use crate::storage::{Database, Origin, StorageError, Transaction};
 
 #[derive(Debug, thiserror::Error)]
@@ -65,6 +66,25 @@ pub struct SharedRef {
 }
 
 pub type GuestShare = SharedRef;
+
+#[derive(Debug, Clone)]
+pub struct GuestPreviewRef {
+    pub label: Label,
+    pub item_count: u64,
+    /// Whether it has a text that only `include_ref_texts` lets out.
+    pub has_text: bool,
+}
+
+/// What a share would show, for the admin who decides.
+#[derive(Debug, Clone)]
+pub struct GuestPreview {
+    pub item_count: u64,
+    pub video_count: u64,
+    /// Visible refs that have such a text.
+    pub ref_text_count: u64,
+    /// The most carried first.
+    pub refs: Vec<GuestPreviewRef>,
+}
 
 /// A photo as a guest sees it: what an option hides is absent.
 #[derive(Debug, Clone)]
@@ -160,8 +180,8 @@ impl GuestLibrary {
             .collect()
     }
 
-    /// The entry, text and cover of a visible ref. Texts and covers are only those of the
-    /// shared ref and of what is inside it.
+    /// The entry, text and cover of a visible ref. Those of the shared ref and of what is
+    /// inside it come with the share; those of the other refs only if its options say so.
     async fn detail_of(
         &self,
         transaction: &mut Transaction,
@@ -171,14 +191,16 @@ impl GuestLibrary {
         let entry = Self::entry(projection, number).ok_or(GuestError::NotFound)?;
         let mut text = None;
         let mut cover = None;
-        if projection.is_within_share(number) {
-            let scope = &projection.scope;
+        let scope = &projection.scope;
+        let options = scope.options();
+        let inside = projection.is_within_share(number);
+        if inside || options.include_ref_texts {
             let stored = stored_ref(transaction, number)
                 .await?
                 .ok_or(GuestError::NotFound)?;
-            if scope.options().include_captions {
-                let mentioned = description_refs(transaction, number).await?;
-                text = projection.text(&stored.description, &mentioned);
+            // Inside the share, texts go with the captions.
+            if !inside || options.include_captions {
+                text = Self::text_of(transaction, projection, number, &stored.description).await?;
             }
             if let Some(item) = stored.cover
                 && is_shared(transaction, scope, &item).await?
@@ -190,6 +212,17 @@ impl GuestLibrary {
             }
         }
         Ok(GuestRefDetail { entry, text, cover })
+    }
+
+    /// The stored text of a ref as this guest may read it.
+    async fn text_of(
+        transaction: &mut Transaction,
+        projection: &Projection,
+        number: RefNumber,
+        description: &str,
+    ) -> Result<Option<GuestText>, GuestError> {
+        let mentioned = description_refs(transaction, number).await?;
+        Ok(projection.text(description, &mentioned))
     }
 
     pub async fn share(&self, scope: &GuestScope) -> Result<SharedRef, GuestError> {
@@ -456,22 +489,45 @@ impl GuestLibrary {
 
     /// The numbers of shared items, of videos among them and of each visible ref, as a
     /// guest would see them.
-    pub(crate) async fn preview(
-        &self,
-        scope: &GuestScope,
-    ) -> Result<(u64, u64, Vec<(Label, u64)>), GuestError> {
-        let (_transaction, projection) = self.open(scope).await?;
-        let mut refs: Vec<(Label, u64)> = projection
+    pub(crate) async fn preview(&self, scope: &GuestScope) -> Result<GuestPreview, GuestError> {
+        let (mut transaction, projection) = self.open(scope).await?;
+        // Whatever the option says, so that it can be told what it would publish.
+        let mut with_text = HashSet::new();
+        for number in described_refs(&mut transaction).await? {
+            if !projection.is_visible(number) || projection.is_within_share(number) {
+                continue;
+            }
+            let stored = stored_ref(&mut transaction, number)
+                .await?
+                .ok_or(GuestError::NotFound)?;
+            let text =
+                Self::text_of(&mut transaction, &projection, number, &stored.description).await?;
+            if text.is_some() {
+                with_text.insert(number);
+            }
+        }
+        let mut refs: Vec<GuestPreviewRef> = projection
             .visible()
-            .filter_map(|number| Some((projection.label(number)?, projection.count(number))))
+            .filter_map(|number| {
+                Some(GuestPreviewRef {
+                    label: projection.label(number)?,
+                    item_count: projection.count(number),
+                    has_text: with_text.contains(&number),
+                })
+            })
             .collect();
-        refs.sort_by_cached_key(|(label, count)| {
+        refs.sort_by_cached_key(|one| {
             (
-                std::cmp::Reverse(*count),
-                fold(&label.name),
-                label.identifier.to_string(),
+                std::cmp::Reverse(one.item_count),
+                fold(&one.label.name),
+                one.label.identifier.to_string(),
             )
         });
-        Ok((projection.item_count(), projection.video_count(), refs))
+        Ok(GuestPreview {
+            item_count: projection.item_count(),
+            video_count: projection.video_count(),
+            ref_text_count: with_text.len() as u64,
+            refs,
+        })
     }
 }

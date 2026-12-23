@@ -86,7 +86,7 @@ async fn shared_library() -> Shared {
     let alice = library.create("Person", "Alice", Some(&family)).await;
     let bob = library.create("Person", "XMARKbob", None).await;
     let carol = library.create("Person", "XMARKcarol", None).await;
-    library.create("Person", "Zoe", None).await;
+    let zoe = library.create("Person", "Zoe", None).await;
     library
         .post(
             "/ref-types",
@@ -127,6 +127,30 @@ async fn shared_library() -> Shared {
         .await;
     library.caption(NEVER_SHARED_PHOTO, "XMARK secret").await;
 
+    // What is said of hidden refs stays hidden, their cover being shared or not.
+    for hidden in [&parent, &private, &family, &bob, &carol] {
+        library
+            .change(
+                hidden,
+                json!({
+                    "description": "XMARK text of a hidden ref",
+                    "cover": library.id(ALBUM_PHOTO),
+                }),
+            )
+            .await;
+    }
+    library
+        .change(&zoe, json!({ "description": "ZOEWORD" }))
+        .await;
+    let sea = library.named("Keyword", "sea").await;
+    library
+        .change(&sea, json!({ "description": "SEAWORD" }))
+        .await;
+    let body = library.named("Camera", "Cameraword body").await;
+    library
+        .change(&body, json!({ "description": "GEARWORD" }))
+        .await;
+
     library
         .change(
             &trip,
@@ -149,7 +173,7 @@ async fn shared_library() -> Shared {
             &alice,
             json!({
                 "aliases": ["XMARKalicia"],
-                "description": "XMARK said of Alice in general",
+                "description": "ALICEWORD said of Alice in general",
                 "cover": library.id(ALBUM_PHOTO),
             }),
         )
@@ -188,6 +212,7 @@ fn said(reply: &Reply) -> Vec<u8> {
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)] // Every route with every option.
 async fn nothing_outside_the_share_appears_on_any_route_with_any_option() {
     let Shared { library, trip, .. } = shared_library().await;
     let mut guest = library.share(&trip, &Options::DEFAULT).await;
@@ -218,7 +243,19 @@ async fn nothing_outside_the_share_appears_on_any_route_with_any_option() {
                 })),
             )
             .await;
-        let gated: [(bool, &[&str]); 5] = [
+        // Half of the combinations are enough where the texts of other refs do not show:
+        // every option still meets both states of this one on every route.
+        let ones = [
+            options.captions,
+            options.date,
+            options.camera,
+            options.location,
+            options.originals,
+        ]
+        .into_iter()
+        .filter(|&on| on)
+        .count();
+        let gated: [(bool, &[&str]); 8] = [
             (
                 options.captions,
                 &[
@@ -233,8 +270,16 @@ async fn nothing_outside_the_share_appears_on_any_route_with_any_option() {
             (options.camera, &["CAMERAWORD", "LENSWORD", "12321"]),
             (options.location, &["48.1234", "12.5678"]),
             (options.originals, &["attachment;"]),
+            (options.ref_texts, &["ALICEWORD", "SEAWORD"]),
+            // Zoe is only in a caption, and the camera is only there when it is asked for.
+            (options.ref_texts && options.captions, &["ZOEWORD"]),
+            (options.ref_texts && options.camera, &["GEARWORD"]),
         ];
         for address in &addresses {
+            let of_refs = address.is_empty() || address.starts_with("/ref");
+            if !of_refs && options.ref_texts != (ones % 2 == 1) {
+                continue;
+            }
             let reply = library.visit(&guest, address).await;
             let context = format!("{address} with {}: {}", options.json(), reply.text);
             assert!([200, 404].contains(&reply.status.as_u16()), "{context}");
@@ -271,13 +316,17 @@ async fn nothing_outside_the_share_appears_on_any_route_with_any_option() {
             "1987-07-14",
             "1987-08-02",
             "48.1234",
+            "ALICEWORD",
             "CAMERAWORD",
             "CAPTIONTAG",
             "CAPTIONWORD",
             "DESCRIPTIONWORD",
+            "GEARWORD",
             "Kyoto",
             "LENSWORD",
+            "SEAWORD",
             "SUBWORD",
+            "ZOEWORD",
             "attachment;",
         ]
     );
@@ -336,7 +385,7 @@ async fn a_guest_sees_the_share_as_a_small_library() {
     assert_eq!(
         share["options"],
         json!({
-            "captions": true, "captureDate": true, "cameraMetadata": false,
+            "captions": true, "refTexts": false, "captureDate": true, "cameraMetadata": false,
             "location": false, "originals": false,
         })
     );
@@ -492,6 +541,27 @@ async fn a_guest_sees_the_share_as_a_small_library() {
     );
 }
 
+/// The combinations of options compared, with and without the texts of other refs.
+fn compared_options() -> [Options; 6] {
+    [
+        Options::DEFAULT,
+        Options::EVERYTHING,
+        Options::NOTHING,
+        Options {
+            ref_texts: true,
+            ..Options::DEFAULT
+        },
+        Options {
+            ref_texts: true,
+            ..Options::NOTHING
+        },
+        Options {
+            ref_texts: false,
+            ..Options::EVERYTHING
+        },
+    ]
+}
+
 /// Every guest response of a share, with a few combinations of options.
 async fn responses(
     library: &Library,
@@ -499,7 +569,7 @@ async fn responses(
     addresses: &[String],
 ) -> Vec<(String, (u16, Vec<(String, String)>, Vec<u8>))> {
     let mut found = Vec::new();
-    for options in [Options::DEFAULT, Options::EVERYTHING, Options::NOTHING] {
+    for options in compared_options() {
         library.set_options(&guest.link, &options).await;
         for address in addresses {
             let reply = library.visit(guest, address).await;
@@ -576,11 +646,13 @@ async fn what_changes_outside_the_share_changes_no_response() {
         .change(&trip, json!({ "aliases": ["XMARKalias", "Journey"] }))
         .await;
     library
-        .change(
-            &alice,
-            json!({ "aliases": [], "description": "Much more", "parent": above }),
-        )
+        .change(&alice, json!({ "aliases": [], "parent": above }))
         .await;
+    for identifier in [&dave, &above] {
+        library
+            .change(identifier, json!({ "description": "Out of sight" }))
+            .await;
+    }
     library
         .change(&private, json!({ "description": "About [[Album/Trip]]" }))
         .await;
@@ -612,6 +684,25 @@ async fn what_changes_outside_the_share_changes_no_response() {
         );
         assert!(before == after, "{}", before.0);
     }
+
+    // What is said of a visible ref outside the share: only the links that send such texts
+    // answer differently, and only about that ref.
+    library
+        .change(&alice, json!({ "description": "Much more" }))
+        .await;
+    let later = responses(&library, &guest, &addresses).await;
+    let mut changed = BTreeSet::new();
+    for (before, later) in after.iter().zip(&later) {
+        if before != later {
+            changed.insert(before.0.clone());
+        }
+    }
+    let expected: BTreeSet<String> = compared_options()
+        .iter()
+        .filter(|options| options.ref_texts)
+        .map(|options| format!("/refs/{alice} with {}", options.json()))
+        .collect();
+    assert_eq!(changed, expected);
 }
 
 /// Which of these photos a guest can reach, checked on every way to a photo.
@@ -1231,32 +1322,74 @@ async fn a_separate_share_host_answers_guests_only() {
 }
 
 #[tokio::test]
-async fn edited_texts_reach_guests_at_once_but_only_those_of_the_shared_refs() {
+async fn edited_texts_reach_guests_at_once_but_only_those_the_link_sends() {
     let mut library = Library::new("photos", &[]).await;
     library.add(&[photo("tower.jpg", &[])]).await;
     let city = library.create("City", "Paris", None).await;
     let place = library.create("Place", "Tower", Some(&city)).await;
     let person = library.create("Person", "Alice", None).await;
+    library.create("Person", "Bob", None).await;
     library.attach(&["tower.jpg"], &[&place, &person]).await;
-    let guest = library
-        .share(
-            &city,
-            &Options {
-                captions: true,
-                ..Options::NOTHING
-            },
-        )
-        .await;
-    for text in ["First", "Second"] {
-        for identifier in [&city, &place, &person] {
-            library
-                .change(identifier, json!({ "description": text }))
-                .await;
-        }
-        for (identifier, shown) in [(&city, true), (&place, true), (&person, false)] {
-            let detail = library.seen(&guest, &format!("/refs/{identifier}")).await;
-            let said = &detail["text"]["content"][0]["children"][0]["text"];
-            assert_eq!(said.as_str(), shown.then_some(text), "{}", detail["name"]);
+    for ref_texts in [false, true] {
+        let guest = library
+            .share(
+                &city,
+                &Options {
+                    captions: true,
+                    ref_texts,
+                    ..Options::NOTHING
+                },
+            )
+            .await;
+        for text in ["First", "Second"] {
+            for identifier in [&city, &place, &person] {
+                library
+                    .change(identifier, json!({ "description": text }))
+                    .await;
+            }
+            for (identifier, shown) in [(&city, true), (&place, true), (&person, ref_texts)] {
+                let detail = library.seen(&guest, &format!("/refs/{identifier}")).await;
+                let said = &detail["text"]["content"][0]["children"][0]["text"];
+                assert_eq!(said.as_str(), shown.then_some(text), "{}", detail["name"]);
+            }
         }
     }
+
+    // Bob is in no photo: the text of Alice shows what is written and nothing more.
+    library
+        .change(
+            &person,
+            json!({ "description": "With [[Person/Bob|a friend]] #Person/Bob" }),
+        )
+        .await;
+    let options = Options {
+        ref_texts: true,
+        ..Options::DEFAULT
+    };
+    let guest = library.share(&city, &options).await;
+    let address = format!("/refs/{person}");
+    assert_eq!(
+        library.seen(&guest, &address).await["text"],
+        json!({
+            "content": [{ "kind": "paragraph", "children": [
+                { "kind": "text", "text": "With a friend" },
+            ] }],
+            "tags": [],
+        })
+    );
+
+    // Switched off, from the next request on: text and cover go.
+    library
+        .change(&person, json!({ "cover": library.id("tower.jpg") }))
+        .await;
+    assert_eq!(
+        library.seen(&guest, &address).await["cover"]["identifier"],
+        library.id("tower.jpg")
+    );
+    library.set_options(&guest.link, &Options::DEFAULT).await;
+    let detail = library.seen(&guest, &address).await;
+    assert_eq!(detail["text"], Value::Null);
+    assert_eq!(detail["cover"], Value::Null);
+    library.set_options(&guest.link, &options).await;
+    assert_ne!(library.seen(&guest, &address).await["text"], Value::Null);
 }

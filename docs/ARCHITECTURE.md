@@ -388,6 +388,7 @@ The address is `/share/{shareLinkIdentifier}#{secret}`.
 | Option | Default | Effect when on |
 | --- | --- | --- |
 | `include_captions` | On | Captions, and the text of the shared refs. When off, refs that a photo only carries through its caption are left out too |
+| `include_ref_texts` | Off | Text and cover of the other visible refs (places, people...). Off because such a text may have been written for oneself; the share screen says which refs have one |
 | `include_capture_date` | On | Date, chronological order, date tree |
 | `include_camera_metadata` | Off | Exposure settings, and the `Camera` and `Lens` refs |
 | `include_location` | Off | Coordinates. `City` or `Place` refs are annotations: they follow the visibility of their type |
@@ -410,7 +411,7 @@ A guest browses the shared photos as if they were the whole library (D14). In a 
 | Case | Behaviour |
 | --- | --- |
 | A shared text mentions a ref that no shared photo carries, for example the album text mentions Bob, who is in no photo | Shown as plain text (its label, or its bare name without its parents), without link. The same for any reference that is not a visible ref, whether or not it exists, so that a text reveals nothing |
-| Text of a ref that is only visible, not shared: the description of `Person/Alice` | **Not sent**: it was written about Alice in general. Guests see her name and photos |
+| Text of a ref that is only visible, not shared: the description of `Person/Alice` | **Not sent unless the link says so** (`include_ref_texts`): it was written about Alice in general. Guests see her name, her visible ancestors and her photos |
 | Other albums containing the same photos | **Not shown** (D16): the name of another album says something about the rest of the library. Only the shared album and its sub-albums appear, without the parent album |
 
 **An ancestor that guests may not see is skipped**: a place inside a private album appears under the nearest ancestor they may see, or alone. A cover is sent only if it is itself a shared photo. The order and grouping are those of the shared ref; a guest can change them in their own browser.

@@ -41,6 +41,14 @@
   accent-color: var(--color-accent);
 }
 
+/* Under the label of its choice, not under the box. */
+.hint {
+  margin: 0 0 var(--space-1);
+  padding-inline-start: 1.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
 .warning {
   margin: 0;
   color: var(--color-error);

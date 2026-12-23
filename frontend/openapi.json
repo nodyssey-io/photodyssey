@@ -5154,6 +5154,7 @@
         "type": "object",
         "required": [
           "captions",
+          "refTexts",
           "captureDate",
           "cameraMetadata",
           "location",
@@ -5174,6 +5175,10 @@
           },
           "originals": {
             "type": "boolean"
+          },
+          "refTexts": {
+            "type": "boolean",
+            "description": "Whether the refs outside the shared one come with their text and cover."
           }
         }
       },
@@ -6813,6 +6818,7 @@
         "type": "object",
         "required": [
           "includeCaptions",
+          "includeRefTexts",
           "includeCaptureDate",
           "includeCameraMetadata",
           "includeLocation",
@@ -6833,6 +6839,10 @@
           },
           "includeLocation": {
             "type": "boolean"
+          },
+          "includeRefTexts": {
+            "type": "boolean",
+            "description": "Text and cover of the visible refs outside the shared one."
           }
         }
       },
@@ -6843,6 +6853,7 @@
           "videoCount",
           "neverSharedCount",
           "mentionedOnlyCount",
+          "refTextCount",
           "refs"
         ],
         "properties": {
@@ -6863,6 +6874,12 @@
             "format": "int64",
             "minimum": 0
           },
+          "refTextCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Visible refs, listed or not, whose text guests get only with `includeRefTexts`.",
+            "minimum": 0
+          },
           "refs": {
             "type": "array",
             "items": {
@@ -6881,9 +6898,14 @@
         "type": "object",
         "required": [
           "refNode",
-          "itemCount"
+          "itemCount",
+          "hasText"
         ],
         "properties": {
+          "hasText": {
+            "type": "boolean",
+            "description": "Whether it has a text that guests get only with `includeRefTexts`."
+          },
           "itemCount": {
             "type": "integer",
             "format": "int64",

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO share_links (identifier, ref_node, name, secret_hash, include_captions,\n             include_capture_date, include_camera_metadata, include_location,\n             allow_original_download, include_ref_texts, created_at, expires_at)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "70e31fccdfba7c5c813cff273ab4899ea29bb3d13b1008196417849d80baaa6d"
+}

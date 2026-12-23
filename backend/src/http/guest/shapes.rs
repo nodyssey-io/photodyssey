@@ -184,6 +184,8 @@ pub(in crate::http) struct GuestMediaDetail {
 #[serde(rename_all = "camelCase")]
 pub(in crate::http) struct GuestShareOptions {
     pub captions: bool,
+    /// Whether the refs outside the shared one come with their text and cover.
+    pub ref_texts: bool,
     pub capture_date: bool,
     pub camera_metadata: bool,
     pub location: bool,

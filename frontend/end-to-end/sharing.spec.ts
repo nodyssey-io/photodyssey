@@ -224,6 +224,7 @@ test('a preview shows the guest page, originals follow the option, and a link ex
   });
   const options = {
     includeCaptions: true,
+    includeRefTexts: false,
     includeCaptureDate: true,
     includeLocation: false,
     includeCameraMetadata: false,

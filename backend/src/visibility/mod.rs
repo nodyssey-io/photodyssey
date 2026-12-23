@@ -6,8 +6,8 @@ mod library;
 mod projection;
 
 pub use library::{
-    GuestDetail, GuestError, GuestLibrary, GuestRefDetail, GuestRefEntry, GuestRefType, GuestShare,
-    GuestText, SharedRef,
+    GuestDetail, GuestError, GuestLibrary, GuestPreview, GuestPreviewRef, GuestRefDetail,
+    GuestRefEntry, GuestRefType, GuestShare, GuestText, SharedRef,
 };
 
 use crate::authentication::share::AuthenticatedLink;

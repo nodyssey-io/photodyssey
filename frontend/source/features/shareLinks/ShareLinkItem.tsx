@@ -1,6 +1,6 @@
 // One existing link: what it is, and what can be done with it.
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
@@ -16,7 +16,7 @@ import { useLocalization } from '../../localization/context';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { callApi } from '../account/api';
 import { fullPathName } from '../refs/refLabels';
-import { invalidateShares } from './api';
+import { invalidateShares, sharePreviewQuery } from './api';
 import { localDateTimeOf } from './expiry';
 import { OPTION_KEYS, optionNames } from './options';
 import { ShareForm } from './ShareForm';
@@ -179,19 +179,35 @@ export function ShareLinkItem({ link, named = false, onAddress }: ShareLinkItemP
         </div>
       )}
       {mode === 'edit' && (
-        <ShareForm
-          initial={link}
-          submitLabel={intl.formatMessage({ id: 'common.save' })}
-          onCancel={() => {
+        <EditLink
+          link={link}
+          onDone={() => {
             setMode(null);
-          }}
-          onSubmit={async (change) => {
-            await callApi(updateShareLink({ path, body: change }));
-            setMode(null);
-            await invalidateShares(queryClient);
           }}
         />
       )}
     </li>
+  );
+}
+
+function EditLink({ link, onDone }: { link: ShareLink; onDone: () => void }) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  const [options, setOptions] = useState(link.options);
+  // Asked for what the options would publish of the other refs.
+  const preview = useQuery(sharePreviewQuery(link.refNode.identifier, options));
+  return (
+    <ShareForm
+      initial={link}
+      submitLabel={intl.formatMessage({ id: 'common.save' })}
+      onCancel={onDone}
+      onOptions={setOptions}
+      refTextCount={preview.data?.refTextCount}
+      onSubmit={async (change) => {
+        await callApi(updateShareLink({ path: { identifier: link.identifier }, body: change }));
+        onDone();
+        await invalidateShares(queryClient);
+      }}
+    />
   );
 }
