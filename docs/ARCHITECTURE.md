@@ -439,6 +439,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 - **Messages**: `fr.json` and `en.json`, explicit keys, ICU plurals, always delivered together. Continuous integration checks identical keys and forbids literal text in components.
 - **Order of precedence**: account, then the choice kept in the browser, then the browser's languages, then English.
 - **Language and region that differ** (French interface, `en-US` format): dates written in words use the language with that region, numeric dates use the regional format as it is.
+- **Theme**, next to these settings: follow the system (default), light or dark. It belongs to the device, so it is kept in the browser and not with the account. The full-page viewer is always black.
 - **Dates**: one `localization/` module wraps `Intl` and `@internationalized/date`. It handles partial dates ("juillet 1987") and the month names of the date tree. Date entry uses segmented fields; the API uses ISO dates.
 - **Ref types** are translated (section 3.3). **Ref names** are user content and are not, but aliases let `Japan` and `Japon` find the same ref.
 - **Sorting** ignores case and accents, with numbers in natural order (`jour 2` before `jour 10`).

@@ -10,75 +10,37 @@
 }
 
 .gray {
-  color: #6b6b6b;
+  color: light-dark(#6b6b6b, #b0b0b0);
 }
 
 .red {
-  color: #b3261e;
+  color: light-dark(#b3261e, #ff8f85);
 }
 
 .orange {
-  color: #a65300;
+  color: light-dark(#a65300, #ffac5f);
 }
 
 .yellow {
-  color: #7a6300;
+  color: light-dark(#7a6300, #e5c84f);
 }
 
 .green {
-  color: #24702f;
+  color: light-dark(#24702f, #7fd08b);
 }
 
 .teal {
-  color: #00706b;
+  color: light-dark(#00706b, #5ccfc9);
 }
 
 .blue {
-  color: #1b5cad;
+  color: light-dark(#1b5cad, #7db4f7);
 }
 
 .purple {
-  color: #6b3fb0;
+  color: light-dark(#6b3fb0, #c3a2f5);
 }
 
 .pink {
-  color: #ac2a6b;
-}
-
-@media (prefers-color-scheme: dark) {
-  .gray {
-    color: #b0b0b0;
-  }
-
-  .red {
-    color: #ff8f85;
-  }
-
-  .orange {
-    color: #ffac5f;
-  }
-
-  .yellow {
-    color: #e5c84f;
-  }
-
-  .green {
-    color: #7fd08b;
-  }
-
-  .teal {
-    color: #5ccfc9;
-  }
-
-  .blue {
-    color: #7db4f7;
-  }
-
-  .purple {
-    color: #c3a2f5;
-  }
-
-  .pink {
-    color: #f590c0;
-  }
+  color: light-dark(#ac2a6b, #f590c0);
 }
