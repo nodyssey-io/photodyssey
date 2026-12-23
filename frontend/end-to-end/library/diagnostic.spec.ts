@@ -89,68 +89,35 @@ async function report(page: Page, name: string, session: CDPSession, point: Poin
   await session.detach();
 }
 
-for (const [name, delay, hold, pause] of [
-  ['close, tap at 50 ms', 0, false, 50],
-  ['close, tap at 500 ms', 0, false, 500],
-  ['close, tap at 3 s', 0, false, 3000],
-  ['close from a finger at rest, tap at 100 ms', 0, true, 100],
-  ['close delayed by 100 ms, tap at 300 ms', 100, false, 300],
-  ['close delayed by 400 ms, tap at 600 ms', 400, false, 600],
-] as const) {
-  test(name, async ({ page }) => {
-    await page.goto('/');
-    await cell(page, 1).tap();
-    await expect(viewer(page)).toBeVisible();
-    await wait(600);
-    await page.evaluate((milliseconds) => {
-      const go = history.go.bind(history);
-      history.go = (distance) => {
-        if (milliseconds) setTimeout(go, milliseconds, distance);
-        else go(distance);
-      };
-    }, delay);
-    const session = await page.context().newCDPSession(page);
-    if (hold) {
-      await session.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: 200, y: 250, id: 0 }],
+for (const fixed of [false, true]) {
+  for (const [gesture, to, pause] of [
+    ['close', [200, 700], 50],
+    ['close', [200, 700], 500],
+    ['next photo', [20, 250], 50],
+    ['next photo', [20, 250], 500],
+  ] as const) {
+    for (const attempt of [1, 2, 3]) {
+      const name = `${fixed ? 'WITH' : 'WITHOUT'} the fix, ${gesture}, tap at ${String(pause)} ms, attempt ${String(attempt)}`;
+      test(name, async ({ page }) => {
+        if (!fixed) {
+          await page.addInitScript(() => {
+            window.addEventListener(
+              'touchmove',
+              (event) => {
+                event.stopImmediatePropagation();
+              },
+              { capture: true, passive: true },
+            );
+          });
+        }
+        await page.goto('/');
+        await cell(page, 1).tap();
+        await expect(viewer(page)).toBeVisible();
+        await wait(600);
+        const session = await page.context().newCDPSession(page);
+        await touch(session, [[200, 250]], [[...to]]);
+        await report(page, name, session, [60, 300], pause);
       });
-      for (let y = 260; y <= 700; y += 40) {
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: 200, y, id: 0 }],
-        });
-        await wait(16);
-      }
-      for (let index = 0; index < 20; index += 1) {
-        await session.send('Input.dispatchTouchEvent', {
-          type: 'touchMove',
-          touchPoints: [{ x: 200, y: 700 + (index % 2), id: 0 }],
-        });
-        await wait(16);
-      }
-      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } else {
-      await touch(session, [[200, 250]], [[200, 700]]);
     }
-    await report(page, name, session, [60, 300], pause);
-  });
+  }
 }
-
-test('swipe in the grid', async ({ page }) => {
-  await page.goto('/');
-  await expect(cell(page, 1)).toBeVisible();
-  const session = await page.context().newCDPSession(page);
-  await touch(session, [[200, 250]], [[200, 700]]);
-  await report(page, 'swipe down in the grid at its top, tap at 100 ms', session, [60, 300], 100);
-});
-
-test('no swipe', async ({ page }) => {
-  await page.goto('/');
-  await cell(page, 1).tap();
-  await expect(viewer(page)).toBeVisible();
-  await wait(600);
-  await page.goBack();
-  const session = await page.context().newCDPSession(page);
-  await report(page, 'close with Back, tap at 100 ms', session, [60, 300], 100);
-});

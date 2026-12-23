@@ -142,6 +142,12 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       pswp.setScrollOffset(0, 0);
     };
     stage.addEventListener('pointerdown', refreshOffset, true);
+    // Nothing scrolls here, yet Chromium may count a quick swipe as momentum, and then takes the next
+    // tap, wherever it lands, as the one that stops it. A movement we consume leaves no momentum.
+    const consumeMovement = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    stage.addEventListener('touchmove', consumeMovement, { passive: false });
     const observer =
       typeof ResizeObserver === 'undefined'
         ? null
@@ -154,6 +160,7 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       window.clearTimeout(fullSizeTimer);
       observer?.disconnect();
       stage.removeEventListener('pointerdown', refreshOffset, true);
+      stage.removeEventListener('touchmove', consumeMovement);
       instance.current = null;
       remembered.clear();
       const element = pswp.element;
