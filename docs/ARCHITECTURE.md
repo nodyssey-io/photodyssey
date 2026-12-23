@@ -234,12 +234,12 @@ JSON under `/api`, described by the generated OpenAPI document.
 | `/ref-suggestions`, `/text-previews`, `/selection-summaries` | Completion, checking a text while it is typed, what a selection has in common |
 | `/search` | Full-text search |
 | `/source-directories`, `.../scan`, `/missing-files`, `/relocations` | Indexing and lost files |
-| `/share-links` | Create, list, change, revoke, preview |
+| `/share-links`, `.../address`, `.../preview`, `/share-previews`, `/media-sharing` | Create, list, change, revoke, new address, open as a guest; what a share would show; never share |
 
 | Guest route, under `/api/guest/{shareLinkIdentifier}` | Purpose |
 | --- | --- |
 | `POST /session` | Exchange the secret for a session |
-| `/`, `/timeline`, `/media/...`, `/dates`, `/ref-types`, `/refs`, `/search` | Same shapes, own types, computed from the guest projection only |
+| `/`, `/timeline`, `/media/...`, `/dates`, `/ref-types`, `/refs`, later `/search` | Same shapes, own types, computed from the guest projection only |
 
 - **The timeline keeps the grid fast at D8 scale.** Month counts give the full scroll height and the scrubber at once; months load as they approach the screen, with identifier, aspect ratio and a tiny placeholder per photo.
 - **A selection** is either a list of identifiers or "everything matching this filter, except these", so "select all" on 50,000 photos stays a small request.
@@ -359,7 +359,7 @@ An `Account` is separate from its sign-in methods. Each method implements one `I
 - Session: random 256-bit token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie, only its hash stored. Writes also check the `Origin` header.
 - Providers are enabled in the configuration. The server refuses to start if none is.
 
-**Deployment behind Cloudflare.** Guests have no Cloudflare identity, so the share side must stay public. The proposal is **two host names** to the same server: an admin one protected by Access, and a guest one without Access where the server *only* mounts guest routes. A mistake in the Cloudflare rules then cannot expose the admin interface. A single host name with a bypass rule on the share paths remains possible. The server listens only on the local interface or the tunnel's network, and trusts the client address header only from the tunnel.
+**Deployment behind Cloudflare.** Guests have no Cloudflare identity, so the share side must stay public. The recommended setup is **two host names** to the same server: an admin one protected by Access, and a guest one without Access. When `PHOTODYSSEY_SHARE_BASE_URL` names another host than the admin one, admin routes and pages answer only to the admin host name; every other `Host` gets guest routes alone, whatever a proxy says in other headers. A mistake in the Cloudflare rules then cannot expose the admin interface. A single host name with a bypass rule on the share paths remains possible. The server listens only on the local interface or the tunnel's network, and trusts the client address header only from the tunnel.
 
 Cloudflare caches some file extensions by default, including `.jpg`. Image addresses therefore have no extension and are sent as `Cache-Control: private`.
 
@@ -371,22 +371,26 @@ The address is `/share/{shareLinkIdentifier}#{secret}`.
 
 1. The secret is 256 random bits, encoded with `data_encoding::BASE64URL_NOPAD`. In the URL fragment, it stays out of access logs and `Referer` headers.
 2. The frontend exchanges it for an `HttpOnly` cookie limited to that link, then removes it from the address bar.
-3. Revocation and expiry are checked on every request. An optional password can be added.
-4. Only the hash is stored: the address is shown once, and can be replaced by a new one.
+3. Revocation and expiry are checked on every request. A password on top of the secret is not planned: it would travel with the link.
+4. Only the hash is stored: the address is shown once, and can be replaced by a new one, which ends the previous one and its sessions.
+5. An unknown, revoked or expired link, or a wrong secret, all give the same answer.
+6. To preview, an admin gets a guest session of that link, on the admin host name, and opens the same page as a guest.
 
-**What is shared.** Typically an album, more generally any ref, or a fixed selection of photos.
+**What is shared.** Any ref, typically an album. A ref can have several links, each with its options, a name for the admin ("Family") and an optional expiry. To share a selection, attach it to an album; sharing a fixed list may come later.
 
 - Sharing a ref covers its descendants: sharing `Voyage Japon 2026` shares its sub-albums.
 - The share is **live** (D13): adding a photo to the album publishes it, removing it withdraws it. The interface shows a "shared" mark on such refs and says so when photos are attached.
 - Only `manual` attachments count (section 3.4).
 - A photo can be marked **never share**, which wins over everything.
+- **What would publish more than expected is announced**: refs that are shared, or inside a shared one, carry a mark wherever they are chosen (attaching, moving, merging), and the result of an attachment names the shares it reached.
+- **Merging or deleting a shared ref revokes its links**, after a warning: following the merge would publish the photos of the other ref.
 
 | Option | Default | Effect when on |
 | --- | --- | --- |
-| `include_captions` | On | Captions, and the text of the shared refs |
+| `include_captions` | On | Captions, and the text of the shared refs. When off, refs that a photo only carries through its caption are left out too |
 | `include_capture_date` | On | Date, chronological order, date tree |
-| `include_camera_metadata` | Off | Exposure settings |
-| `include_location` | Off | Coordinates |
+| `include_camera_metadata` | Off | Exposure settings, and the `Camera` and `Lens` refs |
+| `include_location` | Off | Coordinates. `City` or `Place` refs are annotations: they follow the visibility of their type |
 | `allow_original_download` | Off | Original file, **with its embedded metadata**; the interface warns about location |
 
 ## 9. Guest view and isolation
@@ -408,6 +412,8 @@ A guest browses the shared photos as if they were the whole library (D14). In a 
 | A shared text mentions a ref that no shared photo carries, for example the album text mentions Bob, who is in no photo | Shown as plain text, without link |
 | Text of a ref that is only visible, not shared: the description of `Person/Alice` | **Not sent**: it was written about Alice in general. Guests see her name and photos |
 | Other albums containing the same photos | **Not shown** (D16): the name of another album says something about the rest of the library. Only the shared album and its sub-albums appear, without the parent album |
+
+**An ancestor that guests may not see is skipped**: a place inside a private album appears under the nearest ancestor they may see, or alone. A cover is sent only if it is itself a shared photo. The order and grouping are those of the shared ref; a guest can change them in their own browser.
 
 To make the last rule general, each ref type has a `visible_to_guests` setting: on for all types except `Album`. An admin can turn it off, for example for `Keyword` if tags serve as private working notes. A ref of such a type is absent from lists and tags, and plain text in a caption.
 
@@ -586,7 +592,8 @@ Each phase is usable, in both languages, with its tests.
 | 1a. Library | Source directories, scanning, metadata, generated images with HDR, video posters, date tree, grid, full page, film strip, keyboard, mobile viewer | A real library can be browsed |
 | 1b. Moving pictures | 1080p videos on demand, motion clips, container image | Videos can be watched from outside |
 | 2. Refs | Types, hierarchy, attaching to a selection, captions, `Camera` and `Lens`, ref texts, undo, navigation trail, ref merging | Photos can be organised with refs |
-| 3. Sharing | Share links, guest projection, mobile guest interface, Cloudflare Access, isolation suite | An album can safely be sent to someone |
+| 3a. Sharing | Share links, guest projection, guest interface, separate guest host name, isolation suite | An album can safely be sent to someone |
+| 3b. Cloudflare Access | Identity provider that checks the Access token | An admin accepted by Access signs in without a password |
 | 4. Comfort | Search, passkeys, missing file relocation, list of unused refs | |
 | Later | Ratings, favourites or rejects, Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
 
