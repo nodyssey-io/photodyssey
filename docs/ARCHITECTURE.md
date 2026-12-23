@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: fourth draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: fifth draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -24,7 +24,10 @@ Status: fourth draft, 2026-12-23. No code exists yet. This document is the refer
 - D16. Guests do not see the names of other albums that contain a shared photo.
 - D17. A share is a public URL, whatever serves it. The Cloudflare terms (section 8.1) are an accepted risk.
 - D18. Reference machine: Core i7, 32 GB of memory, ZFS raidz1 disks. Small NAS devices are not a target.
-- D19. No Obsidian integration and no export. An MCP server may come later.
+- D19. Refs form a tree: at most one parent each, of any type, and a parent includes the photos of its descendants. A photo can carry any number of refs.
+- D20. Following a ref stays in the current context by default; the whole library is one gesture away.
+- D21. In the left panel, every ref is found under the section of its own type, even when it is nested in a ref of another type.
+- D22. No Obsidian integration and no export. An MCP server may come later.
 
 **Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
 
@@ -81,7 +84,7 @@ Where tags appear (tooltip, margin or corner) is left to the UX work.
 
 Text is otherwise light Markdown: emphasis, lists and web links.
 
-### 3.2 Hierarchy (proposal, answers the sub-album question)
+### 3.2 Hierarchy
 
 **Every ref has at most one parent, of any type.** One mechanism covers both examples:
 
@@ -110,7 +113,7 @@ Alternatives considered: *flat refs with slashes in the name* (simple, but Paris
 
 Built-in types have an English key in stored text and a **translated display name**: `Country` is shown as "Pays" in French, and typing `[[Pays/` also completes to it. User-created types have one name and optional translations. Each type has an icon and a colour.
 
-Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 3).
+Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 1).
 
 ### 3.4 How a photo carries a ref
 
@@ -295,7 +298,7 @@ Colour profiles are converted or preserved, otherwise wide-gamut photos look dul
 
 - **HEIC**: most browsers cannot display it, so guests and admins always see the generated images.
 - **HDR JPEG** is understood here as a JPEG with a *gain map* (Ultra HDR, ISO 21496-1): a normal image plus a brightness map that HDR screens apply. An ordinary resize silently drops the map. The 1920 and 3840 sizes must keep it; 400-pixel thumbnails stay standard. A screen or browser without HDR shows the normal image, so one file serves everyone. iPhone HEIC files use a comparable map; keeping it is a goal, not a promise. A prototype on real files comes first in phase 1.
-- **Video**: the poster image is generated at import. A video that browsers can play (H.264 in MP4) is sent as is; others, such as the HEVC of iPhones, need a 1080p H.264 version. It is produced in the background at low priority, or on first viewing, and kept in a cache with a size limit. Conversion is by far the heaviest work for a home server; hardware encoding is used if available. Most Core i7 processors include it (Quick Sync), except models without integrated graphics; the exact model is to be checked.
+- **Video**: the poster image is generated at import. A video that browsers can play (H.264 in MP4) is sent as is; others, such as the HEVC of iPhones, need a 1080p H.264 version. It is produced in the background at low priority, or on first viewing, and kept in a cache with a size limit. Conversion is by far the heaviest work for a home server; hardware encoding is used if available. Most Core i7 processors include it (Quick Sync), except models without integrated graphics; detected at start-up, with software conversion otherwise.
 - **Live Photos**: iPhones store a photo and a short MOV side by side. They are recognised by their shared content identifier and form **one item**, otherwise the library fills with three-second videos.
 - A shared video sent as is would carry its position and date. Metadata is removed from anything sent to a guest, by rewriting the container without converting the picture.
 
@@ -432,12 +435,12 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 +--------------+---------------------------------+--------------+
 ```
 
-- **Left panel, navigation**: `Year / Month / Day` tree, then one root per ref type, each expandable, with counts. Choosing an entry filters the grid. Section 11.1 describes how views combine.
+- **Left panel, navigation**: `Year / Month / Day` tree, then one section per ref type, each expandable, with counts (section 11.2). Choosing an entry filters the grid. Section 11.1 describes how views combine.
 - **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid.
 - **Right panel, editing**: applies to the whole selection. For several photos it distinguishes refs carried by all from those carried by some. Hidden tags are listed here.
 - Both panels and the film strip fold; their state is remembered.
 
-### 11.1 Going deeper or sideways (proposal)
+### 11.1 Going deeper or sideways
 
 The current view is a list of steps, shown as a trail above the grid and kept in the URL:
 
@@ -451,7 +454,26 @@ The current view is a list of steps, shown as a trail above the grid and kept in
 
 For a guest the first step is the share itself. It cannot be removed, and there is no "Whole library" choice: the same component serves both modes.
 
-### 11.2 Keyboard
+### 11.2 Ref sections in the left panel
+
+```
+> Country                     > City                      > Place
+  > France                      > Paris    France           Le Marais   Paris, France
+    > Paris                       Le Marais                 Shinjuku    Tokyo
+        Le Marais               > Paris    USA
+  > Japan                       > Tokyo    Japan
+    > Tokyo                         Shinjuku
+        Shinjuku
+```
+
+- **A section lists every ref of its type that has no ancestor of the same type.** `Place/Shinjuku` is therefore at the first level of Place although it is nested in a city, while a sub-album stays under its album.
+- Expanding a ref shows its children, whatever their type. The same ref can thus be reached by several routes: it is one ref, with one count, and every visible occurrence is highlighted when it is selected.
+- **The direct parent is shown beside the name**, in a discreet style. If two refs of the section still look the same, more ancestors are added until they differ. The tooltip gives the full path. Under its own parent, a ref shows only its name.
+- The same labels are used in completion and in search results.
+- Long sections have a filter field, which also searches aliases and parent names, and only visible rows are rendered.
+- For a guest, only visible refs appear, in the sections as in the parent labels.
+
+### 11.3 Keyboard
 
 | Key | Action |
 | --- | --- |
@@ -467,11 +489,11 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 
 **Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
 
-### 11.3 Annotating
+### 11.4 Annotating
 
-Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an "Undo" notice. Completion searches names and aliases of all types, shows the path to distinguish homonyms, puts recent refs first and ends with "create". Dragging photos onto a ref in the left panel does the same.
+Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an "Undo" notice. Completion searches names and aliases of all types, shows the parents to distinguish homonyms, puts recent refs first and ends with "create". Dragging photos onto a ref in the left panel does the same.
 
-### 11.4 Guest and mobile
+### 11.5 Guest and mobile
 
 Guests get the same navigation with everything folded and no editing. The film strip remains available.
 
@@ -537,11 +559,10 @@ Each phase is usable, in both languages, with its tests.
 
 ## 15. Open questions
 
-1. **Hierarchy**: is the single-parent tree of section 3.2 right, with a parent showing the photos of its descendants?
-2. **Navigation**: is "deeper" the right default for an admin, with "sideways" one gesture away (section 11.1)?
-3. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
-4. **Guests**: strictly read-only, or able to comment or mark favourites?
-5. **Order in an album**: always chronological, or can it be arranged by hand?
-6. **Server details**: exact processor model, and is there an SSD?
+None of these blocks the start of development.
+
+1. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
+2. **Guests**: strictly read-only, or able to comment or mark favourites?
+3. **Order in an album**: always chronological, or can it be arranged by hand?
 
 **Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.
