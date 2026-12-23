@@ -30,7 +30,7 @@ Run from the repository root; `just` lists every recipe.
 - `just install`: install the frontend dependencies.
 - `just create-account <username> "<display name>"`: create an admin in `.development-data/` (asks for a password of at least 12 characters).
 - Settings: `PHOTODYSSEY_*` variables, from the environment or a `.env` file at the root (the environment wins). `.env.example` describes them all; a test checks that it stays complete.
-- `just backend` and `just frontend`, in two terminals: development servers. `just backend <directory>` limits where photos can be indexed (home directory by default). Open http://localhost:5173, not `127.0.0.1`: the backend refuses writes from any other origin.
+- `just backend` and `just frontend`, in two terminals: development servers. `just backend-release` runs an optimised build. `just backend <directory>` limits where photos can be indexed (home directory by default). Open http://localhost:5173, not `127.0.0.1`: the backend refuses writes from any other origin.
 - `just phone <directory>`: serves the built application to the local network, to try it on a real phone.
 - `just check` (or `just check-backend`, `just check-frontend`): formatting, lint, tests and build, as in continuous integration.
 - `just end-to-end`: browser tests against the real backend.

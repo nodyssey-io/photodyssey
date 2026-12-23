@@ -13,8 +13,14 @@ install:
     cd frontend && npm ci
 
 # Run the backend for development, configured by `.env`. Photos can be indexed anywhere under `photos`
-backend photos=env("PHOTODYSSEY_SOURCE_ROOTS", home_directory()):
-    cd backend && PHOTODYSSEY_SOURCE_ROOTS={{ quote(photos) }} PHOTODYSSEY_ADMIN_BASE_URL={{ quote(env("PHOTODYSSEY_ADMIN_BASE_URL", "http://localhost:5173")) }} PHOTODYSSEY_INSECURE_COOKIES={{ quote(env("PHOTODYSSEY_INSECURE_COOKIES", "true")) }} cargo run -- serve
+backend photos=env("PHOTODYSSEY_SOURCE_ROOTS", home_directory()): (serve photos)
+
+# The same, optimised: slower to build, much faster to index and browse a large library
+backend-release photos=env("PHOTODYSSEY_SOURCE_ROOTS", home_directory()): (serve photos "--release")
+
+[private]
+serve photos *options:
+    cd backend && PHOTODYSSEY_SOURCE_ROOTS={{ quote(photos) }} PHOTODYSSEY_ADMIN_BASE_URL={{ quote(env("PHOTODYSSEY_ADMIN_BASE_URL", "http://localhost:5173")) }} PHOTODYSSEY_INSECURE_COOKIES={{ quote(env("PHOTODYSSEY_INSECURE_COOKIES", "true")) }} cargo run {{ options }} -- serve
 
 # Run the frontend for development, on http://localhost:5173
 frontend:
