@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: sixth draft, 2026-12-23. Phase 0 (section 13) is implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: seventh draft, 2026-12-23. Phase 0 (section 13) is implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -20,7 +20,7 @@ Status: sixth draft, 2026-12-23. Phase 0 (section 13) is implemented. This docum
 - D12. The interface follows the Lightroom library (section 11). On mobile it must be fluid, with navigation like Google Photos.
 - D13. A share is live: a photo added later to a shared album is published. Only an explicit attachment publishes a photo, never a mention in a text.
 - D14. In a share, following a ref (a person, a city) shows its photos **within the share**, never the whole library.
-- D15. HEIC, video and HDR JPEG must be supported.
+- D15. HEIC, video, HDR JPEG and HDR JPEG XL must be supported.
 - D16. Guests do not see the names of other albums that contain a shared photo.
 - D17. A share is a public URL, whatever serves it. The Cloudflare terms (section 8.1) are an accepted risk.
 - D18. Reference machine: Core i7, 32 GB of memory, ZFS raidz1 disks. Small NAS devices are not a target.
@@ -157,8 +157,8 @@ Versions are the latest stable ones on 2026-12-23. Section 14 states what was ve
 | Full-text search | SQLite FTS5 | Same transaction as the data, can ignore accents | `tantivy`: second store to synchronise |
 | API description | `utoipa` 6, `utoipa-axum` 0.3 | Generated from Rust types, feeds the TypeScript client | Hand-written OpenAPI |
 | Text parsing | `pulldown-cmark` 0.13 plus our own ref parser | Our syntax is specific and needs exact positions | `comrak` |
-| Photo metadata | `nom-exif` 3 | Pure Rust | ExifTool: broadest, external program |
-| Decoding, resizing | `libvips` 8.19, through its command or a binding (`libvips` 2.3, `rs-vips` 0.8) | One library for JPEG, HEIC, WebP, AVIF and HDR JPEG; fast and frugal with memory | `image` with `fast_image_resize`: pure Rust, but neither HEIC nor HDR gain maps |
+| Photo and video metadata | ExifTool, as an external program kept running | On the sample files it reads everything needed: lens, Lightroom keywords, time offset, Sony and Android video data | `nom-exif`: pure Rust, but limited to EXIF |
+| Decoding, resizing | `libvips` 8.19 or later, through its command or a binding (`libvips` 2.3, `rs-vips` 0.8) | One library for JPEG, JPEG XL, HEIC, WebP, AVIF and HDR JPEG; fast and frugal with memory | `image` with `fast_image_resize`: pure Rust, but neither HEIC nor HDR gain maps |
 | Video | `ffmpeg` and `ffprobe`, as external programs | Reference tool: metadata, poster image, conversion | `ffmpeg-next`: linked library, a crash would reach the server |
 | File hash | `blake3` 1 | Cryptographic and fast on a modest processor without dedicated instructions | `sha2`: standard, slower there |
 | Directory reading | `walkdir` 3, optionally `notify` 9 | Periodic scan is the reference; notifications only speed it up | |
@@ -250,7 +250,7 @@ JSON under `/api`, described by the generated OpenAPI document.
 
 Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. On local disks, file notifications pick up new photos within moments. A scheduled scan remains the reference, because notifications can be lost, for example while the server is stopped.
 
-**Order of magnitude** (estimate, not measured): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo adds some 40 hours of one core. On the reference machine (D18), with 6 cores at work, that is roughly **one night**, video conversion excluded. The import runs in the background with visible progress, a limit on the number of cores and a pause button.
+**Order of magnitude** (estimate): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo (0.35 s for both sizes on a recent Mac, for 12 megapixels) adds some 40 hours of one core. On the reference machine (D18), with 6 cores at work, that is roughly **one night**, video conversion excluded. The import runs in the background with visible progress, a limit on the number of cores and a pause button.
 
 ### 7.2 Identity of a photo
 
@@ -295,19 +295,26 @@ Colour profiles are converted or preserved, otherwise wide-gamut photos look dul
 
 ### 7.5 HEIC, HDR and video
 
-**Input formats**: JPEG (including HDR), HEIC, PNG, WebP, and MP4 or MOV video.
+**Input formats**: JPEG (including HDR), JPEG XL (including HDR), HEIC, PNG, WebP, and MP4 or MOV video. A prototype on eight real files (section 14) settled most of what follows.
 
-- **HEIC**: most browsers cannot display it, so guests and admins always see the generated images.
-- **HDR JPEG** is understood here as a JPEG with a *gain map* (Ultra HDR, ISO 21496-1): a normal image plus a brightness map that HDR screens apply. An ordinary resize silently drops the map. The 1920 and 3840 sizes must keep it; 400-pixel thumbnails stay standard. A screen or browser without HDR shows the normal image, so one file serves everyone. iPhone HEIC files use a comparable map; keeping it is a goal, not a promise. A prototype on real files comes first in phase 1.
-- **Video**: the poster image is generated at import. A video that browsers can play (H.264 in MP4) is sent as is; others, such as the HEVC of iPhones, need a 1080p H.264 version. It is produced in the background at low priority, or on first viewing, and kept in a cache with a size limit. Conversion is by far the heaviest work for a home server; hardware encoding is used if available. Most Core i7 processors include it (Quick Sync), except models without integrated graphics; detected at start-up, with software conversion otherwise.
-- **Live Photos**: iPhones store a photo and a short MOV side by side. They are recognised by their shared content identifier and form **one item**, otherwise the library fills with three-second videos.
-- A shared video sent as is would carry its position and date. Metadata is removed from anything sent to a guest, by rewriting the container without converting the picture.
+- **HEIC and JPEG XL**: most browsers cannot display them, so everyone sees the generated images. The original stays downloadable.
+- **HDR output is always a JPEG with a *gain map*** (Ultra HDR, ISO 21496-1): a normal image plus a brightness map that HDR screens apply. A screen or browser without HDR shows the normal image, so one file serves everyone. The 1920 and 3840 sizes keep the map, 400-pixel thumbnails do not.
+- **HDR input** is recognised by its content, not its extension: a gain map in a JPEG, or a PQ or HLG transfer function in a JPEG XL. PQ images must be converted explicitly (`CICP2scRGB` with the primaries and transfer function of the file) before resizing. The default conversion of `libvips` treats them as ordinary images and **silently loses the highlights**.
+- **Video always gets a 1080p H.264 version with AAC sound** at a moderate rate. Even files that browsers can play are too heavy to stream from home: 26 Mbit/s for the phone samples, 107 Mbit/s for the camera, whose sound is not playable in browsers either. It is produced in the background at low priority, or first when someone asks for it, and kept in a cache with a size limit. Hardware encoding is used if available, detected at start-up, with software conversion otherwise. The poster image is generated at import.
+- **Motion photos** (Android) are JPEG files with a short MP4 appended, described in their XMP data: one item, whose clip is extracted like a video. **Live Photos** (iPhone) store the clip in a separate MOV file, recognised by its content identifier: also one item.
+- **Everything sent to a guest is stripped of metadata**, including the clip inside a motion photo. An original offered for download is the only exception (section 8.2).
 
 ### 7.6 Metadata and backup
 
 Capture date, camera, lens, exposure, dimensions and coordinates have their own columns; the full set is kept as JSON.
 
-`Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
+**Capture date of videos**: MP4 stores UTC without a zone. Sony adds the local time with its offset, which is used. Otherwise the local time comes from the file name when it follows a known pattern (`VID_20261116_122126.mp4`) and agrees with the UTC value to within a time zone; failing that, the server's time zone is assumed and the date is marked as uncertain.
+
+**Files without any metadata**, such as the sample JPEG XL files, go to "Undated".
+
+**Keywords** (IPTC and XMP, as written by Lightroom) become `Keyword` refs with the `metadata` origin (proposal, question 4). The admin can then turn `Keyword/Japon` into `Country/Japon` once, by a merge: the mapping table below makes later imports follow.
+
+`Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. The same phone can have two names: the samples give `Xiaomi 14` in photos and `23127PN0CG` in videos. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
 
 **Backup**: a scheduled consistent copy of the database. Generated images can be rebuilt. raidz1 survives the loss of one disk, but not a deletion, a theft or a fire: the database copy, like the originals, should also go to another machine.
 
@@ -556,9 +563,11 @@ Each phase is usable, in both languages, with its tests.
 
 ## 14. What was verified
 
-**Verified** on 2026-12-23 against crates.io, npm, published packages or official documentation: the versions of section 4; the conflicts involving `sqlx`, `rusqlite` and `typescript-eslint`; FTS5 and its accent removal; that `libvips` 8.19 reads and writes gain-map JPEG and reads HEIC; the first day of the week in the three regional formats; and, for Cloudflare, the token header and required checks, the existence of bypass rules, default caching of `.jpg`, respect of `private`, and the terms on video and pictures (version of 2026-12-14).
+**Verified** on 2026-12-23 against crates.io, npm, published packages or official documentation: the versions of section 4; the conflicts involving `sqlx`, `rusqlite` and `typescript-eslint`; FTS5 and its accent removal; the first day of the week in the three regional formats; and, for Cloudflare, the token header and required checks, the existence of bypass rules, default caching of `.jpg`, respect of `private`, and the terms on video and pictures (version of 2026-12-14).
 
-**Not verified**: that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; that `libvips` keeps the gain map **through a resize**; which browsers display HDR JPEG in HDR; how strictly Cloudflare applies its terms to a small personal site; the quality of the candidate mobile viewers; the lens names `nom-exif` actually returns. Comparisons with alternatives come from general knowledge.
+**Prototype** on 2026-12-23, with `libvips` 8.19.0, `ffmpeg` 9.1 and ExifTool on three JPEG, two HDR JPEG XL and three MP4 files: HDR JPEG XL to gain-map JPEG, highlights kept (peaks of 11 and 7 times standard white after a round trip); an ordinary `libvips` resize of a gain-map JPEG keeps the map; the standard image looks right; reading of HEIC, on a file we wrote ourselves; extraction of the clip of a motion photo; posters of rotated videos; removal of positions from images and videos.
+
+**Not verified**: real gain-map JPEG and HEIC files from a phone or camera, and Live Photos (no sample yet); the look on an HDR screen; conversion speed on the target server; that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; which browsers display HDR JPEG in HDR; how strictly Cloudflare applies its terms to a small personal site; the quality of the candidate mobile viewers. Comparisons with alternatives come from general knowledge.
 
 ## 15. Open questions
 
@@ -567,5 +576,6 @@ None of these blocks the start of development.
 1. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
 2. **Guests**: strictly read-only, or able to comment or mark favourites?
 3. **Order in an album**: always chronological, or can it be arranged by hand?
+4. **Lightroom keywords**: import them as `Keyword` refs? And ratings, which the samples also contain?
 
 **Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.
