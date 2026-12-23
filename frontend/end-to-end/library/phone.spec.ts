@@ -136,6 +136,9 @@ test('tap opens, swipe changes photo, swipe down closes, Back closes', async ({ 
   await expect(viewer(page)).toBeHidden();
   await expect(page).toHaveURL(/\/$/);
 
+  // Chromium on Linux delivers no click for a touch that comes some 50 ms after a swipe, probably
+  // taking it for the end of that movement. Nobody taps that fast.
+  await page.waitForTimeout(500);
   await cell(page, 0).tap();
   await expect(viewer(page)).toBeVisible();
   await page.goBack();
