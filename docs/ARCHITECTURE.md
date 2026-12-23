@@ -1,128 +1,181 @@
 # Photodyssey architecture
 
-Status: first draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: second draft, 2026-12-23. No code exists yet. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
-## 1. Requirements and status of this document
+## 1. Decisions and status of this document
 
-These are the **stated requirements**:
+**Decided by the user:**
 
-- R1. A web application to organise and annotate a photo collection, using the concepts of Obsidian and Logseq (links and references).
-- R2. Backend in Rust, frontend in TypeScript with React.
-- R3. Admin mode: sees and annotates everything.
-- R4. Guest mode: a partial view of a subset of the images, reached through a share link.
-- R5. The frontend is internationalised and localised in French and English at all times, in particular dates and calendars (first day of the week, date format).
-- R6. Code and comments in English, with explicit names and no abbreviations, except trivial ones.
+- D1. A web application to organise and annotate a photo collection with links and references, in the spirit of Obsidian and Logseq. Rust backend, TypeScript and React frontend.
+- D2. Admin mode sees and annotates everything; there can be several admins. Guest mode is a partial view through a share link.
+- D3. French and English at all times, with localised dates and calendars.
+- D4. Code and comments in English, explicit names, no abbreviations except trivial ones.
+- D5. Everything is built on the `ref`: a `ref_type` and a `ref_name`. Links and tags are two ways to write one. Users can create ref types. A ref can carry its own text.
+- D6. Originals stay in their own directories and are never copied. The application indexes them and generates copies suited to viewing.
+- D7. A missing original can be searched for in another directory tree, by file name or hash.
+- D8. Scale: from tens of thousands to hundreds of thousands of photos.
+- D9. Hosted on a home server, reachable from the internet, typically through a Cloudflare tunnel with Zero Trust.
+- D10. Pluggable authentication: password, passkey, Cloudflare identity; later Google or Apple.
+- D11. No raw formats, no retouching. EXIF data feeds refs such as `Camera` and `Lens`.
+- D12. The interface follows the Lightroom library (section 11). On mobile it must be fluid, with navigation like Google Photos.
+- D13. No Obsidian integration and no export. An MCP server may come later.
 
-**Everything else below is a proposal**, open to change until the user accepts it. Section 15 lists the questions whose answers would change the design most.
-
-Working assumptions, also proposals: one administrator, one server process, one collection, photos only (no video), self-hosted.
+**Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
 
 ## 2. Overview
 
 ```
 Browser (React application, admin or guest)
-   |  HTTPS, same origin: JSON and images
+   |  HTTPS, through the Cloudflare tunnel
 Rust server (one process)
    |- HTTP layer: separate admin and guest route trees
-   |- domain: references, visibility, dates
-   |- import worker: hashing, metadata, thumbnails
+   |- services: refs, photos, sharing (also the entry point for a future MCP server)
+   |- background jobs: scanning, hashing, metadata, generated images
    |
-   |- SQLite database: annotations, references, metadata, sessions
-   `- data directory: original files, generated images
+   |- source directories: original photos, READ ONLY
+   |- SQLite database: annotations, refs, metadata, accounts
+   `- data directory: generated images
 ```
 
 Principles:
 
-1. **Originals are never modified.** Annotations live in the database.
-2. **The text is the source of truth for references.** The reference table is an index that can be rebuilt from the text.
-3. **Guest data goes through one projection** (section 9). Anything not explicitly shared is absent, not hidden by the frontend.
+1. **Originals are never written, moved or deleted.** The source directories should be mounted read-only, so that the operating system enforces it.
+2. **The database is the only home of annotations.** With no export, its backup is essential (section 7.5).
+3. **Guest data goes through one projection** (section 9). Anything not shared is absent, not hidden by the frontend.
 
 ## 3. Domain model
 
 | Concept | Description |
 | --- | --- |
-| `Photo` | One imported image: content hash, dimensions, capture date, metadata, and a Markdown `body` (its main annotation). |
-| `RegionAnnotation` | A rectangle on a photo, in coordinates from 0 to 1 relative to the upright image, with its own Markdown body. For example, a face region containing `[[Alice]]`. |
-| `Page` | A titled Markdown note about anything: a person, place, event or theme. Has optional `PageAlias` entries, for example a French and an English name. |
-| `Album` | A titled, ordered, manual list of photos with a Markdown body. |
-| `Reference` | A link extracted from a body: source, target, position in the text. |
-| `ShareLink` | A guest access grant: an explicit list of photos and pages, plus options (section 8). |
+| `RefType` | A category: `Country`, `Person`, `Album`... Built in or created by a user. |
+| `RefNode` | One ref: a `ref_type`, a `ref_name`, an optional parent, an optional text (`description`) and an optional cover photo. |
+| `RefAlias` | Another name for the same ref, such as `Japan` and `Japon`. |
+| `Photo` | One image: hash, dimensions, capture date, metadata, `caption`. |
+| `PhotoFile` | One place where that image is found: source directory, relative path, size, modification date, status. |
+| `PhotoRef` | The fact that a photo carries a ref, with its origin (section 3.4). |
+| `SourceDirectory` | A root directory to index. |
+| `Account`, `AccountIdentity` | An admin, and each way that person can sign in. |
+| `ShareLink` | A guest access grant. |
 
-There is no separate tag concept: `#beach` is another way to write a reference to the page `beach`, as in Logseq. This gives tags a body, aliases and backlinks for free. The alternative, a distinct tag table, is simpler to query but splits the same idea in two.
+**Vocabulary.** `ref` is the product's own term and an accepted exception to the no-abbreviation rule. It is however a reserved word in Rust and a special property in React, so code uses `RefNode`, `ref_node` and `refNode`, never a bare `ref`.
 
-### 3.1 Reference syntax
+### 3.1 Syntax
 
 | Text | Meaning |
 | --- | --- |
-| `[[Alice]]` | Reference to the page titled or aliased "Alice" |
-| `[[Alice\|my sister]]` | Same, with a different displayed label |
-| `#beach`, `#[[Summer holidays]]` | Tag form of a page reference |
-| `[[photo:<identifier>]]` | Reference to a photo |
-| `![[photo:<identifier>]]` | Embedded photo |
-| `[[2026-07-14]]` | Reference to a day; stored in ISO form, displayed in the reader's locale |
+| `[[City/Paris]]` | **Link**: shown inline in the text |
+| `[[Person/Alice\|my sister]]` | Link with another displayed label (proposal) |
+| `#City/Paris` | **Tag**: not shown in the text, but listed beside it |
+| `#[[Album/Japan 2026]]` | Tag whose type or name contains a space |
+| `[[Country/France/City/Paris]]` | Hierarchical path, read as type/name pairs |
 
-Sources are photo bodies, region bodies, page bodies and album bodies. Targets are a page, a photo or a date. Album targets and references to a single block of text (Logseq style) are left out of the first version.
+Where tags appear (tooltip, margin or corner) is left to the UX work.
 
-### 3.2 Reference behaviour
+**Reserved characters.** Real names contain slashes: the lens `EF 24-70mm f/2.8L` would break the pairs. A slash in a name is written `\/`, and `|`, `]` and `\` are escaped in the same way. Completion inserts this automatically. An odd number of parts is reported as an error in the editor rather than guessed.
 
-- **On save**, the backend parses the body and replaces that source's references in the same transaction.
-- **Unknown title**: the reference is stored as unresolved, with its normalised title, as in Obsidian. No empty page is created. Creating the page, or adding a matching alias, resolves it.
-- **Title matching** ignores case and Unicode composition differences, but keeps accents significant. Titles and aliases share one unique namespace.
-- **Rename**: every referring body is rewritten in one transaction, so the text stays readable. The alternative, storing identifiers in the text, makes renames trivial but the text unreadable outside the application.
-- **Deletion**: references to a deleted page become unresolved again. The interface first shows how many places refer to it.
-- **Backlinks** are a query on the reference table by target, returned with the surrounding paragraph. A region's backlinks appear under its photo.
-- **Unlinked mentions** (the title appears in the text without a link) are a later phase, built on full-text search.
+Text is otherwise light Markdown: emphasis, lists and web links.
 
-### 3.3 Dates
+### 3.2 Hierarchy (proposal, answers the sub-album question)
 
-A camera normally records local time, often without a time zone, and old scans may only have an approximate date. A photo therefore stores:
+**Every ref has at most one parent, of any type.** One mechanism covers both examples:
 
-- `captured_at_local`: date and time without a zone, never converted to the viewer's zone;
-- `capture_offset_minutes`: optional, when the file contains it;
-- `capture_date_precision`: `year`, `month`, `day` or `instant`;
-- `capture_date_origin`: `metadata` or `manual`. A manual correction keeps the original value.
+```
+Country/France                      Album/Voyage Japon 2026
+  City/Paris                          Album/Tokyo - jour 1 - Shinjuku
+Country/USA                           Album/Kyoto
+  City/Paris
+```
 
-Technical timestamps (creation, session expiry) are UTC.
+- A ref is identified by **its full path**, so the two cities named Paris are different refs. A name is unique for a given type and parent, ignoring case.
+- **A parent includes its descendants.** A photo in `Tokyo - jour 1` appears in `Voyage Japon 2026`, and one in Paris appears in France. The grid offers "this level only".
+- A photo is attached only to the most precise ref; the rest follows from the tree.
+- **Short forms are accepted when typing**: `[[City/Paris]]` works if only one exists, otherwise completion asks which. On save, the text always stores the full path, so creating a second Paris later cannot change the meaning of old text. The interface displays only the last name.
+- Renaming or moving a ref rewrites the texts that mention it, in one transaction. Cycles are refused.
+- A ref type may suggest a usual parent type (City in Region or Country), but nothing is enforced.
+
+Alternatives considered: *flat refs with slashes in the name* (simple, but Paris in France and in the USA have no real link to their country, and moving a sub-album is a mass rename); *several parents per ref* (more expressive, but paths are no longer unique and sharing becomes hard to predict).
+
+### 3.3 Ref types
+
+| Origin | Types |
+| --- | --- |
+| Requested | `Country`, `City`, `Place`, `Person`, `Camera`, `Lens`, `Album` |
+| Proposed | `Region` (between country and city), `Event` (wedding, festival), `Animal`, `Activity` (hiking, diving), `Photographer` (useful with several admins), `Keyword` (anything without a better type) |
+
+Built-in types have an English key in stored text and a **translated display name**: `Country` is shown as "Pays" in French, and typing `[[Pays/` also completes to it. User-created types have one name and optional translations. Each type has an icon and a colour.
+
+Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 5).
+
+### 3.4 How a photo carries a ref
+
+| `PhotoRef` origin | Source |
+| --- | --- |
+| `manual` | Attached by an admin, usually on a selection |
+| `caption` | A link or tag in the caption |
+| `metadata` | Deduced from EXIF data |
+
+A photo appears under a ref whatever the origin. Several origins can coexist: removing a word from a caption does not remove a manual attachment. Refs attached manually are **not** written into the caption, so captions stay clean and mass editing never rewrites them.
+
+**Only `manual` attachments count for sharing** (section 8.2). Otherwise, writing "same light as in `[[Album/Japan 2026]]`" under a private photo would publish it.
+
+References written in a ref's own text (for example `Album/Japan 2026` mentioning `Person/Alice`) create backlinks between refs, but do not affect photos.
+
+**Unknown refs**: writing `[[Person/Bob]]` creates the ref on save, since both type and name are known. An unknown *type* is never created from text, so that a typing mistake does not add a category; the editor offers to create it. Refs without photo, text or child can be listed and cleaned up. **Merging** two refs moves everything to one and keeps the other name as an alias.
+
+### 3.5 Captions and mass editing
+
+Annotating means attaching refs and writing a caption, on one photo or many. A longer description is left out for now (question 6); it would be one more text column with the same syntax.
+
+- Applying a caption to a selection offers **replace, append, or only where empty**, and says how many existing captions are affected.
+- Each photo has its own copy: correcting one does not change the others.
+- Every mass operation is recorded with its author and previous values, and **can be undone**. With a selection of 2,000 photos, a mistake is otherwise irreparable.
+
+### 3.6 Dates
+
+Cameras record local time, often without a zone. A photo stores `captured_at_local` (never converted), an optional `capture_offset_minutes`, a `capture_date_precision` (`year`, `month`, `day`, `instant`, for scans) and a `capture_date_origin` (`metadata`, `manual`). A manual correction keeps the original value and never touches the file. Photos without a date have their own "Undated" entry in the date tree. The file modification date is not used silently as a capture date.
 
 ## 4. Technology choices
 
-Versions are the latest stable ones on crates.io and npm on 2026-12-23. "Verified" items are listed in section 14.
+Versions are the latest stable ones on 2026-12-23. Section 14 states what was verified.
 
 ### 4.1 Backend
 
 | Need | Choice | Reason | Main alternative |
 | --- | --- | --- | --- |
-| HTTP | `axum` 0.8, `tokio`, `tower-http` | Widely used; middleware from the `tower` ecosystem | `actix-web`: mature, separate middleware ecosystem |
-| Database | SQLite in write-ahead logging mode | No server to run; backup is a file; includes full-text search | PostgreSQL: better for several servers or many writers |
-| Database access | `sqlx` 0.9 | Asynchronous, SQL checked at compile time, migrations | `rusqlite`: closer to SQLite, but synchronous |
-| Full-text search | SQLite FTS5 | Same transaction as the data; can ignore accents | `tantivy`: stronger ranking, second store to synchronise |
-| API description | `utoipa` 6 with `utoipa-axum` 0.3 | Generated from Rust types, feeds the TypeScript client | Hand-written OpenAPI: drifts from the code |
-| Markdown | `pulldown-cmark` 0.13 | Event parser with an Obsidian-style link option | `comrak`: full syntax tree, GitHub flavour |
-| Photo metadata | `nom-exif` 3 | Pure Rust; reads JPEG, PNG, WebP, HEIC and some raw formats | `kamadak-exif`: pure Rust, images only; ExifTool: broadest, external program |
-| Decoding, resizing | `image` 0.25, `fast_image_resize` 6 | Pure Rust, no system library | `libvips`: faster on large batches, native dependency |
-| Password hash | `argon2` 0.6 | Argon2id | `scrypt` |
-| Content hash | `sha2` 0.11 | Standard, checkable with common tools | `blake3`: faster |
-| Text encoding of bytes | `data-encoding` 2 | Project rule: **never use the `base64` crate directly** (a transitive dependency is acceptable) | None |
-| Dates | `jiff` 1 | Distinguishes civil dates from instants, as section 3.3 needs | `time`, `chrono` |
-| Logs | `tracing` | Structured, integrates with `tower-http` | `log` |
+| HTTP | `axum` 0.8, `tokio`, `tower-http` | Widely used, `tower` middleware | `actix-web` |
+| Database | SQLite, write-ahead logging | Nothing to administer at home; a few million rows and a handful of admins are well within reach | PostgreSQL: for several servers or heavy concurrent writing |
+| Database access | `sqlx` 0.9 | Asynchronous, SQL checked at compile time, migrations | `rusqlite`: synchronous |
+| Full-text search | SQLite FTS5 | Same transaction as the data, can ignore accents | `tantivy`: second store to synchronise |
+| API description | `utoipa` 6, `utoipa-axum` 0.3 | Generated from Rust types, feeds the TypeScript client | Hand-written OpenAPI |
+| Text parsing | `pulldown-cmark` 0.13 plus our own ref parser | Our syntax is specific and needs exact positions | `comrak` |
+| Photo metadata | `nom-exif` 3 | Pure Rust | ExifTool: broadest, external program |
+| Decoding, resizing | `image` 0.25, `fast_image_resize` 6 | Pure Rust | `libvips`: faster, native library |
+| File hash | `blake3` 1 | Cryptographic and fast on a modest processor without dedicated instructions | `sha2`: standard, slower there |
+| Directory reading | `walkdir` 3, optionally `notify` 9 | Periodic scan is the reference; notifications only speed it up | |
+| Passwords | `argon2` 0.6 | Argon2id | `scrypt` |
+| Passkeys | `webauthn-rs` 0.6 | Server side of WebAuthn | |
+| Cloudflare identity | `jsonwebtoken` 12 | Verifies the signed Access token | |
+| Google, Apple (later) | `openidconnect` 4 | Standard protocol | |
+| Bytes as text | `data-encoding` 2 | Project rule: **never use `base64` directly** (transitive is fine) | |
+| Dates | `jiff` 1 | Distinguishes civil dates from instants | `chrono` |
+| Logs | `tracing` | Structured | |
 
-Do not add `rusqlite` next to `sqlx`: both link the native SQLite library, and `sqlx-sqlite` 0.9.1 requires `libsqlite3-sys` below 0.41, while 0.41 is already the current release.
+SQLite must be on a local disk, never on a network share. Do not add `rusqlite` next to `sqlx`: both link the native library, with conflicting version ranges.
 
 ### 4.2 Frontend
 
 | Need | Choice | Reason | Main alternative |
 | --- | --- | --- | --- |
-| Build | Vite 8, TypeScript **6.0** | See the note below | TypeScript 7 |
-| Routing | TanStack Router | Typed routes and typed search parameters (filters live in the URL) | React Router 8 |
-| Server state | TanStack Query 5 | Cache, invalidation, optimistic updates | SWR |
-| Long grids | TanStack Virtual 3 | Only visible thumbnails are rendered | `react-virtuoso` |
-| Internationalisation | `react-intl` 13 | ICU plural syntax, `Intl` formatting, lint rule against hard-coded text | `react-i18next`: larger plugin ecosystem, its own plural format |
-| Components, calendar | React Aria Components, `@internationalized/date` | Accessible, unstyled, calendar with a configurable first day | Radix with React DayPicker |
-| Styling | CSS Modules and custom properties | No extra runtime or class vocabulary | Tailwind CSS |
-| Text editor | CodeMirror 6 with autocompletion | Edits the Markdown text itself, so `[[` stays exact | Tiptap: rich text, needs lossless conversion to Markdown |
-| API client | `@hey-api/openapi-ts` | Generates typed calls from the OpenAPI document | `openapi-typescript`: its stable release requires TypeScript 5 |
-
-TypeScript 7.1 is current, but `typescript-eslint` 8.77 only accepts versions below 6.1, and the lint rules of section 10 depend on ESLint. Revisit when that range widens. `@hey-api/openapi-ts` is still below 1.0: pin the exact version.
+| Build | Vite 8, TypeScript **6.0** | `typescript-eslint` 8.77 does not accept 7 yet | TypeScript 7 |
+| Routing | TanStack Router | Filters typed and kept in the URL | React Router 8 |
+| Server state | TanStack Query 5 | Cache, optimistic updates | SWR |
+| Grid, film strip | TanStack Virtual 3 | Only visible thumbnails exist in the page | Own implementation |
+| Full-screen viewer | PhotoSwipe 5 or `@use-gesture/react` 10, chosen by a prototype on real phones | Swipe and pinch quality decides whether D12 is met | Native scroll snapping |
+| Internationalisation | `react-intl` 13 | ICU plurals, lint rule against hard-coded text | `react-i18next` |
+| Components | React Aria Components, `@internationalized/date` | Accessible tree, menus, calendar with configurable first day | Radix |
+| Styling | CSS Modules, custom properties | No extra runtime | Tailwind CSS |
+| Text editor | CodeMirror 6 | Exact text, completion after `[[` and `#` | Tiptap: needs lossless conversion |
+| API client | `@hey-api/openapi-ts`, exact version pinned | Typed calls from OpenAPI | `openapi-typescript` |
 
 ## 5. Repository and backend structure
 
@@ -130,212 +183,303 @@ TypeScript 7.1 is current, but `typescript-eslint` 8.77 only accepts versions be
 backend/
   migrations/
   source modules:
-    domain/        Page, Photo, Reference, CaptureDate; no input or output
-    markup/        Markdown parsing, reference extraction, ContentNode tree
-    storage/       SQL queries, the only module that sees the database
-    visibility/    GuestScope, guest projection and redaction
-    library/       original files, generated images, import worker
-    authentication/  administrator sessions, share link sessions
-    http/          admin/, guest/, errors, OpenAPI
+    domain/          RefNode, RefPath, Photo, CaptureDate; no input or output
+    markup/          text parsing, ref extraction, ContentNode tree
+    storage/         SQL queries, the only module that sees the database
+    services/        operations shared by HTTP and a future MCP server
+    indexing/        scanning, hashing, metadata, relocation
+    imaging/         generated images and their cache
+    visibility/      GuestScope, guest projection and redaction
+    authentication/  identity providers, sessions, share link sessions
+    http/            admin/, guest/, errors, OpenAPI
 frontend/
 docs/ARCHITECTURE.md
 ```
 
-One Rust crate to start with; module privacy is enough, and splitting later is cheap. Dependencies point inwards: `http` calls services, services call `storage`, and `domain` depends on nothing.
+One Rust crate to start with. Dependencies point inwards; `domain` depends on nothing.
 
-**Bodies are returned as a tree, not as HTML.** `markup` converts Markdown into a list of `ContentNode` (paragraph, emphasis, reference, embedded photo, and so on) with references already resolved. React renders the nodes. This keeps one Markdown interpretation, avoids injecting HTML, and gives redaction a structure to work on. Raw HTML in a body is shown as text. The admin also receives the raw Markdown for editing.
-
-Image processing runs on a bounded blocking pool so that it does not stall requests.
+Texts are returned as a tree of `ContentNode` (paragraph, emphasis, link, tag...), not as HTML. One parser decides, nothing is injected into the page, and redaction works on a structure. An admin also receives the raw text for editing.
 
 ## 6. API
 
-JSON over HTTP under `/api`, described by the generated OpenAPI document.
+JSON under `/api`, described by the generated OpenAPI document.
 
 | Admin route, under `/api/admin` | Purpose |
 | --- | --- |
-| `/session` | Sign in, sign out |
-| `/photos`, `/photos/{photoIdentifier}`, `.../images/{size}`, `.../regions` | Filtered list, detail and editing, image files (`thumbnail`, `preview`, `original`), regions |
-| `/pages`, `/albums` | Create, read, update, delete |
-| `.../backlinks` on photos and pages, `/dates/{date}` | References to a target |
-| `/calendar`, `/search`, `/suggestions` | Photo count per day, full-text search, completion after `[[` |
-| `/imports`, `/imports/{importIdentifier}` | Upload, progress |
+| `/session`, `/account/identities`, `/accounts` | Sign in and out, own sign-in methods, admins |
+| `/timeline`, `/timeline/{month}` | Photo count per month for a filter, then the photos of one month |
+| `/photos/{photoIdentifier}`, `.../images/{size}`, `.../original` | Detail and editing, image files |
+| `/photo-operations`, `.../{operationIdentifier}/undo` | Mass operations on a selection |
+| `/dates` | Year, month and day tree with counts |
+| `/ref-types`, `/refs`, `/refs/{refIdentifier}`, `.../children`, `.../backlinks`, `.../merge` | Ref tree, text, organisation |
+| `/search`, `/suggestions` | Full-text search, completion |
+| `/source-directories`, `.../scan`, `/missing-files`, `/relocations` | Indexing and lost files |
 | `/share-links` | Create, list, change, revoke, preview |
 
 | Guest route, under `/api/guest/{shareLinkIdentifier}` | Purpose |
 | --- | --- |
 | `POST /session` | Exchange the secret for a session |
-| `GET /` | Title, options, number of visible photos |
-| `GET /photos`, `/photos/{photoIdentifier}`, `.../images/{size}` | Visible photos |
-| `GET /pages/{pageIdentifier}` | Shared pages |
-| `GET /calendar`, `GET /search` | Computed from the guest projection only |
+| `/`, `/timeline`, `/photos/...`, `/dates`, `/ref-types`, `/refs`, `/search` | Same shapes, own types, computed from the guest projection only |
 
-Conventions:
+- **The timeline keeps the grid fast at D8 scale.** Month counts give the full scroll height and the scrubber at once; months load as they approach the screen, with identifier, aspect ratio and a tiny placeholder per photo.
+- **A selection** is either a list of identifiers or "everything matching this filter, except these", so "select all" on 50,000 photos stays a small request.
+- Errors follow RFC 9457 with a stable `code` that the frontend translates.
+- Editable resources carry a `revision`; an outdated write returns 409. This matters with several admins.
+- Public identifiers are random version 4 UUIDs, which reveal neither order nor date.
 
-- Errors use the RFC 9457 problem format with a stable `code`. The frontend translates the code; the backend sends no user-facing prose.
-- Lists use an opaque cursor, not page numbers.
-- Editable resources carry a `revision`. A write with an outdated revision returns 409, so two open tabs cannot overwrite each other.
-- Identifiers are random version 4 UUIDs. Version 7 would reveal the import time.
+## 7. Photo indexing and storage
 
-## 7. Photo storage and metadata
+### 7.1 Scanning
 
-```
-data/
-  photodyssey.sqlite
-  originals/<first two hash characters>/<hash>.<extension>
-  generated/<hash>/thumbnail.jpg, preview.jpg
-```
+1. List the files of each source directory; ignore unsupported formats, hidden files and symbolic links.
+2. Same path, size and modification date as before: nothing to do.
+3. Otherwise compute the hash, then read the metadata and generate the images as background jobs.
 
-- **Managed library**: import copies files into `originals/`, named by SHA-256 hash. The original file name is kept in the database. The alternative, indexing an existing folder in place, avoids duplication but must handle moved, changed and missing files (question 3).
-- **Import steps**: receive to a temporary file, check the real format and pixel limits, hash, detect duplicates, read metadata, generate images, then record the photo. Steps are stored as jobs, so a restart resumes them. An identical file is reported as already present.
-- **Generated images**: thumbnail (about 400 pixels) and preview (about 2000 pixels), upright, with **all metadata removed**. JPEG, because the `image` crate only writes lossless WebP. They can be regenerated at any time.
-- **Metadata kept in columns**: capture date, camera, lens, exposure, dimensions, coordinates. The full extracted set is also kept as JSON.
-- **Formats**: JPEG, PNG and WebP first. HEIC later: metadata is readable in pure Rust, but decoding pixels needs `libheif-rs` and the native `libheif` library (LGPL). Raw formats are out of scope for now.
-- **Backup**: a consistent database copy plus `originals/`. `generated/` need not be saved.
-- **Export**: Markdown files with front matter plus originals, so that annotations are never locked in.
+Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. Scans run on a schedule and on request; notifications are only an accelerator because they are unreliable on network shares.
+
+**Order of magnitude** (estimate, not measured): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo adds some 40 hours of one core. The first import therefore runs in the background for hours or days, with visible progress, a limit on the number of cores and a pause button.
+
+### 7.2 Identity of a photo
+
+Annotations belong to the `Photo`, never to a path.
+
+| Situation | Result |
+| --- | --- |
+| Same hash at two paths | One photo with two `PhotoFile` entries: duplicates are visible and annotated once |
+| Path gone, same hash found elsewhere in a scan | Relocated automatically |
+| Same path, new hash | Same photo, changed file (edited by another program): images and metadata are refreshed, annotations kept |
+| Path gone, nothing found | `missing`; the photo stays visible thanks to its generated images |
+| Whole source directory missing or empty | Scan suspended and reported: probably an unmounted disk. **Nothing is marked missing** |
+
+Paths are stored relative to the source directory, so moving a whole library means changing one setting. File names are compared after Unicode normalisation, since macOS and Linux may write accents differently.
+
+### 7.3 Finding missing originals
+
+The admin picks another directory tree on the server, inside roots allowed in the configuration. The search first compares names and sizes, then hashes only the candidates:
+
+- **same hash**: certain match, can be accepted in bulk;
+- **same name, different hash**: shown side by side with the known image, confirmed one by one;
+- several candidates: the admin chooses.
+
+If the photos are not in an indexed source directory, the application offers to add it. A photo that is lost for good can be removed from the index; this is the only case where annotations are deleted, and it is always explicit.
+
+### 7.4 Generated images
+
+Files are `generated/<first two hash characters>/<hash>/<size>`, upright, with **all metadata removed**.
+
+| Size, longest side | Use | When | Estimate for 300,000 photos |
+| --- | --- | --- | --- |
+| Placeholder (some 25 bytes) | Shown before loading | At import, in the database | Negligible |
+| 400 pixels | Grid, film strip | At import | 12 GB |
+| 1920 pixels | Phone, full HD | At import | 120 GB |
+| 3840 pixels | 4K screen, zoom | **On demand**, in a cache with a size limit | Limited (all of them would need about 540 GB) |
+
+Generating every 4K image would cost a good part of the disk space that D6 aims to save, hence the cache. When the original is missing, 1920 pixels is the maximum. An intermediate 1080-pixel size may be added if phones need it.
+
+JPEG first. Lossy WebP would save bandwidth through the home connection but needs the native `libwebp` (crate `webp`); measure in phase 1 before deciding. AVIF is smaller still, but slow to encode at this scale. The frontend picks a size from the screen and pixel density.
+
+**Input formats**: JPEG, PNG, WebP. HEIC, the usual iPhone format, needs the native `libheif` (LGPL) through `libheif-rs` (question 7). Colour profiles must be converted to sRGB or preserved, otherwise wide-gamut photos look dull.
+
+### 7.5 Metadata and backup
+
+Capture date, camera, lens, exposure, dimensions and coordinates have their own columns; the full set is kept as JSON.
+
+`Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
+
+**Backup**: a scheduled consistent copy of the database, ideally to another disk. Originals have their own backup; generated images can be rebuilt.
 
 ## 8. Authentication and share links
 
-**Administrator.** One account, created by a command on the server, so there is no open registration page. Password hashed with Argon2id; sign-in attempts are rate limited. The session is a random 256-bit token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie; only its SHA-256 hash is stored. Writes also check the `Origin` header.
+### 8.1 Admins
 
-**Share link.** The address is `/share/{shareLinkIdentifier}#{secret}`.
+An `Account` is separate from its sign-in methods. Each method implements one `IdentityProvider` interface which returns a proven `(provider, subject)` pair; `AccountIdentity` links it to an account. Everything after that (session, rights) is common.
 
-1. The secret is 256 random bits, encoded with `data_encoding::BASE64URL_NOPAD`.
-2. It sits in the URL fragment, which browsers do not send to the server, so it stays out of access logs and `Referer` headers.
-3. The frontend posts it to `/session`, then removes it from the address bar. The server compares hashes and sets an `HttpOnly` cookie whose `Path` is that share link only. Several links can be open in one browser.
-4. Every guest request re-checks revocation and expiry, so revoking takes effect immediately.
+| Provider | Phase | Notes |
+| --- | --- | --- |
+| Password | 0 | Argon2id, rate limited; also the rescue method |
+| Cloudflare Access | 0 or 1 | Token in the `Cf-Access-Jwt-Assertion` header: check signature against the team's published keys (they rotate), `iss`, `aud`, `exp` and `nbf`. The email header alone proves nothing |
+| Passkey | 1 or 2 | Bound to the domain name: changing it invalidates every passkey |
+| Google, Apple | Later | OpenID Connect |
 
-Only the hash is stored, so the full address is displayed once. A lost address is replaced by generating a new secret, which cancels the old one.
+- **An unknown identity never creates an account.** The first admin is created by a command on the server; the others are invited by an admin. Being accepted by Google is not being an admin.
+- All admins have the same rights. Changes record their author.
+- Session: random 256-bit token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie, only its hash stored. Writes also check the `Origin` header.
+- Providers are enabled in the configuration. The server refuses to start if none is.
 
-**Content is a fixed list.** A share link holds explicit photos and pages. It can be filled from an album, a search or a selection, but adding a tag or an album entry later never publishes a photo silently. A live link to an album could be an explicit option later.
+**Deployment behind Cloudflare.** Guests have no Cloudflare identity, so the share side must stay public. The proposal is **two host names** to the same server: an admin one protected by Access, and a guest one without Access where the server *only* mounts guest routes. A mistake in the Cloudflare rules then cannot expose the admin interface. A single host name with a bypass rule on the share paths remains possible. The server listens only on the local interface or the tunnel's network, and trusts the client address header only from the tunnel.
 
-**Options**, all off by default:
+Cloudflare caches some file extensions by default, including `.jpg`. Image addresses therefore have no extension and are sent as `Cache-Control: private`.
 
-| Option | Effect when on |
-| --- | --- |
-| `include_annotations` | Photo and region bodies are shown, redacted as in section 9 |
-| `include_capture_date` | Date, date ordering and calendar |
-| `include_camera_metadata` | Camera and exposure |
-| `include_location` | Coordinates |
-| `allow_original_download` | Original file, **with all its embedded metadata**; the interface warns about location and date |
+### 8.2 Share links
 
-An optional password and an expiry date can be set per link. Guests are read-only.
+The address is `/share/{shareLinkIdentifier}#{secret}`.
+
+1. The secret is 256 random bits, encoded with `data_encoding::BASE64URL_NOPAD`. In the URL fragment, it stays out of access logs and `Referer` headers.
+2. The frontend exchanges it for an `HttpOnly` cookie limited to that link, then removes it from the address bar.
+3. Revocation and expiry are checked on every request. An optional password can be added.
+4. Only the hash is stored: the address is shown once, and can be replaced by a new one.
+
+**What is shared.** Typically an album, more generally any ref, or a fixed selection of photos.
+
+- Sharing a ref covers its descendants: sharing `Voyage Japon 2026` shares its sub-albums.
+- The share is **live** (proposal): adding a photo to the album publishes it. That is what one expects from an album shared during a trip. The interface shows a "shared" mark on such refs and says so when photos are attached.
+- Only `manual` attachments count (section 3.4).
+- A photo can be marked **never share**, which wins over everything.
+
+| Option | Default | Effect when on |
+| --- | --- | --- |
+| `include_captions` | On | Captions and ref texts, redacted (section 9) |
+| `include_capture_date` | On | Date, chronological order, date tree |
+| `visible_ref_types` | Shared refs only | Types whose names guests may see, for example `City` but not `Person` |
+| `include_camera_metadata` | Off | Exposure; also needed to show `Camera` and `Lens` |
+| `include_location` | Off | Coordinates |
+| `allow_original_download` | Off | Original file, **with its embedded metadata**; the interface warns about location |
 
 ## 9. Guest isolation
 
-The rule: **a guest response must be the same as if the non-shared data did not exist**, except for the neutral placeholder described below.
+The rule: **a guest response must be the same as if the non-shared data did not exist**, except for the neutral placeholder below.
 
 | Possible leak | Protection |
 | --- | --- |
-| Direct access to a photo, page or image file | Membership check on every request; unknown and forbidden both return the same 404 |
-| Link to a non-shared target | The node becomes `UnavailableReference`, with no title, label, identifier or kind. Custom labels are removed too, since `[[Alice\|my sister]]` still describes Alice |
-| Embedded non-shared photo | Same placeholder |
-| Tag or unresolved title | Same placeholder; a tag is a page reference |
-| Backlinks | Only from shared, visible sources; the snippet is redacted too |
-| Search | Runs on redacted text, never on the admin index. Otherwise searching "Alice" would reveal who is behind a placeholder |
-| Suggestions, unlinked mentions | No guest route |
-| Counts, calendar, facets | Computed after filtering |
-| Ordering | By capture date only if shared, otherwise by the order set in the link |
-| Metadata | Fields absent unless the option is on; original file name and import date never sent |
-| Image files | Generated images carry no metadata |
-| Browser and proxy caches | `Cache-Control: private`; a strict `Referrer-Policy`; pages marked `noindex` |
+| Direct access to a photo or image file | Membership checked on every request; unknown and forbidden give the same 404 |
+| Inline link to a non-visible ref | Becomes `UnavailableReference`, without name, type or label (`[[Person/Alice\|my sister]]` still describes Alice) |
+| Tag to a non-visible ref | Removed entirely, since a tag is not part of the sentence |
+| Path of a visible ref | Non-visible ancestors are cut from it |
+| Left panel trees and counts | Computed from visible photos and refs only |
+| Backlinks | Only from visible refs |
+| Search | Runs on redacted text, never on the admin index: searching "Alice" must not reveal who is behind a placeholder |
+| Suggestions, missing files, source paths, authors | No guest route, never sent |
+| Generated images | No metadata |
 
 **Enforcement in the code:**
 
-- Admin and guest have separate route trees, handlers and **response types**. `GuestPhoto` is not `AdminPhoto` with empty fields, so a new admin field cannot leak by default.
-- A `GuestScope` can only be built by the guest authentication layer. Guest storage functions require it, and their SQL always joins on the photos or pages of the link. Guest handlers have no access to admin functions.
-- An administrator cookie is ignored on guest routes, so "preview as guest" shows exactly what a guest gets.
-- Guest search scans the redacted projection of the link in memory. The cost is proportional to the size of the share. If this becomes too slow, add an index per link built from the same projection.
+- Separate route trees, handlers and **response types**: `GuestPhoto` is not `AdminPhoto` with empty fields.
+- `GuestScope` can only be built by the guest authentication layer. Guest storage functions require it and always filter by it.
+- An admin session is ignored on guest routes, so the preview shows exactly what a guest gets.
 
-**Known limit**: names typed as plain text, or visible in the picture itself, cannot be detected. The share screen therefore shows a guest preview before creation, and lists the pages referenced but not shared.
+**Known limit**: names typed as plain text, or visible in the picture, cannot be detected. The share screen therefore includes a guest preview and lists the refs mentioned but not visible.
 
 ## 10. Internationalisation
 
-- **Two settings**: `language` (`fr` or `en`) and `regionalFormat` (for example `fr-FR`, `en-GB`, `en-US`). They are separate because English alone does not settle dates: weeks start on Sunday in `en-US` and on Monday in `en-GB`. The default comes from the browser's languages. A third setting can override the first day of the week.
-- **Storage**: with the account for the admin, in the browser for a guest. Both modes have the language selector. The `lang` attribute follows the language.
-- **Messages**: `frontend/source/messages/fr.json` and `en.json`, with explicit keys such as `shareLink.revoke.confirmation`, and ICU plurals. Both languages are delivered in the same change.
-- **Dates**: one module, `localization/`, wraps `Intl.DateTimeFormat` and `@internationalized/date`. Components never format a date themselves. It handles partial precision ("July 1987" / "juillet 1987"), relative dates and ranges.
-- **First day of the week**: `@internationalized/date` uses the browser's `Intl.Locale` week data when present and its own table otherwise. This matters because Firefox only gained `getWeekInfo` in version 153.
-- **Date entry**: segmented fields in the regional order, never a free text format. The API and stored text always use ISO dates.
-- **Sorting** of titles uses `Intl.Collator` for short lists. For paginated lists the server uses a sort key without accents or case.
-- **User content is not translated.** Page aliases let one page answer to a French and an English name.
-- **Checks in continuous integration**: identical key sets in both files, no unused key, and the `no-literal-string-in-jsx` rule of `eslint-plugin-formatjs`.
+- **Two settings**: `language` (`fr`, `en`) and `regionalFormat` (`fr-FR`, `en-GB`, `en-US`...), because weeks start on Sunday in `en-US` and Monday in `en-GB`. The first day of the week can be overridden. Defaults come from the browser; saved with the account, or in the browser for a guest.
+- **Messages**: `fr.json` and `en.json`, explicit keys, ICU plurals, always delivered together. Continuous integration checks identical keys and forbids literal text in components.
+- **Dates**: one `localization/` module wraps `Intl` and `@internationalized/date`. It handles partial dates ("juillet 1987") and the month names of the date tree. Date entry uses segmented fields; the API uses ISO dates.
+- **Ref types** are translated (section 3.3). **Ref names** are user content and are not, but aliases let `Japan` and `Japon` find the same ref.
+- **Sorting** ignores case and accents, with numbers in natural order (`jour 2` before `jour 10`).
 
-## 11. Frontend structure and UX
+## 11. Interface
+
+```
++--------------+---------------------------------+--------------+
+| Left panel   |  Text of the current ref        | Right panel  |
+| (navigate)   +---------------------------------+ (edit)       |
+| > Dates      |                                 | Caption      |
+|   > 2026     |     Grid  or  full page         | Refs         |
+|     > July   |                                 | Date         |
+| > Album      |                                 | Metadata     |
+| > City       +---------------------------------+              |
+| > Person...  |  Film strip                     |              |
++--------------+---------------------------------+--------------+
+```
+
+- **Left panel, navigation**: `Year / Month / Day` tree, then one root per ref type, each expandable, with counts. Choosing an entry filters the grid. Combining several (2026 *and* Alice) is done with Command or Control and click; active filters appear above the grid and in the URL.
+- **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid.
+- **Right panel, editing**: applies to the whole selection. For several photos it distinguishes refs carried by all from those carried by some. Hidden tags are listed here.
+- Both panels and the film strip fold; their state is remembered.
+
+### 11.1 Keyboard
+
+| Key | Action |
+| --- | --- |
+| Arrows | Previous, next photo; in the grid, also up and down |
+| Shift + arrows | Extend the selection |
+| `G` | Grid |
+| Enter | Full page |
+| Space | Full screen, and back |
+| Tab | Show or hide the panels |
+| Escape | One step back: full screen, full page, grid, empty selection |
+| Command or Control + `A` | Select all |
+| Proposed: `R`, `C`, `/`, `?` | Attach a ref, edit the caption, search, list the shortcuts |
+
+**Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
+
+### 11.2 Annotating
+
+Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an "Undo" notice. Completion searches names and aliases of all types, shows the path to distinguish homonyms, puts recent refs first and ends with "create". Dragging photos onto a ref in the left panel does the same.
+
+### 11.3 Guest and mobile
+
+Guests get the same navigation with everything folded and no editing. The film strip remains available.
+
+On a phone, for guests and admins:
+
+- edge-to-edge grid, pinch to change its density, date scrubber on the side;
+- tap to open, swipe between photos, pinch and double tap to zoom, swipe down to close; the system Back button closes the photo;
+- panels become a drawer (navigation) and a bottom sheet (information, or editing for admins); a long press starts a selection.
+
+**Fluidity criteria**, checked on a real mid-range phone over a mobile network: no visible stutter while scrolling 10,000 photos; an already loaded neighbour appears immediately on a swipe; a placeholder is always shown, never a blank area. Means: tiny placeholders, neighbours loaded in advance, off-screen requests cancelled, images decoded outside the main thread, long browser cache on image addresses that change with their content. The home connection's upload speed is the likely limit, which is why image weight matters.
+
+The guest interface is a separate, lighter bundle.
 
 ```
 frontend/source/
-  application/    entry point, routes, providers
-  features/       photos, pages, albums, calendar, search, imports, shareLinks
-  guest/          guest screens; may not import admin features (lint rule)
+  application/    entry points, routes, providers
+  features/       library, viewer, refs, captions, sourceDirectories, shareLinks
+  guest/          guest entry point; may not import admin features (lint rule)
   components/     shared, without business logic
-  localization/   messages, settings, date formatting
+  localization/   messages, settings, dates
   generated/      API client, never edited by hand
 ```
-
-Admin and guest are separate bundles loaded on demand; security does not depend on it.
-
-**Admin screens**
-
-- **Library**: virtualised grid grouped by month, filters kept in the URL, multiple selection to add a reference, add to an album or share. A filter shows photos without annotation, to work through a backlog.
-- **Photo**: large image with regions; side panel with body, references, backlinks and metadata. Arrow keys move to the next photo without leaving the editor context.
-- **Page**: body, gallery of the photos that refer to it, then other backlinks with context.
-- **Calendar**: month and year views with photo counts; a day shows its photos and the notes that mention it.
-- **Quick switcher**: one keyboard shortcut to open or create any page, album or date.
-- **Import**: drop files, see progress, duplicates and errors.
-- **Share links**: list with status and expiry; creation in three steps: content, options, guest preview.
-
-**Annotating** is the central action: typing `[[` or `#` opens completion on titles, aliases and dates, with "create page" last. Text saves automatically, with a visible state. Drawing a rectangle opens a small editor in place.
-
-**Guest screens**: gallery, photo view, shared pages, and calendar and search where the options allow. An unavailable reference is shown as a discreet neutral word ("private" / "privé"), not as a broken link. Expired and revoked links show the same message.
-
-The interface targets keyboard use, screen readers, phones and a dark theme. A graph view is a possible later addition, not a goal of the first versions.
 
 ## 12. Testing
 
 | Level | Tool | Focus |
 | --- | --- | --- |
-| Domain and markup | Rust tests, `proptest` | Extraction, rename, title matching, partial dates |
-| Storage and API | Rust tests with a temporary database | Migrations, conflicts, errors |
-| **Guest isolation** | Dedicated suite, below | Section 9 |
-| Frontend units | Vitest, Testing Library | Every date test runs in `fr-FR`, `en-GB` and `en-US` |
-| End to end | Playwright | Import, annotate, share, open as guest, revoke; in both languages |
+| Domain and markup | Rust tests, `proptest` | Ref syntax and escaping, paths, rename, move, partial dates |
+| Indexing | Temporary directories | Every row of section 7.2, the unmounted disk above all; sources are never modified |
+| Storage and API | Temporary database | Migrations, conflicts, undo |
+| Authentication | Test keys | Expired, badly signed or wrong-audience tokens are refused |
+| **Guest isolation** | Dedicated suite | Section 9 |
+| Scale | Synthetic library of 300,000 photos | Timeline, trees, counts and search response times |
+| Frontend | Vitest, Testing Library | Dates in `fr-FR`, `en-GB`, `en-US`; shortcuts and focus |
+| End to end | Playwright, desktop and mobile sizes | Index, annotate, share, open as guest, revoke |
 
-The guest isolation suite has two parts, and both block a merge:
+The guest isolation suite blocks a merge:
 
-1. **Marker test**: all non-shared titles, labels, bodies, file names and metadata contain a unique marker. The test calls every guest route listed in the OpenAPI document and fails if the marker appears. A new guest route without a test case also fails.
-2. **Comparison test**: two libraries with the same shared data but different non-shared data must give identical guest responses, including counts, order and search results.
+1. **Marker test**: all non-shared names, texts, paths and metadata contain a unique marker; it must appear in no guest route. A new guest route without a test case fails.
+2. **Comparison test**: two libraries that differ only in non-shared data give identical guest responses.
 
 ## 13. Delivery plan
 
-Each phase is usable and includes both languages and its tests.
+Each phase is usable, in both languages, with its tests.
 
 | Phase | Content | Done when |
 | --- | --- | --- |
-| 0. Foundation | Both projects, continuous integration, generated client, language and regional settings, sign-in | An empty application runs in French and English |
-| 1. Library | Import of JPEG, PNG and WebP, generated images, grid, photo view, capture date | A real folder can be imported and browsed |
-| 2. References | Bodies, pages, completion, backlinks, rename, unresolved references | Photos can be organised with links alone |
-| 3. Sharing | Share links, guest projection and screens, isolation suite | A link can safely be sent to someone |
-| 4. Finding | Full-text search, calendar, albums, quick switcher | |
-| 5. Depth | Regions, Markdown export, HEIC, unlinked mentions | |
-| Later | Map, graph, live album sharing, block references, video | On request |
+| 0. Foundation | Both projects, continuous integration, language settings, accounts, password sign-in, `IdentityProvider` interface | An empty application runs in both languages |
+| 1. Library | Source directories, scanning, metadata, generated images, date tree, grid, full page, film strip, keyboard, mobile viewer prototype | A real library can be browsed |
+| 2. Refs | Types, hierarchy, attaching to a selection, captions, `Camera` and `Lens`, ref texts, undo | Photos can be organised with refs |
+| 3. Sharing | Share links, guest projection, mobile guest interface, Cloudflare Access, isolation suite | An album can safely be sent to someone |
+| 4. Comfort | Search, passkeys, missing file relocation, ref merging | |
+| Later | Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
 
-Guest isolation shapes the types from phase 0: the two route trees and `GuestScope` exist before the first guest screen. Phases 4 and 5 add their guest counterpart to the isolation suite. Before phase 4, a share link is filled from a selection.
+`Photo`, `PhotoFile`, ref paths and `GuestScope` are designed from the start, because changing them later is costly.
 
 ## 14. What was verified
 
-**Verified** on 2026-12-23 against crates.io, npm, published packages or official documentation: the versions in section 4; the version ranges of `utoipa-axum`, `sqlx-sqlite`, `typescript-eslint` and `openapi-typescript`; FTS5 in the bundled SQLite build and its accent removal; the WebP limitation of `image`; the link option of `pulldown-cmark`; the formats `nom-exif` claims; the `libheif` dependency and licence; the hard-coded text lint rule; the first-day property of the React Aria calendar; the week data fallback of `@internationalized/date`; the first day of the week in the three regional formats (Node.js 22); browser support for `getWeekInfo` (MDN data).
+**Verified** on 2026-12-23 against crates.io, npm, published packages or official documentation: the versions of section 4; the conflicts involving `sqlx`, `rusqlite` and `typescript-eslint`; FTS5 and its accent removal; the lossless-only WebP of `image`; the `libheif` licence; the first day of the week in the three regional formats; and, for Cloudflare, the token header and required checks, the existence of bypass rules, default caching of `.jpg` and respect of `private`.
 
-**Not verified**, to confirm with a small prototype in the phase concerned: that these libraries work together (nothing has been compiled); that `pulldown-cmark` handles labels, tags and embeds as in section 3.1 (tags will probably need our own pass); that `@hey-api/openapi-ts` accepts the document `utoipa` produces; colour profiles when resizing; import speed. Comparisons with alternatives come from general knowledge, not measurements.
+**Not verified**: that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; Cloudflare's terms of use for serving large volumes of images through a tunnel; the quality of the candidate mobile viewers; the lens names `nom-exif` actually returns. Comparisons with alternatives come from general knowledge.
 
 ## 15. Open questions
 
-1. **Collection size**: thousands, or hundreds of thousands of photos? This affects the import design, generated images and possibly SQLite.
-2. **Hosting**: a home server, a rented server or a personal computer? Is it reachable from the internet? This affects HTTPS, uploads and backup.
-3. **Originals**: may Photodyssey copy them into its own library, or must it index an existing folder without touching it? This is the most structural question for section 7.
-4. **Users**: a single administrator for good, or several people who annotate, with authorship?
-5. **Source of truth**: is a database with Markdown export acceptable, or must notes be plain files that Obsidian can open and edit directly?
-6. **Guests**: strictly read-only, or able to comment? Should a share follow an album automatically?
-7. **Redaction**: is replacing a private reference by a neutral word right, or should annotations containing one be hidden entirely?
-8. **Granularity**: are references to whole photos, regions and pages enough, or are Logseq-style block references needed? Adding blocks later would change the storage of bodies.
-9. **Formats**: are HEIC, raw files or videos present in the collection?
-10. **Classification**: are links, tags and albums enough, or are ratings and favourites also expected?
+1. **Hierarchy**: is the single-parent tree of section 3.2 right, with a parent showing the photos of its descendants?
+2. **Sharing an album**: live (photos added later are published), or frozen at creation?
+3. **What publishes a photo**: is it right that only a manual attachment counts, not a mention in a caption?
+4. **Non-visible refs for guests**: replace an inline link by a neutral word ("private"), show its label as plain text, or hide the whole caption?
+5. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
+6. **Description**: is a caption enough to start with?
+7. **Formats**: are there HEIC photos (iPhone) or videos in the library?
+8. **Guests**: strictly read-only, or able to comment or mark favourites?
+9. **Classification**: are ratings, favourites or rejected marks expected, as in Lightroom?
+10. **Order in an album**: always chronological, or can it be arranged by hand?
+11. **Server**: which processor, how much memory, and are the photos on a local disk or a network share?
