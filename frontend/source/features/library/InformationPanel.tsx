@@ -107,7 +107,7 @@ function Detail({ item }: { item: MediaDetail }) {
             <span className={styles.detail}>{numbers.utcOffset(item.captureOffsetMinutes)}</span>
           )}
           {item.captureDateUncertain && (
-            <span className={styles.warning}>
+            <span className={styles.detail}>
               <FormattedMessage id="information.uncertainDate" />
             </span>
           )}

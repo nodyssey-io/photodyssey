@@ -12,6 +12,8 @@ const narrow = {
 // The browser asks for the language of the project, which the application then follows.
 export default defineConfig<Options>({
   testDir: './end-to-end',
+  // Apart from the library's, which a run would otherwise delete along with its own.
+  outputDir: './test-results/session',
   // Run by playwright.library.config.ts, which needs no backend.
   testIgnore: 'library/**',
   globalSetup: './end-to-end/globalSetup.ts',
@@ -19,6 +21,8 @@ export default defineConfig<Options>({
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   expect: { timeout: 10_000 },
+  // A failure on a slow runner can be read from its trace.
+  use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'french-desktop', use: { ...desktop, language: 'fr', locale: 'fr-FR' } },
     { name: 'french-narrow', use: { ...narrow, language: 'fr', locale: 'fr-FR' } },

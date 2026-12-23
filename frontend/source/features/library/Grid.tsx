@@ -12,6 +12,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useIntl } from 'react-intl';
 import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
@@ -70,12 +71,22 @@ interface GridProps {
   onPhoneColumnsChange: (columns: number) => void;
   onPress: (press: CellPress) => void;
   onOpen: (index: number, item: MediaSummary) => void;
-  onLongPress: (index: number, item: MediaSummary) => void;
+  /** Returns how to take the long press back, should the finger turn out not to have been held. */
+  onLongPress: (index: number, item: MediaSummary) => () => void;
 }
 
 /** Sizes used before the element is measured, and where it cannot be. */
 const UNMEASURED = { width: 1000, height: 800 };
 const LONG_PRESS_MILLISECONDS = 450;
+
+/** One finger on one cell, from the moment it came down. */
+interface Touch {
+  index: number;
+  /** The time of the event itself, not of its handling. */
+  downAt: number;
+  /** Set once the long press was carried out. */
+  undo: (() => void) | null;
+}
 /** How long the grid must hold still, or slow down, before images are asked for again. */
 const SETTLE_MILLISECONDS = 120;
 
@@ -278,6 +289,7 @@ export const Grid = memo(function Grid(properties: GridProps) {
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchDistance = useRef(0);
   const longPress = useRef(0);
+  const touch = useRef<Touch | null>(null);
   const ignoreClick = useRef(false);
   const lastPointerType = useRef('mouse');
 
@@ -288,6 +300,26 @@ export const Grid = memo(function Grid(properties: GridProps) {
   const cancelLongPress = () => {
     window.clearTimeout(longPress.current);
   };
+  const performLongPress = (pressed: Touch) => {
+    const item = items.itemAt(pressed.index);
+    if (!item) return;
+    ignoreClick.current = true;
+    pressed.undo = properties.onLongPress(pressed.index, item);
+  };
+  // A busy main thread may run the timer of a long press before it delivers the event, already
+  // waiting, that ended the press. Only the times of the events say how long the finger was held.
+  const heldLongEnough = (pressed: Touch, event: ReactPointerEvent) =>
+    event.timeStamp - pressed.downAt >= LONG_PRESS_MILLISECONDS;
+  /** The finger moved, lifted or was joined by another: there is no long press to wait for. */
+  const abandonLongPress = (event: ReactPointerEvent) => {
+    cancelLongPress();
+    const pressed = touch.current;
+    touch.current = null;
+    if (!pressed?.undo || heldLongEnough(pressed, event)) return;
+    // Rendered at once, so that the click that follows a tap sees the selection as it was.
+    flushSync(pressed.undo);
+    ignoreClick.current = false;
+  };
   const handlePointerDown = (event: ReactPointerEvent) => {
     lastPointerType.current = event.pointerType;
     if (event.pointerType !== 'touch') return;
@@ -296,7 +328,7 @@ export const Grid = memo(function Grid(properties: GridProps) {
       ignoreClick.current = false;
     }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    cancelLongPress();
+    abandonLongPress(event);
     if (pointers.current.size === 2) {
       pinchDistance.current = distance();
       ignoreClick.current = true;
@@ -304,19 +336,18 @@ export const Grid = memo(function Grid(properties: GridProps) {
     }
     const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-index]');
     if (!cell) return;
-    const index = Number(cell.dataset.index);
+    const pressed = { index: Number(cell.dataset.index), downAt: event.timeStamp, undo: null };
+    touch.current = pressed;
     longPress.current = window.setTimeout(() => {
-      const item = items.itemAt(index);
-      if (!item) return;
-      ignoreClick.current = true;
-      properties.onLongPress(index, item);
+      performLongPress(pressed);
     }, LONG_PRESS_MILLISECONDS);
   };
   const handlePointerMove = (event: ReactPointerEvent) => {
     const start = pointers.current.get(event.pointerId);
     if (!start) return;
     if (pointers.current.size === 1) {
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelLongPress();
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10)
+        abandonLongPress(event);
       return;
     }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -329,8 +360,20 @@ export const Grid = memo(function Grid(properties: GridProps) {
     pinchDistance.current = distance();
     if (columns !== layout.columns) properties.onPhoneColumnsChange(columns);
   };
-  const handlePointerEnd = (event: ReactPointerEvent) => {
-    cancelLongPress();
+  const handlePointerUp = (event: ReactPointerEvent) => {
+    const pressed = touch.current;
+    if (pressed && !pressed.undo && heldLongEnough(pressed, event)) {
+      // Held, then released before the timer could run.
+      performLongPress(pressed);
+      cancelLongPress();
+      touch.current = null;
+    } else {
+      abandonLongPress(event);
+    }
+    pointers.current.delete(event.pointerId);
+  };
+  const handlePointerCancel = (event: ReactPointerEvent) => {
+    abandonLongPress(event);
     pointers.current.delete(event.pointerId);
   };
 
@@ -380,8 +423,8 @@ export const Grid = memo(function Grid(properties: GridProps) {
         onScroll={handleScroll}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         onContextMenu={(event) => {
           if (lastPointerType.current === 'touch') event.preventDefault();
         }}

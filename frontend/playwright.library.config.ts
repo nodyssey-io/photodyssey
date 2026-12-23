@@ -9,5 +9,6 @@ export default defineConfig({
   reporter: 'list',
   expect: { timeout: 10_000 },
   outputDir: './test-results/library',
-  use: { ...devices['Desktop Chrome'] },
+  // A failure on a slow runner can be read from its trace.
+  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' },
 });

@@ -161,9 +161,15 @@ export function LibraryScreen() {
   };
 
   const longPress = (position: number, item: MediaSummary) => {
+    const before = { selected, cursor, anchor: rangeAnchor.current };
     rangeAnchor.current = position;
     setCursor({ index: position, identifier: item.identifier });
     setSelection(toggleSelected(selection, item));
+    return () => {
+      setSelected(before.selected);
+      setCursor(before.cursor);
+      rangeAnchor.current = before.anchor;
+    };
   };
 
   const move = (command: Extract<Command, { kind: 'move' }>) => {
