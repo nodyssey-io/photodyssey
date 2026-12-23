@@ -1,13 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { defineMessages, FormattedMessage, useIntl, type MessageDescriptor } from 'react-intl';
+import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import type { MediaDetail } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { parseLocalDateTime } from '../../localization/dates';
 import { useErrorMessage } from '../../localization/errorMessages';
+import { CaptionSection } from '../captions/CaptionSection';
+import { useUnsavedKeys } from '../captions/drafts';
+import { captionKey } from '../captions/saveCaption';
+import { useAnnotationCommands } from '../refs/annotationCommands';
+import { MediaRefs } from '../refs/MediaRefs';
+import { SelectionRefs } from '../refs/SelectionRefs';
+import { useAccountIdentifier } from '../refs/useAccount';
 import { mediaItemQuery, originalAddress } from './api';
 import styles from './InformationPanel.module.css';
+import type { Subject } from './subject';
 
 const hemispheres: Record<'north' | 'south' | 'east' | 'west', MessageDescriptor> = defineMessages({
   north: { id: 'information.north' },
@@ -16,27 +25,46 @@ const hemispheres: Record<'north' | 'south' | 'east' | 'west', MessageDescriptor
   west: { id: 'information.west' },
 });
 
-export type Subject =
-  | { kind: 'none' }
-  | { kind: 'one'; identifier: string }
-  | {
-      kind: 'several';
-      count: number;
-      /** Oldest and newest capture, or month keys when everything is selected. */
-      range: { first: string; last: string } | null;
-    };
-
 export function InformationPanel({ subject }: { subject: Subject }) {
   const { dates, numbers } = useLocalization();
+  const commands = useAnnotationCommands();
+  const account = useAccountIdentifier();
+  // Text typed for another photo, and not saved, is not forgotten.
+  const shown = subject.kind === 'one' ? captionKey(account, subject.identifier) : '';
+  const elsewhere = useUnsavedKeys(captionKey(account, '')).filter((key) => key !== shown);
+  const reminder = elsewhere.length > 0 && (
+    <div className={styles.reminder} role="status">
+      <p>
+        <FormattedMessage id="captions.unsavedElsewhere" values={{ count: elsewhere.length }} />
+      </p>
+      <Button
+        onPress={() => {
+          commands.showCaption(elsewhere[0]?.split(':').at(-1) ?? '');
+        }}
+      >
+        <FormattedMessage id="captions.show" />
+      </Button>
+    </div>
+  );
 
   if (subject.kind === 'none') {
     return (
-      <p className={styles.muted}>
-        <FormattedMessage id="information.nothing" />
-      </p>
+      <>
+        {reminder}
+        <p className={styles.muted}>
+          <FormattedMessage id="information.nothing" />
+        </p>
+      </>
     );
   }
-  if (subject.kind === 'one') return <ItemInformation identifier={subject.identifier} />;
+  if (subject.kind === 'one') {
+    return (
+      <>
+        {reminder}
+        <ItemInformation identifier={subject.identifier} />
+      </>
+    );
+  }
 
   const day = (value: string) => {
     const [year = 0, month, date] = value.slice(0, 10).split('-').map(Number);
@@ -45,6 +73,7 @@ export function InformationPanel({ subject }: { subject: Subject }) {
   };
   return (
     <div className={styles.information}>
+      {reminder}
       <p className={styles.count}>
         <FormattedMessage
           id="information.selected"
@@ -58,6 +87,7 @@ export function InformationPanel({ subject }: { subject: Subject }) {
             : dates.dateRange(day(subject.range.first), day(subject.range.last))}
         </p>
       )}
+      <SelectionRefs target={subject.target} />
     </div>
   );
 }
@@ -96,8 +126,13 @@ function Detail({ item }: { item: MediaDetail }) {
   const { latitude, longitude } = item;
   const hasOriginal = item.files.some((file) => file.status === 'present');
 
+  // A ref says it already.
+  const carries = (refType: string) => item.refs.some((entry) => entry.refNode.refType === refType);
+
   return (
     <div className={styles.information}>
+      <CaptionSection item={item} />
+      <MediaRefs item={item} />
       <dl className={styles.list}>
         <Entry label={<FormattedMessage id="information.date" />}>
           {item.capturedAtLocal && captured
@@ -112,10 +147,12 @@ function Detail({ item }: { item: MediaDetail }) {
             </span>
           )}
         </Entry>
-        {item.camera && (
+        {item.camera && !carries('Camera') && (
           <Entry label={<FormattedMessage id="information.camera" />}>{item.camera}</Entry>
         )}
-        {item.lens && <Entry label={<FormattedMessage id="information.lens" />}>{item.lens}</Entry>}
+        {item.lens && !carries('Lens') && (
+          <Entry label={<FormattedMessage id="information.lens" />}>{item.lens}</Entry>
+        )}
         {exposure.length > 0 && (
           <Entry label={<FormattedMessage id="information.exposure" />}>
             <span className={styles.exposure}>

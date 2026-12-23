@@ -1,17 +1,27 @@
 //! Admin routes, under `/api/admin`.
 
 mod account;
+mod annotations;
 mod cookie;
 mod identity_providers;
 mod media;
+mod refs;
 mod session;
+mod shapes;
 mod sources;
 
+use axum::extract::DefaultBodyLimit;
 use axum::middleware;
-use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::router::{OpenApiRouter, UtoipaMethodRouterExt as _};
 use utoipa_axum::routes;
 
 use super::ApplicationState;
+pub(super) use media::ImageSizeName;
+
+/// A text of 20,000 characters, however its JSON escapes them.
+const MAXIMUM_TEXT_BODY_BYTES: usize = 256 * 1024;
+/// A list of 100,000 identifiers, with a text.
+const MAXIMUM_SELECTION_BODY_BYTES: usize = 5 * 1024 * 1024;
 
 /// Routes that need a signed-in admin.
 fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
@@ -37,6 +47,32 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         .routes(routes!(media::get_media_item))
         .routes(routes!(media::get_media_image))
         .routes(routes!(media::get_media_original))
+        .routes(routes!(refs::list_ref_types, refs::create_ref_type))
+        .routes(routes!(refs::update_ref_type, refs::delete_ref_type))
+        .routes(routes!(refs::list_refs, refs::create_ref))
+        .routes(
+            routes!(refs::get_ref, refs::update_ref, refs::delete_ref)
+                .layer(DefaultBodyLimit::max(MAXIMUM_TEXT_BODY_BYTES)),
+        )
+        .routes(routes!(refs::list_ref_children))
+        .routes(routes!(refs::merge_ref))
+        .routes(routes!(refs::list_ref_backlinks))
+        .routes(routes!(refs::get_ref_counts))
+        .routes(routes!(refs::suggest_refs))
+        .routes(routes!(refs::preview_text).layer(DefaultBodyLimit::max(MAXIMUM_TEXT_BODY_BYTES)))
+        .routes(
+            routes!(annotations::update_caption)
+                .layer(DefaultBodyLimit::max(MAXIMUM_TEXT_BODY_BYTES)),
+        )
+        .routes(
+            routes!(annotations::summarize_selection)
+                .layer(DefaultBodyLimit::max(MAXIMUM_SELECTION_BODY_BYTES)),
+        )
+        .routes(
+            routes!(annotations::apply_media_operation)
+                .layer(DefaultBodyLimit::max(MAXIMUM_SELECTION_BODY_BYTES)),
+        )
+        .routes(routes!(annotations::undo_media_operation))
 }
 
 fn public_routes() -> OpenApiRouter<ApplicationState> {

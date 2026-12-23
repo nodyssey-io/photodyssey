@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE operation_attachments SET ref_node = ?2 WHERE ref_node = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "6e8ab9341c5e62144d92e3849ca2da4e32040d55d375592ce274c1493b714f85"
+}

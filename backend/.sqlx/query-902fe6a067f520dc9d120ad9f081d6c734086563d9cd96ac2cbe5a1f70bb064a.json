@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET cover = COALESCE(cover,\n             (SELECT cover FROM ref_nodes WHERE number = ?1))\n         WHERE number = ?2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "902fe6a067f520dc9d120ad9f081d6c734086563d9cd96ac2cbe5a1f70bb064a"
+}

@@ -1,5 +1,6 @@
 import { useIntl } from 'react-intl';
 import { useLayoutEffect, useState } from 'react';
+import type { LibraryFilter } from '../navigationTrail/libraryFilter';
 import styles from './FilmStrip.module.css';
 import type { MonthCount } from './geometry';
 import { MediaMarks, Thumbnail, useMediaLabel } from './MediaCell';
@@ -10,14 +11,14 @@ const CELL = 76;
 
 interface FilmStripProps {
   months: readonly MonthCount[];
-  date: string | undefined;
+  filter: LibraryFilter;
   index: number;
   selection: Selection;
   onChoose: (index: number) => void;
 }
 
 /** The neighbours of the open photo. Only those in view exist, however long the timeline. */
-export function FilmStrip({ months, date, index, selection, onChoose }: FilmStripProps) {
+export function FilmStrip({ months, filter, index, selection, onChoose }: FilmStripProps) {
   const intl = useIntl();
   const label = useMediaLabel();
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -34,7 +35,7 @@ export function FilmStrip({ months, date, index, selection, onChoose }: FilmStri
   }, [element]);
 
   const reach = Math.ceil(width / CELL / 2) + 1;
-  const items = useTimelineItems(months, date, [{ start: index - reach, end: index + reach }]);
+  const items = useTimelineItems(months, filter, [{ start: index - reach, end: index + reach }]);
   const first = Math.max(0, index - reach);
   const last = Math.min(items.totalCount - 1, index + reach);
 

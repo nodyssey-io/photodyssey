@@ -1,21 +1,31 @@
 //! The only module that sees the database.
 
 mod accounts;
+pub(crate) mod annotations;
 mod library;
 mod media;
+mod metadata;
 mod queue;
+pub(crate) mod refs;
+pub(crate) mod selection;
 mod sessions;
 
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::domain::Catalog;
 use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 
 pub use accounts::{NewAccount, PasswordCredential};
+pub use annotations::{ItemAnnotations, Origin, SelectionRefCount};
 pub use library::{FoundFile, KnownFile, ScanChanges, SourceRecord, StoredFile};
 pub use media::{DayCount, NewItem, StoredItem};
+pub use metadata::{MetadataValues, PendingMetadata};
 pub use queue::{Job, QueueStatus, RenderedFile, RenderingTarget};
+pub use refs::{Mention, NewRefTypeRecord, StoredRef, TextOwner};
+pub use selection::{MediaFilter, Selection};
 pub use sessions::StoredSession;
 
 const DATABASE_FILE_NAME: &str = "photodyssey.sqlite3";
@@ -34,10 +44,18 @@ pub enum StorageError {
     Corrupted(&'static str),
 }
 
+/// A catalog and the generation it was read at.
+type KeptCatalog = (i64, Arc<Catalog>);
+
 #[derive(Debug, Clone)]
 pub struct Database {
     pool: SqlitePool,
+    /// The catalog of refs as it was last read, and the generation it had.
+    catalog: Arc<Mutex<Option<KeptCatalog>>>,
 }
+
+/// A transaction that holds the write lock.
+pub type Transaction = sqlx::Transaction<'static, sqlx::Sqlite>;
 
 impl Database {
     /// Opens the database of a data directory, creating both if needed, and applies migrations.
@@ -50,16 +68,28 @@ impl Database {
             // Safe with a write-ahead log: a power cut loses the last transactions, no more.
             .synchronous(SqliteSynchronous::Normal)
             .busy_timeout(Duration::from_secs(30))
-            .foreign_keys(true);
+            .foreign_keys(true)
+            // The attachments of a large library do not fit in the default cache.
+            .pragma("cache_size", "-65536")
+            .pragma("mmap_size", "536870912")
+            .pragma("temp_store", "MEMORY");
         let pool = SqlitePoolOptions::new().connect_with(options).await?;
         sqlx::migrate!("./migrations").run(&pool).await?;
-        Ok(Self { pool })
+        Ok(Self {
+            pool,
+            catalog: Arc::default(),
+        })
     }
 
     /// A transaction that takes the write lock at once: a transaction that reads first and
     /// writes later would fail when another one wrote in between.
-    async fn write(&self) -> Result<sqlx::Transaction<'static, sqlx::Sqlite>, StorageError> {
+    pub(crate) async fn write(&self) -> Result<Transaction, StorageError> {
         Ok(self.pool.begin_with("BEGIN IMMEDIATE").await?)
+    }
+
+    /// A transaction that only reads: it sees the library at one instant.
+    pub(crate) async fn read(&self) -> Result<Transaction, StorageError> {
+        Ok(self.pool.begin().await?)
     }
 
     pub async fn close(&self) {

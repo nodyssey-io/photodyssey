@@ -13,6 +13,7 @@ pub struct SourceRecord {
     pub available: bool,
     pub last_scanned_at: Option<Timestamp>,
     pub item_count: u64,
+    pub annotated_item_count: u64,
 }
 
 /// A file already known in a source directory.
@@ -65,7 +66,10 @@ impl Database {
                       available AS "available!: bool", last_scanned_at,
                       (SELECT COUNT(DISTINCT media_item) FROM media_files
                        WHERE source_directory = source_directories.identifier)
-                          AS "item_count!: i64"
+                          AS "item_count!: i64",
+                      (SELECT COUNT(*) FROM annotated_items
+                       WHERE source = source_directories.identifier)
+                          AS "annotated_item_count!: i64"
                FROM source_directories ORDER BY path"#
         )
         .fetch_all(&self.pool)
@@ -82,6 +86,7 @@ impl Database {
                         .transpose()
                         .map_err(|_| StorageError::Corrupted("scan date"))?,
                     item_count: row.item_count.unsigned_abs(),
+                    annotated_item_count: row.annotated_item_count.unsigned_abs(),
                 })
             })
             .collect()
@@ -263,7 +268,11 @@ impl Database {
         sqlx::query!(
             "DELETE FROM media_files WHERE missing = 1 AND media_item IS NOT NULL AND EXISTS
              (SELECT 1 FROM media_files AS other
-              WHERE other.media_item = media_files.media_item AND other.missing = 0)"
+              WHERE other.media_item = media_files.media_item AND other.missing = 0
+                -- A file waiting to be read again may no longer have this content.
+                AND NOT EXISTS (SELECT 1 FROM indexing_jobs
+                                WHERE indexing_jobs.file = other.identifier
+                                  AND indexing_jobs.rendering = 0))"
         )
         .execute(&self.pool)
         .await?;

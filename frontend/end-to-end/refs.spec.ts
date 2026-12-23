@@ -1,0 +1,101 @@
+// Organising with refs against the real backend: attach, caption, filter, undo.
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, message, signIn, test as base } from './fixtures';
+import { startServer } from './server';
+
+const PHOTOS = ['red', 'green', 'blue'];
+
+const test = base.extend<{ photoDirectory: string }>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright reads the parameter to find fixtures
+  photoDirectory: async ({}, use) => {
+    const directory = await mkdtemp(join(tmpdir(), 'photodyssey-photos-'));
+    for (const color of PHOTOS) {
+      execFileSync('ffmpeg', [
+        ...['-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=${color}:s=320x240`],
+        ...['-frames:v', '1', join(directory, `${color}.jpg`)],
+      ]);
+    }
+    await use(directory);
+    await rm(directory, { recursive: true, force: true });
+  },
+  serverUrl: async ({ photoDirectory }, use) => {
+    const server = await startServer({
+      PHOTODYSSEY_SOURCE_ROOTS: photoDirectory,
+      PHOTODYSSEY_SETTLE_DELAY_SECONDS: '0',
+    });
+    await use(server.url);
+    await server.stop();
+  },
+});
+
+test('photos are attached to a new ref, captioned, filtered, and the attaching undone', async ({
+  page,
+  language,
+  photoDirectory,
+  isMobile,
+}) => {
+  // The phone's way through the same actions is covered by the library tests.
+  test.skip(isMobile, 'Uses the keyboard');
+  await page.goto('/');
+  await signIn(page, language);
+  await expect(page.getByText(message(language, 'library.empty'))).toBeVisible();
+  const added = await page.evaluate(async (path) => {
+    const response = await fetch('/api/admin/source-directories', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path }),
+    });
+    return response.ok;
+  }, photoDirectory);
+  expect(added).toBe(true);
+
+  const cells = page.getByTestId('grid').getByRole('option');
+  await expect(async () => {
+    await page.reload();
+    await expect(cells).toHaveCount(PHOTOS.length, { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+
+  // Attach a ref created on the way to two of the three photos.
+  await cells.nth(0).click();
+  await cells.nth(1).click({ modifiers: ['Shift'] });
+  await page.keyboard.press('r');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').fill('Album/Summer');
+  await dialog.getByRole('option', { name: /Summer/ }).click();
+  await expect(dialog).toBeHidden();
+  const summer = page.getByRole('button', { name: 'Summer', exact: true });
+  await expect(summer.first()).toBeVisible();
+
+  // Caption one of them.
+  await cells.nth(0).click();
+  await page.keyboard.press('c');
+  const editor = page.getByRole('textbox', { name: message(language, 'captions.title') });
+  await expect(editor).toBeFocused();
+  await editor.pressSequentially('A day by the sea');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(editor).toBeHidden();
+
+  // Filter on the ref, from the photo.
+  await summer.first().click();
+  await expect(page).toHaveURL(/refs=/);
+  await expect(cells).toHaveCount(2);
+  await page.reload();
+  await expect(cells).toHaveCount(2);
+  await cells.nth(0).click();
+  await expect(page.getByText('A day by the sea')).toBeVisible();
+
+  // The attaching of before the reload is no longer offered; attach the third, then undo.
+  await page.goto('/');
+  await cells.nth(2).click();
+  await page.keyboard.press('r');
+  await dialog.getByRole('combobox').fill('Summer');
+  await dialog.getByRole('option', { name: /^Summer/ }).click();
+  await expect(dialog).toBeHidden();
+  await summer.first().click();
+  await expect(cells).toHaveCount(3);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(cells).toHaveCount(2);
+});

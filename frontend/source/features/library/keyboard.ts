@@ -11,6 +11,9 @@ export type Command =
   | { kind: 'togglePanels' }
   | { kind: 'back' }
   | { kind: 'selectAll' }
+  | { kind: 'attach' }
+  | { kind: 'caption' }
+  | { kind: 'undo' }
   | { kind: 'help' };
 
 export interface KeyStroke {
@@ -37,7 +40,9 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
   const { key, shiftKey, ctrlKey, metaKey, altKey } = stroke;
   if (typing || altKey) return null;
   if (ctrlKey || metaKey) {
-    return key.toLowerCase() === 'a' && !shiftKey ? { kind: 'selectAll' } : null;
+    if (shiftKey) return null;
+    if (key.toLowerCase() === 'a') return { kind: 'selectAll' };
+    return key.toLowerCase() === 'z' ? { kind: 'undo' } : null;
   }
   const move = (direction: 'previous' | 'next' | 'up' | 'down'): Command => ({
     kind: 'move',
@@ -62,6 +67,12 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
     case 'g':
     case 'G':
       return { kind: 'grid' };
+    case 'r':
+    case 'R':
+      return { kind: 'attach' };
+    case 'c':
+    case 'C':
+      return { kind: 'caption' };
     case 'Enter':
       return { kind: 'open' };
     case ' ':

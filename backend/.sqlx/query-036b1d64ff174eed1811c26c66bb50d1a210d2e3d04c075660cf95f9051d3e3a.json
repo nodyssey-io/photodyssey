@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET media_count = (\n                 SELECT COUNT(DISTINCT carried.media_item) FROM ref_closure AS below\n                 CROSS JOIN media_refs AS carried ON carried.ref_node = below.descendant\n                 WHERE below.ancestor = ?1)\n             WHERE number = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "036b1d64ff174eed1811c26c66bb50d1a210d2e3d04c075660cf95f9051d3e3a"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO description_mentions (source, target)\n                 SELECT ?, value FROM json_each(?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "313f528c7c0a35a44520591a2aa6e42d003aa1f4b5487258de6817c6a7f4bdd6"
+}

@@ -2,6 +2,8 @@
 
 use jiff::Timestamp;
 
+use super::annotations::move_annotations;
+use super::metadata::{MetadataValues, apply_metadata};
 use super::{Database, Job, StorageError};
 use crate::domain::{
     CaptureDate, DateRange, Exposure, MediaDetail, MediaIdentifier, MediaKind, MediaSummary,
@@ -25,6 +27,8 @@ pub struct NewItem {
     pub rendering_version: u32,
     /// What `ExifTool` said, as JSON.
     pub metadata: String,
+    /// The keywords written in the file.
+    pub keywords: Vec<String>,
 }
 
 /// What serving the files of an item needs.
@@ -82,6 +86,7 @@ impl Database {
         &self,
         job: &Job,
         content_hash: &[u8],
+        now: Timestamp,
     ) -> Result<bool, StorageError> {
         let mut transaction = self.write().await?;
         let Some(item) = sqlx::query_scalar!(
@@ -93,13 +98,30 @@ impl Database {
         else {
             return Ok(false);
         };
-        finish(&mut transaction, job, &item).await?;
+        let left = sqlx::query_scalar!(
+            r#"SELECT media_item AS "media_item!" FROM media_files
+               WHERE identifier = ? AND media_item IS NOT NULL AND media_item <> ?
+                 AND NOT EXISTS (SELECT 1 FROM media_files AS other
+                                 WHERE other.media_item = media_files.media_item
+                                   AND other.identifier <> media_files.identifier)"#,
+            job.file,
+            item,
+        )
+        .fetch_optional(&mut *transaction)
+        .await?;
+        if finish(&mut transaction, job, &item).await?
+            && let Some(left) = left
+        {
+            move_annotations(&mut transaction, &left, &item, now).await?;
+        }
         transaction.commit().await?;
         Ok(true)
     }
 
     /// Records a new content and ends the job. A file that changed keeps its item, unless
-    /// other files still have the previous content. Returns the hash that was replaced.
+    /// other files, even missing ones, still have the previous content, or its new content
+    /// has an item already: the annotations then follow it if the previous item is left
+    /// without a file. Returns the hash that was replaced.
     ///
     /// Nothing is recorded if the job is outdated: the file left the index or changed again.
     pub async fn record_content(
@@ -119,8 +141,7 @@ impl Database {
                WHERE media_files.identifier = ? AND indexing_jobs.revision = ?
                  AND NOT EXISTS (SELECT 1 FROM media_files AS other
                                  WHERE other.media_item = media_files.media_item
-                                   AND other.identifier <> media_files.identifier
-                                   AND other.missing = 0)"#,
+                                   AND other.identifier <> media_files.identifier)"#,
             job.file,
             job.revision,
         )
@@ -132,15 +153,33 @@ impl Database {
         )
         .fetch_optional(&mut *transaction)
         .await?;
-        let (target, replaced) = match (existing, previous) {
-            (Some(existing), _) => (existing, None),
-            (None, Some(previous)) => (previous.identifier, Some(previous.content_hash)),
-            (None, None) => (MediaIdentifier::random().to_string(), None),
+        // A content already known has its refs: what was detached since stays so.
+        let new_content = existing.is_none();
+        let (target, replaced, left) = match (existing, previous) {
+            (Some(existing), previous) => {
+                let left = previous
+                    .map(|previous| previous.identifier)
+                    .filter(|previous| *previous != existing);
+                (existing, None, left)
+            }
+            (None, Some(previous)) => (previous.identifier, Some(previous.content_hash), None),
+            (None, None) => (MediaIdentifier::random().to_string(), None, None),
         };
 
         save_item(&mut transaction, &target, content_hash, item, added_at).await?;
+        if new_content {
+            let values = MetadataValues {
+                camera: item.exposure.camera.clone(),
+                lens: item.exposure.lens.clone(),
+                keywords: item.keywords.clone(),
+            };
+            apply_metadata(&mut transaction, &target, &values, added_at).await?;
+        }
         if !finish(&mut transaction, job, &target).await? {
             return Ok(None);
+        }
+        if let Some(left) = left {
+            move_annotations(&mut transaction, &left, &target, added_at).await?;
         }
         transaction.commit().await?;
         Ok(replaced)

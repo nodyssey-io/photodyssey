@@ -1,0 +1,39 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.loading {
+  min-height: 5.8rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.remarks {
+  font-size: 0.8rem;
+}
+
+.remarks ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remarks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.issue {
+  color: var(--color-error);
+}
+
+.created {
+  margin: 0;
+  color: var(--color-text-muted);
+}

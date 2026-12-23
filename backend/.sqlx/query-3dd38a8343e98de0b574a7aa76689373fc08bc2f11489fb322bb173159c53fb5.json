@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (SELECT 1 FROM media_items\n                   WHERE identifier = ? AND metadata_refs_pending = 1) AS \"pending!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "pending!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3dd38a8343e98de0b574a7aa76689373fc08bc2f11489fb322bb173159c53fb5"
+}

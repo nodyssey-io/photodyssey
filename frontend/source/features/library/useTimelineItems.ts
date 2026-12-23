@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import type { MediaSummary, TimelineMonth } from '../../generated';
 import { timelineMonthQuery } from './api';
 import type { MonthCount } from './geometry';
+import type { LibraryFilter } from '../navigationTrail/libraryFilter';
 
 /** A band of item indexes, both ends included. */
 export interface IndexBand {
@@ -48,14 +49,14 @@ function combine(results: UseQueryResult<TimelineMonth>[]) {
 /** The items of the timeline near the given bands. Other months are not kept. */
 export function useTimelineItems(
   months: readonly MonthCount[] | undefined,
-  date: string | undefined,
+  filter: LibraryFilter,
   bands: readonly IndexBand[],
 ): TimelineItems {
   const queryClient = useQueryClient();
   const spans = useMemo(() => monthSpans(months ?? []), [months]);
   const wanted = monthsInBands(spans, bands);
   const loaded = useQueries({
-    queries: wanted.map((span) => timelineMonthQuery(span.month, date)),
+    queries: wanted.map((span) => timelineMonthQuery(span.month, filter)),
     combine,
   });
 
@@ -78,13 +79,13 @@ export function useTimelineItems(
     async ({ start, end }: IndexBand) => {
       const parts = await Promise.all(
         monthsInBands(spans, [{ start, end }]).map(async (span) => {
-          const month = await queryClient.query(timelineMonthQuery(span.month, date));
+          const month = await queryClient.query(timelineMonthQuery(span.month, filter));
           return month.items.slice(Math.max(0, start - span.first), end - span.first + 1);
         }),
       );
       return parts.flat();
     },
-    [queryClient, spans, date],
+    [queryClient, spans, filter],
   );
 
   return { totalCount, itemAt, indexOf, fetchBand };

@@ -30,6 +30,12 @@ macro_rules! identifier {
 
 identifier!(MediaIdentifier);
 identifier!(SourceDirectoryIdentifier);
+identifier!(RefIdentifier);
+identifier!(OperationIdentifier);
+
+/// The number of a ref inside the database, never shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct RefNumber(pub i64);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaKind {

@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_items.identifier AS \"item!\", media_items.caption AS \"text!\",\n                  media_refs.ref_node AS \"ref_node!\"\n           FROM media_items\n           JOIN media_refs ON media_refs.media_item = media_items.identifier\n                          AND media_refs.origin = 'caption'\n           WHERE media_items.identifier IN (\n               SELECT media_item FROM media_refs\n               WHERE origin = 'caption' AND ref_node IN (SELECT value FROM json_each(?)))",
+  "describe": {
+    "columns": [
+      {
+        "name": "item!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "text!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "caption"
+          }
+        }
+      },
+      {
+        "name": "ref_node!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_refs",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a83d95624e430b3913073d1c33170488458728932c4159456d15f80117a4a221"
+}

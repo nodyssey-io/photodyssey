@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { FilmStrip } from '../library/FilmStrip';
 import type { MonthCount } from '../library/geometry';
+import type { LibraryFilter } from '../navigationTrail/libraryFilter';
 import { useMediaLabel } from '../library/MediaCell';
 import type { Selection } from '../library/selection';
 import { useTimelineItems } from '../library/useTimelineItems';
@@ -20,7 +21,7 @@ export interface ViewerHandle {
 interface ViewerProps {
   ref: Ref<ViewerHandle>;
   months: readonly MonthCount[];
-  date: string | undefined;
+  filter: LibraryFilter;
   index: number;
   selection: Selection;
   screen: boolean;
@@ -34,14 +35,14 @@ interface ViewerProps {
 }
 
 export default function Viewer(properties: ViewerProps) {
-  const { ref, months, date, index, screen, narrow, onIndexChange, onBack } = properties;
+  const { ref, months, filter, index, screen, narrow, onIndexChange, onBack } = properties;
   const intl = useIntl();
   const { numbers } = useLocalization();
   const label = useMediaLabel();
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [controls, setControls] = useState(true);
-  const items = useTimelineItems(months, date, [{ start: index - 2, end: index + 2 }]);
+  const items = useTimelineItems(months, filter, [{ start: index - 2, end: index + 2 }]);
   const item = items.itemAt(index);
 
   const { toggleZoom } = usePhotoSwipe({
@@ -170,7 +171,7 @@ export default function Viewer(properties: ViewerProps) {
       {withStrip && (
         <FilmStrip
           months={months}
-          date={date}
+          filter={filter}
           index={index}
           selection={properties.selection}
           onChoose={onIndexChange}

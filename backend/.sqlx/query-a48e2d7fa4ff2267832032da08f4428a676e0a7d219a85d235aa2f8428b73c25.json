@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT number AS \"number!\" FROM ref_nodes\n           WHERE ref_type = ? AND name_key = ? AND parent IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a48e2d7fa4ff2267832032da08f4428a676e0a7d219a85d235aa2f8428b73c25"
+}

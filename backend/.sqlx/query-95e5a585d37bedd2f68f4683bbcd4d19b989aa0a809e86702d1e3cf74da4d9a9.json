@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO operation_caption_refs (caption, applied, ref_node)\n                 SELECT ?, ?, value FROM json_each(?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "95e5a585d37bedd2f68f4683bbcd4d19b989aa0a809e86702d1e3cf74da4d9a9"
+}

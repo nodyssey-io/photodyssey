@@ -13,6 +13,7 @@ import {
 import { useLocalization } from '../../localization/context';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { callApi } from '../account/api';
+import { invalidateAnnotations } from '../refs/api';
 import {
   indexingFailuresQuery,
   indexingStatusQuery,
@@ -148,6 +149,14 @@ function Removal({ directory, onClose }: { directory: SourceDirectory; onClose: 
   const intl = useIntl();
   const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
+  const { numbers } = useLocalization();
+  // What would be lost is counted again: it may have been annotated since the list was read.
+  const fresh = useQuery({ ...sourceDirectoriesQuery, refetchOnMount: 'always' });
+  const current = fresh.data?.sourceDirectories.find(
+    (each) => each.identifier === directory.identifier,
+  );
+  const annotated = (current ?? directory).annotatedItemCount;
+  const counted = fresh.isFetchedAfterMount && !fresh.isError;
   const removal = useMutation({
     mutationFn: () =>
       callApi(removeSourceDirectory({ path: { identifier: directory.identifier } })),
@@ -161,6 +170,7 @@ function Removal({ directory, onClose }: { directory: SourceDirectory; onClose: 
       ]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
+      void invalidateAnnotations(queryClient);
       onClose();
     },
   });
@@ -176,6 +186,15 @@ function Removal({ directory, onClose }: { directory: SourceDirectory; onClose: 
             <FormattedMessage id="sources.removal.untouched" />
           </strong>
         </p>
+        {annotated > 0 && (
+          <Notice tone="error">
+            <FormattedMessage
+              id="sources.removal.annotations"
+              values={{ count: annotated, formattedCount: numbers.integer(annotated) }}
+            />
+          </Notice>
+        )}
+        {fresh.isError && <Notice tone="error">{errorMessage(fresh.error)}</Notice>}
         {removal.isError && <Notice tone="error">{errorMessage(removal.error)}</Notice>}
         <div className={styles.actions}>
           <Button onPress={onClose}>
@@ -184,11 +203,19 @@ function Removal({ directory, onClose }: { directory: SourceDirectory; onClose: 
           <Button
             variant="primary"
             isPending={removal.isPending}
+            isDisabled={!counted}
             onPress={() => {
               removal.mutate();
             }}
           >
-            <FormattedMessage id="sources.removal.confirm" />
+            {annotated > 0 ? (
+              <FormattedMessage
+                id="sources.removal.confirmAnnotations"
+                values={{ count: annotated, formattedCount: numbers.integer(annotated) }}
+              />
+            ) : (
+              <FormattedMessage id="sources.removal.confirm" />
+            )}
           </Button>
         </div>
       </div>

@@ -1,4 +1,5 @@
-//! Times the timeline queries on a synthetic library of 300,000 items:
+//! Times the queries of a synthetic library of 300,000 items, 20,000 refs and 1.5 million
+//! attachments:
 //!
 //! ```sh
 //! cargo run --release --example timeline_scale
@@ -8,9 +9,12 @@ use std::error::Error;
 use std::time::Instant;
 
 use photodyssey::configuration::LibrarySettings;
-use photodyssey::domain::{CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, system_clock};
-use photodyssey::services::Library;
+use photodyssey::domain::{
+    CaptureDate, DateFilter, Exposure, MediaKind, MonthKey, RefIdentifier, system_clock,
+};
+use photodyssey::services::{Action, Annotations, Filter, ItemSelection, Library};
 use photodyssey::storage::{Database, FoundFile, NewItem, ScanChanges};
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
 const ITEMS: u32 = 300_000;
 const IN_THE_LARGE_MONTH: u32 = 5_000;
@@ -39,9 +43,16 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
     fill(&database).await?;
     println!("filled {ITEMS} items in {:.0?}", start.elapsed());
+    let start = Instant::now();
+    annotate(directory.path()).await?;
+    println!(
+        "filled {REFS} refs and their attachments in {:.0?}",
+        start.elapsed()
+    );
+    let annotations = Annotations::new(database.clone(), system_clock());
 
     let library = Library::new(
-        database,
+        database.clone(),
         LibrarySettings::new(directory.path().to_path_buf()),
         system_clock(),
     );
@@ -75,11 +86,265 @@ async fn main() -> Result<(), Box<dyn Error>> {
         let start = Instant::now();
         let sources = library.source_directories().await?;
         println!(
-            "/source-directories: {:.1?} ({} items)",
+            "/source-directories: {:.1?} ({} items, {} annotated)",
             start.elapsed(),
-            sources[0].item_count
+            sources[0].item_count,
+            sources[0].annotated_item_count
         );
     }
+    time_refs(&annotations, directory.path()).await?;
+    for _ in 0..3 {
+        let start = Instant::now();
+        let sources = library.source_directories().await?;
+        println!(
+            "/source-directories: {:.1?} ({} items, {} annotated)",
+            start.elapsed(),
+            sources[0].item_count,
+            sources[0].annotated_item_count
+        );
+    }
+    Ok(())
+}
+
+const REFS: u32 = 20_000;
+
+/// The refs of the synthetic library: 50 countries of 20 cities of 10 places, persons,
+/// albums of 20 sub-albums, and keywords. Then five attachments for each item.
+async fn annotate(directory: &std::path::Path) -> Result<(), Box<dyn Error>> {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(
+            SqliteConnectOptions::new()
+                .filename(directory.join("photodyssey.sqlite3"))
+                .foreign_keys(true),
+        )
+        .await?;
+    // Numbers: countries 1-50, cities 51-1050, places 1051-11050, persons 11051-13050,
+    // albums 13051-13250, their sub-albums 13251-17250, keywords 17251-20000.
+    let identifier = "lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
+        substr(lower(hex(randomblob(2))), 2) || '-8' || substr(lower(hex(randomblob(2))), 2) ||
+        '-' || lower(hex(randomblob(6)))";
+    for (first, last, ref_type, parent) in [
+        (1, 50, "Country", "NULL"),
+        (51, 1050, "City", "1 + (n - 51) / 20"),
+        (1051, 11050, "Place", "51 + (n - 1051) / 10"),
+        (11051, 13050, "Person", "NULL"),
+        (13051, 13250, "Album", "NULL"),
+        (13251, 17250, "Album", "13051 + (n - 13251) / 20"),
+        (17251, 20000, "Keyword", "NULL"),
+    ] {
+        let sql = format!(
+            "WITH RECURSIVE numbers(n) AS (
+                 SELECT {first} UNION ALL SELECT n + 1 FROM numbers WHERE n < {last})
+             INSERT INTO ref_nodes
+                 (number, identifier, ref_type, name, name_key, parent, created_at)
+             SELECT n, {identifier}, '{ref_type}', '{ref_type} ' || n,
+                    lower('{ref_type} ' || n), {parent}, 0
+             FROM numbers"
+        );
+        sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await?;
+    }
+    sqlx::query(
+        "WITH RECURSIVE chain(ancestor, descendant, depth) AS (
+             SELECT number, number, 0 FROM ref_nodes
+             UNION ALL
+             SELECT ref_nodes.parent, chain.descendant, chain.depth + 1
+             FROM chain JOIN ref_nodes ON ref_nodes.number = chain.ancestor
+             WHERE ref_nodes.parent IS NOT NULL)
+         INSERT INTO ref_closure SELECT ancestor, descendant, depth FROM chain",
+    )
+    .execute(&pool)
+    .await?;
+    // Two items in five are in the first country, so that one ref is very large.
+    let place = "CASE WHEN n % 5 < 2 THEN 1051 + n % 200 ELSE 1251 + n % 9800 END";
+    for (number, origin) in [
+        (place, "manual"),
+        ("11051 + n % 2000", "manual"),
+        ("13251 + n % 4000", "manual"),
+        ("17251 + n % 2750", "metadata"),
+        ("11051 + (n / 7 + 1000) % 2000", "caption"),
+    ] {
+        let sql = format!(
+            "WITH items(n, identifier) AS (
+                 SELECT CAST(modified_ns AS INTEGER), media_item FROM media_files)
+             INSERT OR IGNORE INTO media_refs
+                 (media_item, ref_node, origin, created_at)
+             SELECT identifier, {number}, '{origin}', 0 FROM items ORDER BY identifier"
+        );
+        sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&pool).await?;
+    }
+    let attached: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_refs")
+        .fetch_one(&pool)
+        .await?;
+    println!("{attached} attachments");
+    pool.close().await;
+    Ok(())
+}
+
+async fn identifier_of(
+    directory: &std::path::Path,
+    number: u32,
+) -> Result<RefIdentifier, Box<dyn Error>> {
+    let pool = SqlitePoolOptions::new()
+        .connect_with(SqliteConnectOptions::new().filename(directory.join("photodyssey.sqlite3")))
+        .await?;
+    let text: String = sqlx::query_scalar("SELECT identifier FROM ref_nodes WHERE number = ?")
+        .bind(number)
+        .fetch_one(&pool)
+        .await?;
+    pool.close().await;
+    Ok(RefIdentifier::parse(&text).ok_or("identifier")?)
+}
+
+macro_rules! timed {
+    ($name:expr, $work:expr) => {{
+        let start = Instant::now();
+        let result = $work.await?;
+        println!("{}: {:.1?}", $name, start.elapsed());
+        result
+    }};
+}
+
+#[allow(clippy::too_many_lines)]
+async fn time_refs(
+    annotations: &Annotations,
+    directory: &std::path::Path,
+) -> Result<(), Box<dyn Error>> {
+    let large = identifier_of(directory, 1).await?;
+    let country = identifier_of(directory, 20).await?;
+    let person = identifier_of(directory, 11100).await?;
+    let album = identifier_of(directory, 13051).await?;
+    let month = MonthKey::parse("2026-07").ok_or("month")?;
+    let filter = |refs: &[RefIdentifier], date: &str, direct| Filter {
+        date: DateFilter::parse((!date.is_empty()).then_some(date)).unwrap_or(DateFilter::All),
+        refs: refs.to_vec(),
+        direct,
+    };
+    for round in 0..2 {
+        println!("--- round {round}");
+        for (name, chosen) in [
+            ("very large country (120,000)", filter(&[large], "", false)),
+            ("country", filter(&[country], "", false)),
+            ("person", filter(&[person], "", false)),
+            (
+                "large country + person",
+                filter(&[large, person], "", false),
+            ),
+            ("large country, year", filter(&[large], "2020", false)),
+            ("large country, month", filter(&[large], "2026-07", false)),
+            ("album, direct", filter(&[album], "", true)),
+        ] {
+            let timeline = timed!(format!("/timeline {name}"), annotations.timeline(&chosen));
+            let count: u64 = timeline.months.iter().map(|month| month.count).sum();
+            println!("    {count} items");
+            timed!(
+                format!("/timeline/2026-07 {name}"),
+                annotations.timeline_month(month, &chosen)
+            );
+        }
+        for key in ["Country", "Place", "Album", "Person", "Keyword"] {
+            let refs = timed!(format!("section {key}"), annotations.refs_of_type(key));
+            println!("    {} refs", refs.len());
+        }
+        for text in ["", "p", "place 10", "Ville/ci", "country 1", "zzz"] {
+            timed!(
+                format!("suggestions {text:?}"),
+                annotations.suggestions(text, None)
+            );
+        }
+        timed!("ref detail", annotations.ref_detail(large));
+        timed!(
+            "ref counts in a filter",
+            annotations.ref_counts(person, &filter(&[large], "", false))
+        );
+        timed!("types", annotations.ref_types());
+        let everything = ItemSelection::Filter {
+            filter: filter(&[], "", false),
+            excluded: Vec::new(),
+        };
+        let summary = timed!("summary of everything", annotations.summarize(&everything));
+        println!(
+            "    {} items, {} refs",
+            summary.item_count, summary.ref_count
+        );
+        let part = ItemSelection::Filter {
+            filter: filter(&[large], "", false),
+            excluded: Vec::new(),
+        };
+        timed!("summary of the large country", annotations.summarize(&part));
+    }
+
+    // 50,000 items as a list, attached, then taken back.
+    let months = annotations.timeline(&filter(&[large], "", false)).await?;
+    let mut identifiers = Vec::new();
+    for entry in months.months {
+        let items = annotations
+            .timeline_month(entry.month, &filter(&[large], "", false))
+            .await?;
+        identifiers.extend(items.into_iter().map(|item| item.identifier));
+        if identifiers.len() >= 50_000 {
+            break;
+        }
+    }
+    identifiers.truncate(50_000);
+    let selection = ItemSelection::List(identifiers);
+    let target = annotations
+        .create_ref("Event", "Scale", None)
+        .await?
+        .entry
+        .label
+        .identifier;
+    let attached = timed!(
+        "attach to 50,000",
+        annotations.apply(&selection, &Action::Attach(vec![target]), "ada")
+    );
+    println!("    {} changed", attached.changed);
+    timed!("summary of the 50,000", annotations.summarize(&selection));
+    timed!(
+        "undo of 50,000",
+        annotations.undo(attached.identifier.ok_or("operation")?)
+    );
+    timed!(
+        "caption on 50,000",
+        annotations.apply(
+            &selection,
+            &Action::Caption {
+                mode: photodyssey::services::CaptionMode::Replace,
+                text: "Trip [[Country/Country 20]]".to_owned(),
+            },
+            "ada"
+        )
+    );
+    timed!(
+        "rename of a ref mentioned in 50,000 captions",
+        rename(annotations, country)
+    );
+    timed!(
+        "merge of two large refs",
+        annotations.merge_ref(large, country)
+    );
+    Ok(())
+}
+
+async fn rename(
+    annotations: &Annotations,
+    identifier: RefIdentifier,
+) -> Result<(), Box<dyn Error>> {
+    let detail = annotations.ref_detail(identifier).await?;
+    annotations
+        .update_ref(
+            identifier,
+            photodyssey::services::RefChange {
+                revision: detail.revision,
+                ref_type: "Country".to_owned(),
+                name: "Renamed".to_owned(),
+                parent: None,
+                aliases: Vec::new(),
+                description: String::new(),
+                cover: None,
+            },
+        )
+        .await?;
     Ok(())
 }
 
@@ -130,6 +395,7 @@ async fn fill(database: &Database) -> Result<(), Box<dyn Error>> {
             placeholder: Some(vec![7; 25]),
             rendering_version: 1,
             metadata: "{}".to_owned(),
+            keywords: Vec::new(),
         };
         let hash = blake3::hash(&index.to_le_bytes());
         database

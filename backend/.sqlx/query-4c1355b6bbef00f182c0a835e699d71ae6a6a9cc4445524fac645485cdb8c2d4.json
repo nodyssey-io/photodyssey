@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM description_mentions WHERE source = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "4c1355b6bbef00f182c0a835e699d71ae6a6a9cc4445524fac645485cdb8c2d4"
+}

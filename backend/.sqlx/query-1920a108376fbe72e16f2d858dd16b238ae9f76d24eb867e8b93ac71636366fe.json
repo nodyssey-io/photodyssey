@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_node FROM metadata_refs WHERE kind = ? AND value = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "ref_node",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "metadata_refs",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "1920a108376fbe72e16f2d858dd16b238ae9f76d24eb867e8b93ac71636366fe"
+}

@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT operation_captions.number AS \"number!\", operation_captions.media_item,\n                  previous, applied, media_items.caption AS \"current!\"\n           FROM operation_captions\n           JOIN media_items ON media_items.identifier = operation_captions.media_item\n           WHERE operation = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "name": "media_item",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "media_item"
+          }
+        }
+      },
+      {
+        "name": "previous",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "previous"
+          }
+        }
+      },
+      {
+        "name": "applied",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "applied"
+          }
+        }
+      },
+      {
+        "name": "current!",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "caption"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7812fbab689c37f48e6e5eba0d0ced166917444fd2ea5a3f4ddb40a162648382"
+}

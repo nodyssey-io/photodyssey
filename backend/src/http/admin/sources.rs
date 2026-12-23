@@ -50,6 +50,8 @@ pub(super) struct SourceDirectory {
     identifier: String,
     path: String,
     item_count: u64,
+    /// Items that removing it would lose and that have a caption or a ref attached by hand.
+    annotated_item_count: u64,
     state: SourceDirectoryState,
     scanning: bool,
     #[schema(required = true, format = DateTime)]
@@ -62,6 +64,7 @@ impl From<services::SourceDirectory> for SourceDirectory {
             identifier: source.identifier.to_string(),
             path: source.path,
             item_count: source.item_count,
+            annotated_item_count: source.annotated_item_count,
             state: if source.available {
                 SourceDirectoryState::Available
             } else {

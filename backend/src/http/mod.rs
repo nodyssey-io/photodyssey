@@ -22,7 +22,7 @@ use crate::authentication::password::{PasswordHashing, PasswordProvider};
 use crate::authentication::session::Sessions;
 use crate::configuration::HttpSettings;
 use crate::domain::Clock;
-use crate::services::{Accounts, Library};
+use crate::services::{Accounts, Annotations, Library};
 use crate::storage::Database;
 
 pub use problem::{Problem, ProblemCode};
@@ -38,6 +38,7 @@ struct ApplicationState {
     password_provider: PasswordProvider,
     limiter: SignInLimiter,
     library: Library,
+    annotations: Annotations,
 }
 
 impl FromRef<ApplicationState> for Sessions {
@@ -47,7 +48,11 @@ impl FromRef<ApplicationState> for Sessions {
 }
 
 #[derive(OpenApi)]
-#[openapi(info(title = "Photodyssey", license(name = "Proprietary")))]
+#[openapi(
+    info(title = "Photodyssey", license(name = "Proprietary")),
+    // Only named by a path parameter, which does not register its schema.
+    components(schemas(admin::ImageSizeName))
+)]
 struct ApiDescription;
 
 #[derive(Serialize, ToSchema)]
@@ -132,6 +137,7 @@ fn state(
             std::sync::Arc::clone(&clock),
         ),
         sessions: Sessions::new(database.clone(), std::sync::Arc::clone(&clock)),
+        annotations: Annotations::new(database.clone(), std::sync::Arc::clone(&clock)),
         password_provider: PasswordProvider::new(database, hashing),
         limiter: SignInLimiter::new(clock),
         library,

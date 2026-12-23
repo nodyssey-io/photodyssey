@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO operations (identifier, account, created_at, kind)\n           VALUES (?, ?, ?, ?) RETURNING number AS \"number!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operations",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e77d3bdcae915d0c4e05152ea18c618314c095fd6f009950991407e56a096d19"
+}

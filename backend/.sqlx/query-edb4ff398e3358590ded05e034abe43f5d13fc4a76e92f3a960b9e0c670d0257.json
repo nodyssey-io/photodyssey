@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO operation_captions (operation, media_item, previous, applied)\n           VALUES (?, ?, ?, ?) RETURNING number AS \"number!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "edb4ff398e3358590ded05e034abe43f5d13fc4a76e92f3a960b9e0c670d0257"
+}

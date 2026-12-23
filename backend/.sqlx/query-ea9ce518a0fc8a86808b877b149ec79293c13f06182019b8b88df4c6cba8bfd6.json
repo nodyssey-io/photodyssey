@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT caption, caption_revision FROM media_items WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "caption",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "caption"
+          }
+        }
+      },
+      {
+        "name": "caption_revision",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "caption_revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ea9ce518a0fc8a86808b877b149ec79293c13f06182019b8b88df4c6cba8bfd6"
+}

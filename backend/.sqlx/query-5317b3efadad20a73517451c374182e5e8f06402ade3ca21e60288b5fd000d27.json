@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM media_refs WHERE media_item = ? AND origin = 'metadata'\n           AND ref_node NOT IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "5317b3efadad20a73517451c374182e5e8f06402ade3ca21e60288b5fd000d27"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_node FROM media_refs WHERE media_item = ? AND origin = 'caption'",
+  "describe": {
+    "columns": [
+      {
+        "name": "ref_node",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_refs",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8e50910c41506f28da05e34b4da2cafb418529af373160a4aa95b8dbfa2a6087"
+}

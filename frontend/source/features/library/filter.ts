@@ -1,8 +1,14 @@
-// The date filter and the view, as they appear in the address.
+// The filter and the view, as they appear in the address.
+
+import { filterSearch, libraryFilter } from '../navigationTrail/libraryFilter';
 
 export interface LibrarySearch {
   /** "2026", "2026-07", "2026-07-14" or "undated"; absent for everything. */
   date?: string | undefined;
+  /** Identifiers of refs, separated by commas. */
+  refs?: string | undefined;
+  /** "true" when the last ref only matches what carries it itself. */
+  direct?: string | undefined;
   /** The photo open in full page. */
   photo?: string | undefined;
   /** "screen" when the open photo covers the whole window. */
@@ -63,8 +69,14 @@ export function validateLibrarySearch(search: Record<string, unknown>): LibraryS
     typeof search.photo === 'string' && /^[0-9a-f-]{36}$/i.test(search.photo)
       ? search.photo
       : undefined;
-  return {
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  const filter = libraryFilter({
     date: dateFilterValue(parseDateFilter(date)),
+    refs: text(search.refs),
+    direct: text(search.direct),
+  });
+  return {
+    ...filterSearch(filter),
     photo,
     view: photo && search.view === 'screen' ? 'screen' : undefined,
   };

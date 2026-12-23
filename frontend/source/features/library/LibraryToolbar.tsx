@@ -1,0 +1,119 @@
+// Above the photos: the panels, the trail, the selection and the ways to show photos.
+
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
+import { useLocalization } from '../../localization/context';
+import type { LibraryFilter } from '../navigationTrail/libraryFilter';
+import { NavigationTrail } from '../navigationTrail/NavigationTrail';
+import type { View } from './keyboard';
+import { THUMBNAIL_SIZES } from './layoutPreferences';
+import styles from './LibraryScreen.module.css';
+
+interface LibraryToolbarProps {
+  filter: LibraryFilter;
+  onFilter: (filter: LibraryFilter) => void;
+  view: View;
+  narrow: boolean;
+  total: number;
+  selected: number;
+  /** Whether the information panel, which tells the selection too, is shown. */
+  information: boolean;
+  navigationShown: boolean;
+  thumbnailSize: number;
+  onNavigation: () => void;
+  onInformation: () => void;
+  onThumbnailSize: (size: number) => void;
+  onClearSelection: () => void;
+  onSelectAll: () => void;
+  onFullPage: () => void;
+  onFullScreen: () => void;
+  onHelp: () => void;
+  covered: boolean;
+}
+
+export function LibraryToolbar(properties: LibraryToolbarProps) {
+  const { view, narrow, total, selected, covered } = properties;
+  const intl = useIntl();
+  const { numbers } = useLocalization();
+  return (
+    <div className={styles.toolbar} inert={covered}>
+      <Button
+        variant="quiet"
+        aria-label={intl.formatMessage({ id: 'library.navigation' })}
+        aria-expanded={properties.navigationShown}
+        onPress={properties.onNavigation}
+      >
+        <Icon name="menu" />
+      </Button>
+      <NavigationTrail filter={properties.filter} onChange={properties.onFilter} />
+      {view === 'grid' && selected > 0 && (
+        <>
+          {/* The information panel says it already. */}
+          <span
+            role="status"
+            className={!narrow && properties.information ? 'visually-hidden' : styles.selected}
+          >
+            <FormattedMessage
+              id="information.selected"
+              values={{ count: selected, formattedCount: numbers.integer(selected) }}
+            />
+          </span>
+          <Button onPress={properties.onClearSelection}>
+            <FormattedMessage id="library.clearSelection" />
+          </Button>
+        </>
+      )}
+      {view === 'grid' && !narrow && (
+        <>
+          <Button onPress={properties.onSelectAll}>
+            <FormattedMessage id="library.selectAll" />
+          </Button>
+          <Button
+            isDisabled={total === 0}
+            onPress={properties.onFullPage}
+            aria-label={intl.formatMessage({ id: 'library.fullPage' })}
+          >
+            <Icon name="fullPage" />
+          </Button>
+          <Button
+            isDisabled={total === 0}
+            onPress={properties.onFullScreen}
+            aria-label={intl.formatMessage({ id: 'viewer.fullScreen' })}
+          >
+            <Icon name="fullScreen" />
+          </Button>
+          <input
+            type="range"
+            className={styles.size}
+            min={THUMBNAIL_SIZES.minimum}
+            max={THUMBNAIL_SIZES.maximum}
+            step={8}
+            value={properties.thumbnailSize}
+            aria-label={intl.formatMessage({ id: 'library.thumbnailSize' })}
+            onChange={(event) => {
+              properties.onThumbnailSize(Number(event.target.value));
+            }}
+          />
+        </>
+      )}
+      {!narrow && (
+        <Button
+          variant="quiet"
+          aria-label={intl.formatMessage({ id: 'shortcuts.title' })}
+          onPress={properties.onHelp}
+        >
+          <Icon name="help" />
+        </Button>
+      )}
+      <Button
+        variant="quiet"
+        aria-label={intl.formatMessage({ id: 'library.information' })}
+        aria-expanded={properties.information}
+        onPress={properties.onInformation}
+      >
+        <Icon name="information" />
+      </Button>
+    </div>
+  );
+}

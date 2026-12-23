@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET used_at = ? WHERE number IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "9836d9c8e52f61ff8ce5f875f5102f5336070e00d6f193f8f0adeb8590a4bb97"
+}

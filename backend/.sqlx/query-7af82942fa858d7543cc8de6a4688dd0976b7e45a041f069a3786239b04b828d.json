@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO ref_nodes (identifier, ref_type, name, name_key, parent, created_at)\n           VALUES (?, ?, ?, ?, ?, ?) RETURNING number AS \"number!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 6
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7af82942fa858d7543cc8de6a4688dd0976b7e45a041f069a3786239b04b828d"
+}

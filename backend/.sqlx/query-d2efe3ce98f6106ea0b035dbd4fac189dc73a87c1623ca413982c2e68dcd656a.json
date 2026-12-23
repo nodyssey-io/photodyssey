@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT generation AS \"generation!\" FROM catalog_state",
+  "describe": {
+    "columns": [
+      {
+        "name": "generation!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "catalog_state",
+            "name": "generation"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d2efe3ce98f6106ea0b035dbd4fac189dc73a87c1623ca413982c2e68dcd656a"
+}

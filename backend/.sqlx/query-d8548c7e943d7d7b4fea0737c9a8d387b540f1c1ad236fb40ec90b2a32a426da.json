@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO ref_closure (ancestor, descendant, depth)\n         SELECT ancestor, ?1, depth + 1 FROM ref_closure WHERE descendant = ?2\n         UNION ALL SELECT ?1, ?1, 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "d8548c7e943d7d7b4fea0737c9a8d387b540f1c1ad236fb40ec90b2a32a426da"
+}

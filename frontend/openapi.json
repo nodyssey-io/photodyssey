@@ -411,6 +411,140 @@
         }
       }
     },
+    "/api/admin/media-operations": {
+      "post": {
+        "operationId": "applyMediaOperation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaOperationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOperationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media-operations/{identifier}/undo": {
+      "post": {
+        "operationId": "undoMediaOperation",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/media/{identifier}": {
       "get": {
         "operationId": "getMediaItem",
@@ -445,6 +579,97 @@
             }
           },
           "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/{identifier}/caption": {
+      "put": {
+        "operationId": "updateCaption",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptionChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -580,6 +805,985 @@
                     "format": "int32",
                     "minimum": 0
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/ref-suggestions": {
+      "get": {
+        "operationId": "suggestRefs",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "20 by default, 50 at most.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefSuggestionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/ref-types": {
+      "get": {
+        "operationId": "listRefTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefTypeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRefType",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRefType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefType"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/ref-types/{key}": {
+      "put": {
+        "operationId": "updateRefType",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefTypeChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefType"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRefType",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs": {
+      "get": {
+        "operationId": "listRefs",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "description": "The key of a type.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefList"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRef",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs/{identifier}": {
+      "get": {
+        "operationId": "getRef",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateRef",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRef",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs/{identifier}/backlinks": {
+      "get": {
+        "operationId": "listRefBacklinks",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefLabelList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs/{identifier}/children": {
+      "get": {
+        "operationId": "listRefChildren",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs/{identifier}/counts": {
+      "get": {
+        "operationId": "getRefCounts",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "description": "`2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refs",
+            "in": "query",
+            "description": "Up to 10 ref identifiers, separated by commas: items carrying all of them or their\ndescendants.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direct",
+            "in": "query",
+            "description": "The last ref only matches items that carry it itself.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/refs/{identifier}/merge": {
+      "post": {
+        "operationId": "mergeRef",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefMerge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/selection-summaries": {
+      "post": {
+        "operationId": "summarizeSelection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectionSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1010,6 +2214,68 @@
         }
       }
     },
+    "/api/admin/text-previews": {
+      "post": {
+        "operationId": "previewText",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/timeline": {
       "get": {
         "operationId": "getTimeline",
@@ -1021,6 +2287,24 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "refs",
+            "in": "query",
+            "description": "Up to 10 ref identifiers, separated by commas: items carrying all of them or their\ndescendants.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direct",
+            "in": "query",
+            "description": "The last ref only matches items that carry it itself.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -1084,6 +2368,24 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "refs",
+            "in": "query",
+            "description": "Up to 10 ref identifiers, separated by commas: items carrying all of them or their\ndescendants.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direct",
+            "in": "query",
+            "description": "The last ref only matches items that carry it itself.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -1253,6 +2555,62 @@
           }
         }
       },
+      "AnnotatedText": {
+        "type": "object",
+        "required": [
+          "raw",
+          "content",
+          "tags",
+          "issues"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentNode"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextIssue"
+            }
+          },
+          "raw": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefLabel"
+            }
+          }
+        }
+      },
+      "CaptionChange": {
+        "type": "object",
+        "required": [
+          "text",
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CaptionMode": {
+        "type": "string",
+        "enum": [
+          "replace",
+          "append",
+          "fillEmpty"
+        ]
+      },
       "CapturePrecision": {
         "type": "string",
         "enum": [
@@ -1260,6 +2618,183 @@
           "month",
           "day",
           "instant"
+        ]
+      },
+      "ContentNode": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "paragraph"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "lineBreak"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "emphasis"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "strong"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "ordered",
+              "items",
+              "kind"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentNode"
+                  }
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "list"
+                ]
+              },
+              "ordered": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "address",
+              "children",
+              "kind"
+            ],
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContentNode"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "webLink"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "refNode",
+              "label",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "refLink"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "refNode": {
+                "$ref": "#/components/schemas/RefLabel"
+              }
+            }
+          }
         ]
       },
       "DateTree": {
@@ -1398,6 +2933,14 @@
           }
         }
       },
+      "ImageSize": {
+        "type": "string",
+        "enum": [
+          "thumbnail",
+          "preview",
+          "full"
+        ]
+      },
       "IndexingFailure": {
         "type": "object",
         "required": [
@@ -1483,6 +3026,76 @@
           "en"
         ]
       },
+      "MediaAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "refs",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "attach"
+                ]
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "refs",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "detach"
+                ]
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "mode",
+              "text",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "caption"
+                ]
+              },
+              "mode": {
+                "$ref": "#/components/schemas/CaptionMode"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
       "MediaDetail": {
         "allOf": [
           {
@@ -1502,7 +3115,10 @@
               "focalLengthMillimetres",
               "latitude",
               "longitude",
-              "files"
+              "files",
+              "caption",
+              "captionRevision",
+              "refs"
             ],
             "properties": {
               "aperture": {
@@ -1517,6 +3133,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "caption": {
+                "$ref": "#/components/schemas/AnnotatedText"
+              },
+              "captionRevision": {
+                "type": "integer",
+                "format": "int64"
               },
               "captureDateUncertain": {
                 "type": "boolean"
@@ -1578,6 +3201,12 @@
                 ],
                 "format": "double"
               },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRefEntry"
+                }
+              },
               "sensitivity": {
                 "type": [
                   "integer",
@@ -1622,6 +3251,135 @@
         "enum": [
           "photo",
           "video"
+        ]
+      },
+      "MediaOperationRequest": {
+        "type": "object",
+        "required": [
+          "selection",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MediaAction"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/MediaSelection"
+          }
+        }
+      },
+      "MediaOperationResult": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "changedCount",
+          "stillCarriedCount"
+        ],
+        "properties": {
+          "changedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "identifier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent when nothing changed."
+          },
+          "stillCarriedCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items that still carry a detached ref, through their caption.",
+            "minimum": 0
+          }
+        }
+      },
+      "MediaRefEntry": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "origins"
+        ],
+        "properties": {
+          "origins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefOrigin"
+            }
+          },
+          "refNode": {
+            "$ref": "#/components/schemas/RefLabel"
+          }
+        }
+      },
+      "MediaSelection": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "identifiers",
+              "kind"
+            ],
+            "properties": {
+              "identifiers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "list"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "date",
+              "refs",
+              "direct",
+              "excluded",
+              "kind"
+            ],
+            "properties": {
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "direct": {
+                "type": "boolean"
+              },
+              "excluded": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "filter"
+                ]
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
         ]
       },
       "MediaSummary": {
@@ -1713,6 +3471,67 @@
           }
         }
       },
+      "NewRef": {
+        "type": "object",
+        "required": [
+          "refType",
+          "name",
+          "parent"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "refType": {
+            "type": "string"
+          }
+        }
+      },
+      "NewRefSegment": {
+        "type": "object",
+        "required": [
+          "refType",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string"
+          }
+        }
+      },
+      "NewRefType": {
+        "type": "object",
+        "required": [
+          "key",
+          "names",
+          "icon",
+          "color"
+        ],
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/RefColor"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/RefIcon"
+          },
+          "key": {
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/RefTypeNames"
+          }
+        }
+      },
       "PasswordChangeRequest": {
         "type": "object",
         "required": [
@@ -1739,6 +3558,28 @@
             "type": "string"
           },
           "username": {
+            "type": "string"
+          }
+        }
+      },
+      "PendingRef": {
+        "type": "object",
+        "required": [
+          "refType",
+          "name",
+          "ancestors"
+        ],
+        "properties": {
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewRefSegment"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "refType": {
             "type": "string"
           }
         }
@@ -1787,8 +3628,492 @@
           "source_directory_overlaps",
           "image_not_available",
           "original_missing",
+          "ref_type_exists",
+          "ref_type_in_use",
+          "ref_exists",
+          "revision_conflict",
+          "ref_cycle",
+          "invalid_name",
+          "text_too_long",
+          "operation_already_undone",
           "internal_error"
         ]
+      },
+      "RefAncestor": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "refType",
+          "name"
+        ],
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string"
+          }
+        }
+      },
+      "RefChange": {
+        "type": "object",
+        "required": [
+          "revision",
+          "refType",
+          "name",
+          "parent",
+          "aliases",
+          "description",
+          "cover"
+        ],
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "refType": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RefColor": {
+        "type": "string",
+        "enum": [
+          "gray",
+          "red",
+          "orange",
+          "yellow",
+          "green",
+          "teal",
+          "blue",
+          "purple",
+          "pink"
+        ]
+      },
+      "RefCounts": {
+        "type": "object",
+        "required": [
+          "here",
+          "library"
+        ],
+        "properties": {
+          "here": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items carrying the ref inside the filter.",
+            "minimum": 0
+          },
+          "library": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "RefDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RefEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "description",
+              "revision",
+              "cover"
+            ],
+            "properties": {
+              "cover": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/MediaSummary"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": {
+                "$ref": "#/components/schemas/AnnotatedText"
+              },
+              "revision": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ]
+      },
+      "RefEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RefLabel"
+          },
+          {
+            "type": "object",
+            "required": [
+              "mediaCount",
+              "childCount",
+              "aliases"
+            ],
+            "properties": {
+              "aliases": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "childCount": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "mediaCount": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Distinct items carrying the ref or a descendant.",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "RefIcon": {
+        "type": "string",
+        "enum": [
+          "album",
+          "country",
+          "region",
+          "city",
+          "place",
+          "person",
+          "animal",
+          "event",
+          "activity",
+          "camera",
+          "lens",
+          "photographer",
+          "keyword",
+          "tag",
+          "star",
+          "heart"
+        ]
+      },
+      "RefLabel": {
+        "type": "object",
+        "required": [
+          "identifier",
+          "refType",
+          "name",
+          "ancestors"
+        ],
+        "properties": {
+          "ancestors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefAncestor"
+            },
+            "description": "From the root to the direct parent."
+          },
+          "identifier": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "refType": {
+            "type": "string",
+            "description": "The key of the type."
+          }
+        }
+      },
+      "RefLabelList": {
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefLabel"
+            }
+          }
+        }
+      },
+      "RefList": {
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefEntry"
+            }
+          }
+        }
+      },
+      "RefMerge": {
+        "type": "object",
+        "required": [
+          "into"
+        ],
+        "properties": {
+          "into": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "RefOrigin": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "caption",
+          "metadata"
+        ]
+      },
+      "RefSuggestion": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RefEntry"
+          },
+          {
+            "type": "object",
+            "required": [
+              "matchedAlias"
+            ],
+            "properties": {
+              "matchedAlias": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "RefSuggestionList": {
+        "type": "object",
+        "required": [
+          "refs"
+        ],
+        "properties": {
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefSuggestion"
+            }
+          }
+        }
+      },
+      "RefType": {
+        "type": "object",
+        "required": [
+          "key",
+          "builtIn",
+          "names",
+          "icon",
+          "color",
+          "visibleToGuests",
+          "refCount"
+        ],
+        "properties": {
+          "builtIn": {
+            "type": "boolean"
+          },
+          "color": {
+            "$ref": "#/components/schemas/RefColor"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/RefIcon"
+          },
+          "key": {
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/RefTypeNames"
+          },
+          "refCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "visibleToGuests": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RefTypeChange": {
+        "type": "object",
+        "required": [
+          "names",
+          "icon",
+          "color",
+          "visibleToGuests"
+        ],
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/RefColor"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/RefIcon"
+          },
+          "names": {
+            "$ref": "#/components/schemas/RefTypeNames"
+          },
+          "visibleToGuests": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RefTypeList": {
+        "type": "object",
+        "required": [
+          "refTypes"
+        ],
+        "properties": {
+          "refTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefType"
+            }
+          }
+        }
+      },
+      "RefTypeNames": {
+        "type": "object",
+        "required": [
+          "en",
+          "fr"
+        ],
+        "properties": {
+          "en": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SelectionRef": {
+        "type": "object",
+        "required": [
+          "refNode",
+          "itemCount",
+          "detachableCount"
+        ],
+        "properties": {
+          "detachableCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items on which it has a manual or metadata origin.",
+            "minimum": 0
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "refNode": {
+            "$ref": "#/components/schemas/RefLabel"
+          }
+        }
+      },
+      "SelectionSummary": {
+        "type": "object",
+        "required": [
+          "itemCount",
+          "captionedCount",
+          "commonCaption",
+          "refCount",
+          "refs"
+        ],
+        "properties": {
+          "captionedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "commonCaption": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnnotatedText",
+                "description": "The caption that every item has, if they all have the same."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "refCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SelectionRef"
+            }
+          }
+        }
+      },
+      "SelectionSummaryRequest": {
+        "type": "object",
+        "required": [
+          "selection"
+        ],
+        "properties": {
+          "selection": {
+            "$ref": "#/components/schemas/MediaSelection"
+          }
+        }
       },
       "SourceDirectory": {
         "type": "object",
@@ -1796,11 +4121,18 @@
           "identifier",
           "path",
           "itemCount",
+          "annotatedItemCount",
           "state",
           "scanning",
           "lastScannedAt"
         ],
         "properties": {
+          "annotatedItemCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Items that removing it would lose and that have a caption or a ref attached by hand.",
+            "minimum": 0
+          },
           "identifier": {
             "type": "string",
             "format": "uuid"
@@ -1848,6 +4180,75 @@
           "available",
           "unavailable"
         ]
+      },
+      "TextIssue": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "code",
+          "candidates"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefLabel"
+            },
+            "description": "The refs that a path could mean, when it is ambiguous."
+          },
+          "code": {
+            "$ref": "#/components/schemas/TextIssueCode"
+          },
+          "end": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "start": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Offsets in UTF-16 units of `raw`.",
+            "minimum": 0
+          }
+        }
+      },
+      "TextIssueCode": {
+        "type": "string",
+        "enum": [
+          "unknown_ref_type",
+          "ambiguous_ref",
+          "malformed_ref"
+        ]
+      },
+      "TextPreview": {
+        "type": "object",
+        "required": [
+          "text",
+          "newRefs"
+        ],
+        "properties": {
+          "newRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingRef"
+            }
+          },
+          "text": {
+            "$ref": "#/components/schemas/AnnotatedText"
+          }
+        }
+      },
+      "TextPreviewRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
       },
       "Timeline": {
         "type": "object",
@@ -1902,6 +4303,25 @@
           "month": {
             "type": "string",
             "description": "`2026-07` or `undated`."
+          }
+        }
+      },
+      "UndoResult": {
+        "type": "object",
+        "required": [
+          "changedCount",
+          "skippedCount"
+        ],
+        "properties": {
+          "changedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "skippedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       },

@@ -163,7 +163,9 @@ impl Indexer {
         let _guard = self.inner.locks.lock(&content.hash).await;
         let database = &self.inner.database;
         if self.inner.store.has_import_images(&content.hash)
-            && database.attach_to_known_content(job, &content.hash).await?
+            && database
+                .attach_to_known_content(job, &content.hash, (self.inner.clock)())
+                .await?
         {
             return Ok(());
         }
@@ -324,6 +326,7 @@ impl Indexer {
             exposure: metadata::exposure(&read),
             placeholder: Some(placeholder),
             rendering_version: RENDERING_VERSION,
+            keywords: metadata::keywords(&read),
             metadata: read.to_string(),
         })
     }

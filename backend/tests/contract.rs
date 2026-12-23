@@ -324,6 +324,38 @@ async fn malformed_requests_are_refused() {
 }
 
 #[test]
+fn every_reference_of_the_openapi_document_resolves() {
+    fn references<'a>(value: &'a Value, found: &mut Vec<&'a str>) {
+        match value {
+            Value::Object(fields) => {
+                for (name, field) in fields {
+                    match field.as_str() {
+                        Some(target) if name == "$ref" => found.push(target),
+                        _ => references(field, found),
+                    }
+                }
+            }
+            Value::Array(items) => items.iter().for_each(|item| references(item, found)),
+            _ => {}
+        }
+    }
+    let document = serde_json::to_value(photodyssey::http::openapi_document()).unwrap();
+    let mut found = Vec::new();
+    references(&document, &mut found);
+    assert_ne!(found, [] as [&str; 0]);
+    let dangling: Vec<&str> = found
+        .into_iter()
+        .filter(|target| {
+            target
+                .strip_prefix('#')
+                .and_then(|pointer| document.pointer(pointer))
+                .is_none()
+        })
+        .collect();
+    assert!(dangling.is_empty(), "{dangling:?}");
+}
+
+#[test]
 fn the_openapi_document_names_the_operations_of_the_contract() {
     let document = serde_json::to_value(photodyssey::http::openapi_document()).unwrap();
     let mut operations: Vec<&str> = document["paths"]
@@ -338,7 +370,12 @@ fn the_openapi_document_names_the_operations_of_the_contract() {
         operations,
         [
             "addSourceDirectory",
+            "applyMediaOperation",
             "changePassword",
+            "createRef",
+            "createRefType",
+            "deleteRef",
+            "deleteRefType",
             "getAdminSession",
             "getDateTree",
             "getHealth",
@@ -346,18 +383,32 @@ fn the_openapi_document_names_the_operations_of_the_contract() {
             "getMediaImage",
             "getMediaItem",
             "getMediaOriginal",
+            "getRef",
+            "getRefCounts",
             "getTimeline",
             "getTimelineMonth",
             "listDirectoryEntries",
             "listIdentityProviders",
             "listIndexingFailures",
+            "listRefBacklinks",
+            "listRefChildren",
+            "listRefTypes",
+            "listRefs",
             "listSourceDirectories",
+            "mergeRef",
+            "previewText",
             "removeSourceDirectory",
             "scanSourceDirectory",
             "signInWithPassword",
             "signOut",
+            "suggestRefs",
+            "summarizeSelection",
+            "undoMediaOperation",
             "updateAccountPreferences",
+            "updateCaption",
             "updateIndexingStatus",
+            "updateRef",
+            "updateRefType",
         ]
     );
 }

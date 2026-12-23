@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT source AS \"source!\" FROM description_mentions\n         WHERE target = ?1 AND source <> ?1",
+  "describe": {
+    "columns": [
+      {
+        "name": "source!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "description_mentions",
+            "name": "source"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1a21f1a8f1a778affa2e904818d8bf5f2170188fbbc57131c9e5633828f95f27"
+}

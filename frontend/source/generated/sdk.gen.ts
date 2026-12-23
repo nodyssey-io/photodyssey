@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddSourceDirectoryData, AddSourceDirectoryErrors, AddSourceDirectoryResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetDateTreeData, GetDateTreeErrors, GetDateTreeResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetIndexingStatusData, GetIndexingStatusErrors, GetIndexingStatusResponses, GetMediaImageData, GetMediaImageErrors, GetMediaImageResponses, GetMediaItemData, GetMediaItemErrors, GetMediaItemResponses, GetMediaOriginalData, GetMediaOriginalErrors, GetMediaOriginalResponses, GetTimelineData, GetTimelineErrors, GetTimelineMonthData, GetTimelineMonthErrors, GetTimelineMonthResponses, GetTimelineResponses, ListDirectoryEntriesData, ListDirectoryEntriesErrors, ListDirectoryEntriesResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, ListIndexingFailuresData, ListIndexingFailuresErrors, ListIndexingFailuresResponses, ListSourceDirectoriesData, ListSourceDirectoriesErrors, ListSourceDirectoriesResponses, RemoveSourceDirectoryData, RemoveSourceDirectoryErrors, RemoveSourceDirectoryResponses, ScanSourceDirectoryData, ScanSourceDirectoryErrors, ScanSourceDirectoryResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses, UpdateIndexingStatusData, UpdateIndexingStatusErrors, UpdateIndexingStatusResponses } from './types.gen';
+import type { AddSourceDirectoryData, AddSourceDirectoryErrors, AddSourceDirectoryResponses, ApplyMediaOperationData, ApplyMediaOperationErrors, ApplyMediaOperationResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, CreateRefData, CreateRefErrors, CreateRefResponses, CreateRefTypeData, CreateRefTypeErrors, CreateRefTypeResponses, DeleteRefData, DeleteRefErrors, DeleteRefResponses, DeleteRefTypeData, DeleteRefTypeErrors, DeleteRefTypeResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetDateTreeData, GetDateTreeErrors, GetDateTreeResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetIndexingStatusData, GetIndexingStatusErrors, GetIndexingStatusResponses, GetMediaImageData, GetMediaImageErrors, GetMediaImageResponses, GetMediaItemData, GetMediaItemErrors, GetMediaItemResponses, GetMediaOriginalData, GetMediaOriginalErrors, GetMediaOriginalResponses, GetRefCountsData, GetRefCountsErrors, GetRefCountsResponses, GetRefData, GetRefErrors, GetRefResponses, GetTimelineData, GetTimelineErrors, GetTimelineMonthData, GetTimelineMonthErrors, GetTimelineMonthResponses, GetTimelineResponses, ListDirectoryEntriesData, ListDirectoryEntriesErrors, ListDirectoryEntriesResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, ListIndexingFailuresData, ListIndexingFailuresErrors, ListIndexingFailuresResponses, ListRefBacklinksData, ListRefBacklinksErrors, ListRefBacklinksResponses, ListRefChildrenData, ListRefChildrenErrors, ListRefChildrenResponses, ListRefsData, ListRefsErrors, ListRefsResponses, ListRefTypesData, ListRefTypesErrors, ListRefTypesResponses, ListSourceDirectoriesData, ListSourceDirectoriesErrors, ListSourceDirectoriesResponses, MergeRefData, MergeRefErrors, MergeRefResponses, PreviewTextData, PreviewTextErrors, PreviewTextResponses, RemoveSourceDirectoryData, RemoveSourceDirectoryErrors, RemoveSourceDirectoryResponses, ScanSourceDirectoryData, ScanSourceDirectoryErrors, ScanSourceDirectoryResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, SuggestRefsData, SuggestRefsErrors, SuggestRefsResponses, SummarizeSelectionData, SummarizeSelectionErrors, SummarizeSelectionResponses, UndoMediaOperationData, UndoMediaOperationErrors, UndoMediaOperationResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses, UpdateCaptionData, UpdateCaptionErrors, UpdateCaptionResponses, UpdateIndexingStatusData, UpdateIndexingStatusErrors, UpdateIndexingStatusResponses, UpdateRefData, UpdateRefErrors, UpdateRefResponses, UpdateRefTypeData, UpdateRefTypeErrors, UpdateRefTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -55,11 +55,103 @@ export const updateIndexingStatus = <ThrowOnError extends boolean = false>(optio
     }
 });
 
+export const applyMediaOperation = <ThrowOnError extends boolean = false>(options: Options<ApplyMediaOperationData, ThrowOnError>): RequestResult<ApplyMediaOperationResponses, ApplyMediaOperationErrors, ThrowOnError> => (options.client ?? client).post<ApplyMediaOperationResponses, ApplyMediaOperationErrors, ThrowOnError>({
+    url: '/api/admin/media-operations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const undoMediaOperation = <ThrowOnError extends boolean = false>(options: Options<UndoMediaOperationData, ThrowOnError>): RequestResult<UndoMediaOperationResponses, UndoMediaOperationErrors, ThrowOnError> => (options.client ?? client).post<UndoMediaOperationResponses, UndoMediaOperationErrors, ThrowOnError>({ url: '/api/admin/media-operations/{identifier}/undo', ...options });
+
 export const getMediaItem = <ThrowOnError extends boolean = false>(options: Options<GetMediaItemData, ThrowOnError>): RequestResult<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError> => (options.client ?? client).get<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}', ...options });
+
+export const updateCaption = <ThrowOnError extends boolean = false>(options: Options<UpdateCaptionData, ThrowOnError>): RequestResult<UpdateCaptionResponses, UpdateCaptionErrors, ThrowOnError> => (options.client ?? client).put<UpdateCaptionResponses, UpdateCaptionErrors, ThrowOnError>({
+    url: '/api/admin/media/{identifier}/caption',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const getMediaImage = <ThrowOnError extends boolean = false>(options: Options<GetMediaImageData, ThrowOnError>): RequestResult<GetMediaImageResponses, GetMediaImageErrors, ThrowOnError> => (options.client ?? client).get<GetMediaImageResponses, GetMediaImageErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}/images/{size}', ...options });
 
 export const getMediaOriginal = <ThrowOnError extends boolean = false>(options: Options<GetMediaOriginalData, ThrowOnError>): RequestResult<GetMediaOriginalResponses, GetMediaOriginalErrors, ThrowOnError> => (options.client ?? client).get<GetMediaOriginalResponses, GetMediaOriginalErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}/original', ...options });
+
+export const suggestRefs = <ThrowOnError extends boolean = false>(options?: Options<SuggestRefsData, ThrowOnError>): RequestResult<SuggestRefsResponses, SuggestRefsErrors, ThrowOnError> => (options?.client ?? client).get<SuggestRefsResponses, SuggestRefsErrors, ThrowOnError>({ url: '/api/admin/ref-suggestions', ...options });
+
+export const listRefTypes = <ThrowOnError extends boolean = false>(options?: Options<ListRefTypesData, ThrowOnError>): RequestResult<ListRefTypesResponses, ListRefTypesErrors, ThrowOnError> => (options?.client ?? client).get<ListRefTypesResponses, ListRefTypesErrors, ThrowOnError>({ url: '/api/admin/ref-types', ...options });
+
+export const createRefType = <ThrowOnError extends boolean = false>(options: Options<CreateRefTypeData, ThrowOnError>): RequestResult<CreateRefTypeResponses, CreateRefTypeErrors, ThrowOnError> => (options.client ?? client).post<CreateRefTypeResponses, CreateRefTypeErrors, ThrowOnError>({
+    url: '/api/admin/ref-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const deleteRefType = <ThrowOnError extends boolean = false>(options: Options<DeleteRefTypeData, ThrowOnError>): RequestResult<DeleteRefTypeResponses, DeleteRefTypeErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRefTypeResponses, DeleteRefTypeErrors, ThrowOnError>({ url: '/api/admin/ref-types/{key}', ...options });
+
+export const updateRefType = <ThrowOnError extends boolean = false>(options: Options<UpdateRefTypeData, ThrowOnError>): RequestResult<UpdateRefTypeResponses, UpdateRefTypeErrors, ThrowOnError> => (options.client ?? client).put<UpdateRefTypeResponses, UpdateRefTypeErrors, ThrowOnError>({
+    url: '/api/admin/ref-types/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const listRefs = <ThrowOnError extends boolean = false>(options: Options<ListRefsData, ThrowOnError>): RequestResult<ListRefsResponses, ListRefsErrors, ThrowOnError> => (options.client ?? client).get<ListRefsResponses, ListRefsErrors, ThrowOnError>({ url: '/api/admin/refs', ...options });
+
+export const createRef = <ThrowOnError extends boolean = false>(options: Options<CreateRefData, ThrowOnError>): RequestResult<CreateRefResponses, CreateRefErrors, ThrowOnError> => (options.client ?? client).post<CreateRefResponses, CreateRefErrors, ThrowOnError>({
+    url: '/api/admin/refs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const deleteRef = <ThrowOnError extends boolean = false>(options: Options<DeleteRefData, ThrowOnError>): RequestResult<DeleteRefResponses, DeleteRefErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRefResponses, DeleteRefErrors, ThrowOnError>({ url: '/api/admin/refs/{identifier}', ...options });
+
+export const getRef = <ThrowOnError extends boolean = false>(options: Options<GetRefData, ThrowOnError>): RequestResult<GetRefResponses, GetRefErrors, ThrowOnError> => (options.client ?? client).get<GetRefResponses, GetRefErrors, ThrowOnError>({ url: '/api/admin/refs/{identifier}', ...options });
+
+export const updateRef = <ThrowOnError extends boolean = false>(options: Options<UpdateRefData, ThrowOnError>): RequestResult<UpdateRefResponses, UpdateRefErrors, ThrowOnError> => (options.client ?? client).put<UpdateRefResponses, UpdateRefErrors, ThrowOnError>({
+    url: '/api/admin/refs/{identifier}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const listRefBacklinks = <ThrowOnError extends boolean = false>(options: Options<ListRefBacklinksData, ThrowOnError>): RequestResult<ListRefBacklinksResponses, ListRefBacklinksErrors, ThrowOnError> => (options.client ?? client).get<ListRefBacklinksResponses, ListRefBacklinksErrors, ThrowOnError>({ url: '/api/admin/refs/{identifier}/backlinks', ...options });
+
+export const listRefChildren = <ThrowOnError extends boolean = false>(options: Options<ListRefChildrenData, ThrowOnError>): RequestResult<ListRefChildrenResponses, ListRefChildrenErrors, ThrowOnError> => (options.client ?? client).get<ListRefChildrenResponses, ListRefChildrenErrors, ThrowOnError>({ url: '/api/admin/refs/{identifier}/children', ...options });
+
+export const getRefCounts = <ThrowOnError extends boolean = false>(options: Options<GetRefCountsData, ThrowOnError>): RequestResult<GetRefCountsResponses, GetRefCountsErrors, ThrowOnError> => (options.client ?? client).get<GetRefCountsResponses, GetRefCountsErrors, ThrowOnError>({ url: '/api/admin/refs/{identifier}/counts', ...options });
+
+export const mergeRef = <ThrowOnError extends boolean = false>(options: Options<MergeRefData, ThrowOnError>): RequestResult<MergeRefResponses, MergeRefErrors, ThrowOnError> => (options.client ?? client).post<MergeRefResponses, MergeRefErrors, ThrowOnError>({
+    url: '/api/admin/refs/{identifier}/merge',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const summarizeSelection = <ThrowOnError extends boolean = false>(options: Options<SummarizeSelectionData, ThrowOnError>): RequestResult<SummarizeSelectionResponses, SummarizeSelectionErrors, ThrowOnError> => (options.client ?? client).post<SummarizeSelectionResponses, SummarizeSelectionErrors, ThrowOnError>({
+    url: '/api/admin/selection-summaries',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, SignOutErrors, ThrowOnError> => (options?.client ?? client).delete<SignOutResponses, SignOutErrors, ThrowOnError>({ url: '/api/admin/session', ...options });
 
@@ -88,6 +180,15 @@ export const addSourceDirectory = <ThrowOnError extends boolean = false>(options
 export const removeSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<RemoveSourceDirectoryData, ThrowOnError>): RequestResult<RemoveSourceDirectoryResponses, RemoveSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).delete<RemoveSourceDirectoryResponses, RemoveSourceDirectoryErrors, ThrowOnError>({ url: '/api/admin/source-directories/{identifier}', ...options });
 
 export const scanSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<ScanSourceDirectoryData, ThrowOnError>): RequestResult<ScanSourceDirectoryResponses, ScanSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).post<ScanSourceDirectoryResponses, ScanSourceDirectoryErrors, ThrowOnError>({ url: '/api/admin/source-directories/{identifier}/scan', ...options });
+
+export const previewText = <ThrowOnError extends boolean = false>(options: Options<PreviewTextData, ThrowOnError>): RequestResult<PreviewTextResponses, PreviewTextErrors, ThrowOnError> => (options.client ?? client).post<PreviewTextResponses, PreviewTextErrors, ThrowOnError>({
+    url: '/api/admin/text-previews',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const getTimeline = <ThrowOnError extends boolean = false>(options?: Options<GetTimelineData, ThrowOnError>): RequestResult<GetTimelineResponses, GetTimelineErrors, ThrowOnError> => (options?.client ?? client).get<GetTimelineResponses, GetTimelineErrors, ThrowOnError>({ url: '/api/admin/timeline', ...options });
 

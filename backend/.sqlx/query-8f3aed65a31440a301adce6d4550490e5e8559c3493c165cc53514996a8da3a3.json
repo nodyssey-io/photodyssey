@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET cover = ? WHERE cover = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "8f3aed65a31440a301adce6d4550490e5e8559c3493c165cc53514996a8da3a3"
+}

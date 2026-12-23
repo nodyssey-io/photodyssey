@@ -1,3 +1,17 @@
+.filling {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bounded {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: min(24rem, 45dvh);
+}
+
 .tree {
   flex: 1;
   min-height: 0;

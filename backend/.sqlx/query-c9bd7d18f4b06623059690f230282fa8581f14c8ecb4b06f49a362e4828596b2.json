@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE operation_captions SET\n                     applied = CASE WHEN ?1 THEN ?2 ELSE applied END,\n                     previous = CASE WHEN ?1 THEN previous ELSE ?2 END\n                 WHERE number = ?3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "c9bd7d18f4b06623059690f230282fa8581f14c8ecb4b06f49a362e4828596b2"
+}

@@ -132,6 +132,31 @@ pub fn capture_date(metadata: &Value, video: bool, file_name: &str) -> CaptureDa
     ])
 }
 
+/// The keywords as `Lightroom` writes them, in IPTC and XMP, without duplicates.
+#[must_use]
+pub fn keywords(metadata: &Value) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for key in ["IPTC:Keywords", "XMP-dc:Subject"] {
+        let values = match &metadata[key] {
+            Value::Array(values) => values.as_slice(),
+            value => std::slice::from_ref(value),
+        };
+        for value in values {
+            // A keyword that looks like a number is written as one.
+            let keyword = match value {
+                Value::String(text) => text.trim().to_owned(),
+                Value::Number(number) => number.to_string(),
+                Value::Bool(value) => value.to_string(),
+                _ => continue,
+            };
+            if !keyword.is_empty() && !found.contains(&keyword) {
+                found.push(keyword);
+            }
+        }
+    }
+    found
+}
+
 /// The length of the MP4 appended to a motion photo, as its XMP data tells.
 #[must_use]
 pub fn appended_video_length(metadata: &Value) -> Option<u64> {
@@ -171,6 +196,16 @@ mod tests {
         assert_eq!(exposure.focal_length_millimetres, Some(21.0));
         assert_eq!(exposure.latitude, Some(48.5));
         assert_eq!(exposure.longitude, Some(-0.25));
+    }
+
+    #[test]
+    fn keywords_are_read_once() {
+        let written = json!({
+            "IPTC:Keywords": ["Japon", 2026, " "],
+            "XMP-dc:Subject": "Japon",
+        });
+        assert_eq!(keywords(&written), ["Japon", "2026"]);
+        assert_eq!(keywords(&json!({})), [] as [String; 0]);
     }
 
     #[test]

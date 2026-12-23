@@ -1,0 +1,28 @@
+.text {
+  overflow-wrap: anywhere;
+}
+
+.text p,
+.text ul,
+.text ol {
+  margin: 0 0 var(--space-2);
+}
+
+.text ul,
+.text ol {
+  padding-inline-start: 1.25rem;
+}
+
+.text .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.text .issues {
+  color: var(--color-error);
+  font-size: 0.8rem;
+}

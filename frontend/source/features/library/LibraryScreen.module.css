@@ -40,23 +40,21 @@
   border-bottom: 1px solid var(--color-divider);
 }
 
-.trail {
-  flex: 1;
-  min-width: 6rem;
+/* The panel button stays at the start, the ways to show photos at the end. */
+.toolbar > button:first-child {
+  margin-inline-end: auto;
 }
 
-.step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.toolbar > nav:not([data-filtered]) {
+  margin-inline-end: auto;
 }
 
-.stepLabel {
-  display: inline-block;
+.toolbar > nav:not([data-filtered]) ~ * {
+  flex: none;
 }
 
-.stepLabel::first-letter {
-  text-transform: uppercase;
+.toolbar:has(> nav:not([data-filtered])) > button:first-child {
+  margin-inline-end: 0;
 }
 
 .selected {

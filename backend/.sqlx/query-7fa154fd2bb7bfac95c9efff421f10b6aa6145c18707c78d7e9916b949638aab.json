@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_node FROM operation_caption_refs WHERE caption = ? AND applied = 0",
+  "describe": {
+    "columns": [
+      {
+        "name": "ref_node",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_caption_refs",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7fa154fd2bb7bfac95c9efff421f10b6aa6145c18707c78d7e9916b949638aab"
+}

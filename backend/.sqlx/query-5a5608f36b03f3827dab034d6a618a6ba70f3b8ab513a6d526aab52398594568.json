@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT caption FROM media_items WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "caption",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "caption"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5a5608f36b03f3827dab034d6a618a6ba70f3b8ab513a6d526aab52398594568"
+}

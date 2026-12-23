@@ -4,7 +4,9 @@ mod account;
 mod camera;
 mod capture_date;
 mod media;
+mod names;
 mod preferences;
+mod refs;
 
 use std::sync::Arc;
 
@@ -18,11 +20,17 @@ pub use camera::camera_name;
 pub use capture_date::{VideoDateSources, photo_capture_date, video_capture_date};
 pub use media::{
     CaptureDate, DateFilter, DateRange, Exposure, FailureReason, MediaDetail, MediaIdentifier,
-    MediaKind, MediaSummary, MonthKey, SourceDirectoryIdentifier, image_version,
+    MediaKind, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber,
+    SourceDirectoryIdentifier, image_version,
+};
+pub use names::{
+    InvalidText, MAXIMUM_NAME_LENGTH, MAXIMUM_TEXT_LENGTH, MAXIMUM_TYPE_NAME_LENGTH,
+    cleaned_ref_name, fold, name_key, ref_name, ref_type_name, typed_text,
 };
 pub use preferences::{
     FirstDayOfWeek, InvalidRegionalFormat, Language, Preferences, RegionalFormat,
 };
+pub use refs::{Catalog, RefNode, RefType, RefTypeNames, Resolution, Segment};
 
 /// Source of the current instant, replaceable so that expiry can be tested.
 pub type Clock = Arc<dyn Fn() -> Timestamp + Send + Sync>;

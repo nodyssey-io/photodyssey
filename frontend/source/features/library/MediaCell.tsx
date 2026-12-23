@@ -90,6 +90,7 @@ interface MediaCellProps {
   selected: boolean;
   current: boolean;
   deferred: boolean;
+  draggable: boolean;
   onPress: (
     index: number,
     item: MediaSummary,
@@ -99,7 +100,8 @@ interface MediaCellProps {
 }
 
 export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
-  const { index, total, item, size, selected, current, deferred, onPress, onOpen } = properties;
+  const { index, total, item, size, selected, current, deferred, draggable } = properties;
+  const { onPress, onOpen } = properties;
   const intl = useIntl();
   const label = useMediaLabel();
   return (
@@ -109,6 +111,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
       id={`media-cell-${String(index)}`}
       role="option"
       tabIndex={-1}
+      draggable={draggable}
       aria-selected={selected}
       aria-posinset={index + 1}
       aria-setsize={total}

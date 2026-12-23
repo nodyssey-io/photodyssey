@@ -24,11 +24,13 @@ use crate::domain::{Clock, SourceDirectoryIdentifier};
 use crate::imaging::{
     ExifTool, ImageSize, ImageStore, RENDERING_VERSION, Renderer, ToolError, Tools,
 };
-use crate::storage::{Database, ScanChanges, SourceRecord, StorageError};
+use crate::storage::{Database, MetadataValues, ScanChanges, SourceRecord, StorageError};
 use locks::ContentLocks;
 
 /// Changes are written by groups of this size, so that readers are never held back for long.
 const WRITE_BATCH: usize = 500;
+/// Items indexed before refs existed are given theirs by groups of this size.
+const BACKFILL_BATCH: u32 = 200;
 /// How long an idle worker sleeps if nothing wakes it.
 const IDLE_WAIT: Duration = Duration::from_secs(1);
 /// Added to the settling delay before looking again, so that the files have passed it.
@@ -125,6 +127,12 @@ impl Indexer {
             tracing::warn!(%error, "leftovers could not be removed");
         }
         self.inner.database.resume_jobs().await?;
+        let indexer = self.clone();
+        locked(&self.inner.tasks).spawn(async move {
+            if let Err(error) = indexer.backfill_refs().await {
+                tracing::error!(%error, "refs could not be made from stored metadata");
+            }
+        });
         for _ in 0..self.inner.settings.workers {
             let indexer = self.clone();
             locked(&self.inner.tasks).spawn(async move { indexer.work().await });
@@ -146,6 +154,35 @@ impl Indexer {
             }
         });
         Ok(())
+    }
+
+    /// Makes the refs of the items indexed before refs existed, from what was stored of
+    /// their metadata. No original is read; a restart resumes where it stopped.
+    pub async fn backfill_refs(&self) -> Result<(), StorageError> {
+        let database = &self.inner.database;
+        loop {
+            let pending = database.pending_metadata(BACKFILL_BATCH).await?;
+            if pending.is_empty() {
+                return Ok(());
+            }
+            // Read before taking the write lock.
+            let batch: Vec<(String, MetadataValues)> = pending
+                .into_iter()
+                .map(|item| {
+                    let read = serde_json::from_str(&item.exiftool).unwrap_or_default();
+                    let values = MetadataValues {
+                        camera: item.camera,
+                        lens: item.lens,
+                        keywords: metadata::keywords(&read),
+                    };
+                    (item.item, values)
+                })
+                .collect();
+            database
+                .record_pending_metadata(&batch, (self.inner.clock)())
+                .await?;
+            tokio::task::yield_now().await;
+        }
     }
 
     /// Stops every background task, which kills the tools they run.

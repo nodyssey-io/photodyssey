@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE metadata_refs SET ref_node = ?2 WHERE ref_node = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "54204852d83ee14d72eaf6a35b8f7f600a4c62bb155cacd3ce2593ac0bf66640"
+}

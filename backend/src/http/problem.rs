@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 use crate::authentication::AuthenticationError;
-use crate::services::{AccountError, LibraryError};
+use crate::services::{AccountError, AnnotationError, LibraryError};
 use crate::storage::StorageError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -31,6 +31,14 @@ pub enum ProblemCode {
     SourceDirectoryOverlaps,
     ImageNotAvailable,
     OriginalMissing,
+    RefTypeExists,
+    RefTypeInUse,
+    RefExists,
+    RevisionConflict,
+    RefCycle,
+    InvalidName,
+    TextTooLong,
+    OperationAlreadyUndone,
     InternalError,
 }
 
@@ -46,8 +54,17 @@ impl ProblemCode {
             | Self::DirectoryNotFound
             | Self::ImageNotAvailable
             | Self::OriginalMissing => StatusCode::NOT_FOUND,
-            Self::SourceDirectoryOverlaps => StatusCode::CONFLICT,
-            Self::InvalidPreferences | Self::PasswordTooShort => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::SourceDirectoryOverlaps
+            | Self::RefTypeExists
+            | Self::RefTypeInUse
+            | Self::RefExists
+            | Self::RevisionConflict
+            | Self::OperationAlreadyUndone => StatusCode::CONFLICT,
+            Self::InvalidPreferences
+            | Self::PasswordTooShort
+            | Self::RefCycle
+            | Self::InvalidName
+            | Self::TextTooLong => StatusCode::UNPROCESSABLE_ENTITY,
             Self::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -69,6 +86,14 @@ impl ProblemCode {
             Self::SourceDirectoryOverlaps => "The directory overlaps a source directory",
             Self::ImageNotAvailable => "The image is not available",
             Self::OriginalMissing => "The original file is missing",
+            Self::RefTypeExists => "A ref type already has this name",
+            Self::RefTypeInUse => "The ref type is in use",
+            Self::RefExists => "A ref already has this name here",
+            Self::RevisionConflict => "It was changed in the meantime",
+            Self::RefCycle => "A ref cannot be inside itself",
+            Self::InvalidName => "The name is invalid",
+            Self::TextTooLong => "The text is too long",
+            Self::OperationAlreadyUndone => "The operation was already undone",
             Self::InternalError => "Internal error",
         }
     }
@@ -174,6 +199,25 @@ impl From<LibraryError> for Problem {
             LibraryError::OriginalMissing => Self::new(ProblemCode::OriginalMissing),
             LibraryError::Storage(_) | LibraryError::Io(_) => Self::internal(&error),
         }
+    }
+}
+
+impl From<AnnotationError> for Problem {
+    fn from(error: AnnotationError) -> Self {
+        let code = match error {
+            AnnotationError::NotFound => ProblemCode::NotFound,
+            AnnotationError::Malformed => ProblemCode::MalformedRequest,
+            AnnotationError::TypeExists => ProblemCode::RefTypeExists,
+            AnnotationError::TypeInUse => ProblemCode::RefTypeInUse,
+            AnnotationError::Exists => ProblemCode::RefExists,
+            AnnotationError::RevisionConflict => ProblemCode::RevisionConflict,
+            AnnotationError::Cycle => ProblemCode::RefCycle,
+            AnnotationError::InvalidName => ProblemCode::InvalidName,
+            AnnotationError::TextTooLong => ProblemCode::TextTooLong,
+            AnnotationError::AlreadyUndone => ProblemCode::OperationAlreadyUndone,
+            AnnotationError::Storage(_) => return Self::internal(&error),
+        };
+        Self::new(code)
     }
 }
 

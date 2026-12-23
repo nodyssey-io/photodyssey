@@ -1,0 +1,123 @@
+// The view as steps: the library, a date, then refs. Each can be removed.
+
+import { useQueries } from '@tanstack/react-query';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
+import { useLocalization } from '../../localization/context';
+import { parseDateFilter } from '../library/filter';
+import { refQuery } from '../refs/api';
+import { RefIcon } from '../refs/RefIcon';
+import { fullPathName } from '../refs/refLabels';
+import { useRefTypes } from '../refs/useRefTypes';
+import { removeRefStep, WHOLE_LIBRARY, type LibraryFilter } from './libraryFilter';
+import styles from './NavigationTrail.module.css';
+
+interface NavigationTrailProps {
+  filter: LibraryFilter;
+  onChange: (filter: LibraryFilter) => void;
+}
+
+export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
+  const intl = useIntl();
+  const { dates } = useLocalization();
+  const { find } = useRefTypes();
+  const refs = useQueries({
+    queries: filter.refs.map((identifier) => refQuery(identifier)),
+    combine: (results) => results.map((result) => ({ data: result.data, error: result.isError })),
+  });
+
+  const date = parseDateFilter(filter.date);
+  const dateLabel =
+    date.kind === 'all'
+      ? null
+      : date.kind === 'undated'
+        ? intl.formatMessage({ id: 'library.undated' })
+        : dates.partialDate(date);
+  const filtered = dateLabel !== null || filter.refs.length > 0;
+  const last = filter.refs.at(-1);
+  const lastRef = refs.at(-1)?.data;
+
+  const step = (
+    key: string,
+    label: string,
+    next: LibraryFilter,
+    current: boolean,
+    sign?: string,
+  ) => {
+    const type = sign ? find(sign) : undefined;
+    return (
+      <li key={key} aria-current={current ? 'page' : undefined}>
+        <span aria-hidden="true" className={styles.separator} />
+        <Button
+          className={styles.step}
+          aria-label={intl.formatMessage({ id: 'library.removeFilter' }, { filter: label })}
+          onPress={() => {
+            onChange(next);
+          }}
+        >
+          {type && <RefIcon icon={type.icon} color={type.color} />}
+          <span className={styles.label}>{label}</span>
+          <Icon name="cross" />
+        </Button>
+      </li>
+    );
+  };
+
+  return (
+    <nav
+      className={styles.trail}
+      data-filtered={filtered || undefined}
+      aria-label={intl.formatMessage({ id: 'trail.label' })}
+    >
+      <ol>
+        <li aria-current={filtered ? undefined : 'page'}>
+          {filtered ? (
+            <Button
+              variant="quiet"
+              className={styles.root}
+              onPress={() => {
+                onChange(WHOLE_LIBRARY);
+              }}
+            >
+              <FormattedMessage id="library.title" />
+            </Button>
+          ) : (
+            <span className={styles.label}>
+              <FormattedMessage id="library.allPhotos" />
+            </span>
+          )}
+        </li>
+        {dateLabel !== null &&
+          step('date', dateLabel, { ...filter, date: undefined }, filter.refs.length === 0)}
+        {filter.refs.map((identifier, position) => {
+          const ref = refs[position];
+          const name = ref?.data
+            ? ref.data.name
+            : ref?.error
+              ? intl.formatMessage({ id: 'trail.unknownRef' })
+              : '…';
+          return step(
+            identifier,
+            name,
+            removeRefStep(filter, identifier),
+            identifier === last,
+            ref?.data?.refType,
+          );
+        })}
+      </ol>
+      {lastRef && lastRef.childCount > 0 && (
+        <label className={styles.direct} title={fullPathName(lastRef)}>
+          <input
+            type="checkbox"
+            checked={filter.direct}
+            onChange={(event) => {
+              onChange({ ...filter, direct: event.target.checked });
+            }}
+          />
+          <FormattedMessage id="trail.direct" />
+        </label>
+      )}
+    </nav>
+  );
+}

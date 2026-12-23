@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_item AS \"media_item!\" FROM media_files\n               WHERE identifier = ? AND media_item IS NOT NULL AND media_item <> ?\n                 AND NOT EXISTS (SELECT 1 FROM media_files AS other\n                                 WHERE other.media_item = media_files.media_item\n                                   AND other.identifier <> media_files.identifier)",
+  "describe": {
+    "columns": [
+      {
+        "name": "media_item!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "media_item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "3a794a9f8b0137eb96084704715a89f297a1bdf08ea3c6edaad9d876b12dcdd8"
+}

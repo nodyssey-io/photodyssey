@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO ref_closure (ancestor, descendant, depth) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "3252ee8fdcf374e43c8c71eba1941e778e91c671fae48eb130d2003af20dc19d"
+}

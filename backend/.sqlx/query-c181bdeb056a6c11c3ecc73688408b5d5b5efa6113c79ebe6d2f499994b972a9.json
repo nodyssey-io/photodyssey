@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET revision = revision + 1 WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "c181bdeb056a6c11c3ecc73688408b5d5b5efa6113c79ebe6d2f499994b972a9"
+}

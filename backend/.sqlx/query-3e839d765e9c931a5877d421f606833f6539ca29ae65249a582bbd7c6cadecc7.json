@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM media_files WHERE missing = 1 AND media_item IS NOT NULL AND EXISTS\n             (SELECT 1 FROM media_files AS other\n              WHERE other.media_item = media_files.media_item AND other.missing = 0\n                -- A file waiting to be read again may no longer have this content.\n                AND NOT EXISTS (SELECT 1 FROM indexing_jobs\n                                WHERE indexing_jobs.file = other.identifier\n                                  AND indexing_jobs.rendering = 0))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "3e839d765e9c931a5877d421f606833f6539ca29ae65249a582bbd7c6cadecc7"
+}

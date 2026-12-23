@@ -16,6 +16,8 @@ import { flushSync } from 'react-dom';
 import { useIntl } from 'react-intl';
 import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
+import { filterKey, type LibraryFilter } from '../navigationTrail/libraryFilter';
+import { SELECTION_DRAG_TYPE } from '../refs/dragAndDrop';
 import {
   anchorAt,
   indexAt,
@@ -41,6 +43,7 @@ import {
   type ScrollState,
 } from './scrollScale';
 import { isSelected, type Selection } from './selection';
+import { useMediaQuery } from './useMediaQuery';
 import { useMonthLabel } from './useMonthLabel';
 import { useTimelineItems } from './useTimelineItems';
 
@@ -62,7 +65,7 @@ export interface CellPress {
 interface GridProps {
   ref: Ref<GridHandle>;
   months: readonly MonthCount[];
-  date: string | undefined;
+  filter: LibraryFilter;
   selection: Selection;
   cursor: number | null;
   narrow: boolean;
@@ -78,6 +81,7 @@ interface GridProps {
 /** Sizes used before the element is measured, and where it cannot be. */
 const UNMEASURED = { width: 1000, height: 800 };
 const LONG_PRESS_MILLISECONDS = 450;
+const FINE_POINTER = '(hover: hover) and (pointer: fine)';
 
 /** One finger on one cell, from the moment it came down. */
 interface Touch {
@@ -130,7 +134,8 @@ interface Window_ {
 }
 
 export const Grid = memo(function Grid(properties: GridProps) {
-  const { ref, months, date, selection, cursor, narrow, thumbnailSize, phoneColumns } = properties;
+  const { ref, months, filter, selection, cursor, narrow, thumbnailSize, phoneColumns } =
+    properties;
   const intl = useIntl();
   const { numbers } = useLocalization();
   const monthLabel = useMonthLabel();
@@ -190,13 +195,14 @@ export const Grid = memo(function Grid(properties: GridProps) {
   );
 
   // Another filter or history entry: back to where it was left, or to the top.
-  const shownDate = useRef<{ date: string | undefined } | null>(null);
+  const shownFilter = useRef<string | null>(null);
+  const shown = filterKey(filter);
   useLayoutEffect(() => {
-    if (shownDate.current === null || shownDate.current.date !== date) {
-      shownDate.current = { date };
+    if (shownFilter.current !== shown) {
+      shownFilter.current = shown;
       anchor.current = savedAnchors.get(historyKey) ?? null;
     }
-  }, [date, historyKey]);
+  }, [shown, historyKey]);
 
   // When widths, columns or counts change, the same photos stay under the eyes.
   useLayoutEffect(() => {
@@ -279,11 +285,14 @@ export const Grid = memo(function Grid(properties: GridProps) {
   const lastRow = content.rows.at(-1);
   const items = useTimelineItems(
     months,
-    date,
+    filter,
     firstRow && lastRow
       ? [{ start: firstRow.firstIndex, end: lastRow.firstIndex + lastRow.count - 1 }]
       : [],
   );
+
+  // Selected photos can be dragged onto a ref, with a mouse only: touch has its own gestures.
+  const canDrag = useMediaQuery(FINE_POINTER);
 
   // Touch gestures: a long press selects, two fingers change the number of columns.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -421,6 +430,10 @@ export const Grid = memo(function Grid(properties: GridProps) {
         aria-activedescendant={cursor === null ? undefined : `media-cell-${String(cursor)}`}
         tabIndex={0}
         onScroll={handleScroll}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(SELECTION_DRAG_TYPE, 'selection');
+          event.dataTransfer.effectAllowed = 'link';
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -461,6 +474,9 @@ export const Grid = memo(function Grid(properties: GridProps) {
                     selected={item ? isSelected(selection, item.identifier) : false}
                     current={index === cursor}
                     deferred={flying}
+                    draggable={
+                      canDrag && item !== undefined && isSelected(selection, item.identifier)
+                    }
                     onPress={press}
                     onOpen={open}
                   />

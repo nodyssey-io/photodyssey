@@ -1,0 +1,62 @@
+.holder {
+  display: inline;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.link[data-hovered] {
+  text-decoration: underline;
+}
+
+.link[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    min-width: var(--control-height);
+  }
+}
+
+.popover {
+  z-index: 40;
+  max-width: min(18rem, 90vw);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  outline: none;
+}
+
+.path {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.choice {
+  text-align: start;
+}

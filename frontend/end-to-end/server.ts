@@ -23,7 +23,9 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-export async function startServer(): Promise<{ url: string; stop: () => Promise<void> }> {
+export async function startServer(
+  settings: Record<string, string> = {},
+): Promise<{ url: string; stop: () => Promise<void> }> {
   const dataDirectory = await mkdtemp(join(tmpdir(), 'photodyssey-end-to-end-'));
   const port = await freePort();
   const url = `http://127.0.0.1:${String(port)}`;
@@ -37,6 +39,7 @@ export async function startServer(): Promise<{ url: string; stop: () => Promise<
     PHOTODYSSEY_LISTEN_ADDRESS: `127.0.0.1:${String(port)}`,
     PHOTODYSSEY_ADMIN_BASE_URL: url,
     PHOTODYSSEY_FRONTEND_DIRECTORY: join(frontend, 'dist'),
+    ...settings,
   };
 
   execFileSync(

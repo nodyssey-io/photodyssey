@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_items.identifier AS \"item!\", camera, lens,\n                      COALESCE(media_metadata.exiftool, '{}') AS \"exiftool!: String\"\n               FROM media_items\n               LEFT JOIN media_metadata ON media_metadata.media_item = media_items.identifier\n               WHERE metadata_refs_pending = 1\n               LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "item!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "camera",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "camera"
+          }
+        }
+      },
+      {
+        "name": "lens",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "lens"
+          }
+        }
+      },
+      {
+        "name": "exiftool!: String",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "07a4c4de40153eb9a47c3e6ffaaf3d0e6f755ae997bf272d22ec11782dd00916"
+}

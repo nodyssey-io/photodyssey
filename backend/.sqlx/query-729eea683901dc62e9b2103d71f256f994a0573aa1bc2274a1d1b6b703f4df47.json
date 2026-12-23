@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items SET metadata_refs_pending = 0 WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "729eea683901dc62e9b2103d71f256f994a0573aa1bc2274a1d1b6b703f4df47"
+}

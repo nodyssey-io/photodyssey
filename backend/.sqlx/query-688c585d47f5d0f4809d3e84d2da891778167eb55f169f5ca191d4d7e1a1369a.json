@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE operation_attachments SET obsolete = 1 WHERE media_item = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "688c585d47f5d0f4809d3e84d2da891778167eb55f169f5ca191d4d7e1a1369a"
+}

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use jiff::Timestamp;
 
+use super::Annotations;
 use crate::configuration::LibrarySettings;
 use crate::domain::{
     Clock, DateFilter, DateRange, FailureReason, MediaDetail, MediaIdentifier, MediaSummary,
@@ -51,6 +52,8 @@ pub struct SourceDirectory {
     pub identifier: SourceDirectoryIdentifier,
     pub path: String,
     pub item_count: u64,
+    /// Items that would be lost with it and have a caption or a ref attached by hand.
+    pub annotated_item_count: u64,
     pub available: bool,
     pub scanning: bool,
     pub last_scanned_at: Option<Timestamp>,
@@ -159,6 +162,10 @@ impl Library {
 
     /// Starts the background work.
     pub async fn start(&self) -> Result<(), LibraryError> {
+        let annotations = Annotations::new(self.database.clone(), Arc::clone(&self.clock.0));
+        if let Err(error) = annotations.forget_old_operations().await {
+            tracing::warn!(%error, "old operations could not be forgotten");
+        }
         Ok(self.indexer.start().await?)
     }
 
@@ -261,6 +268,7 @@ impl Library {
             identifier: record.identifier,
             path: text(&path_from_bytes(&record.path)),
             item_count: record.item_count,
+            annotated_item_count: record.annotated_item_count,
             available: record.available,
             scanning: self.indexer.is_scanning(record.identifier),
             last_scanned_at: record.last_scanned_at,
@@ -309,6 +317,7 @@ impl Library {
             identifier,
             path: text(&directory),
             item_count: 0,
+            annotated_item_count: 0,
             available: true,
             scanning: true,
             last_scanned_at: None,

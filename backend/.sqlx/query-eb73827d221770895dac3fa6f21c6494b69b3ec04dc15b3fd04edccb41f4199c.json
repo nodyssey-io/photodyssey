@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO media_refs (media_item, ref_node, origin, author, created_at)\n         SELECT media_item, ?2, origin, author, created_at FROM media_refs WHERE ref_node = ?1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "eb73827d221770895dac3fa6f21c6494b69b3ec04dc15b3fd04edccb41f4199c"
+}

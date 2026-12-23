@@ -1,0 +1,57 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT operation_captions.number AS \"number!\",\n                  operation_caption_refs.applied AS \"applied!: bool\",\n                  CASE WHEN operation_caption_refs.applied THEN operation_captions.applied\n                       ELSE operation_captions.previous END AS \"text!: String\",\n                  operation_caption_refs.ref_node AS \"ref_node!\"\n           FROM operation_captions\n           JOIN operation_caption_refs\n             ON operation_caption_refs.caption = operation_captions.number\n           WHERE operation_captions.number IN (\n               SELECT caption FROM operation_caption_refs\n               WHERE ref_node IN (SELECT value FROM json_each(?)))",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_captions",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "name": "applied!: bool",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_caption_refs",
+            "name": "applied"
+          }
+        }
+      },
+      {
+        "name": "text!: String",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "ref_node!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "operation_caption_refs",
+            "name": "ref_node"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a5c9db84e8bfc45a6123db9677dd4c20532b9af7d6e5e320fb4829bb61d050b4"
+}

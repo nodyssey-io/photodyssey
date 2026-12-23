@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE operation_attachments AS kept SET obsolete = 1\n         WHERE kept.ref_node = ?1 AND kept.added = 1\n           AND EXISTS (SELECT 1 FROM media_refs AS carried\n                       WHERE carried.media_item = kept.media_item AND carried.ref_node = ?2\n                         AND carried.origin = kept.origin)\n           AND NOT EXISTS (SELECT 1 FROM operation_attachments AS same\n                           WHERE same.operation = kept.operation AND same.added = 1\n                             AND same.media_item = kept.media_item AND same.ref_node = ?2\n                             AND same.origin = kept.origin)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c1597147a23f8b1c8898d17f5cd73792c4f2a30230dfe6cd89275b2dc797eb25"
+}

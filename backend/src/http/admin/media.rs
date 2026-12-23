@@ -13,8 +13,11 @@ use tower_http::services::ServeFile;
 use utoipa::{IntoParams, ToSchema};
 
 use super::super::{ApplicationState, Problem, ProblemCode};
+use super::refs::ref_identifier;
+use super::shapes::{AnnotatedText, MediaRefEntry};
 use crate::domain::{self, DateFilter, MediaIdentifier, MediaKind, MonthKey};
 use crate::imaging::ImageSize;
+use crate::services;
 
 /// An image address changes with its content, so what it returns never does.
 const LASTING: &str = "private, max-age=31536000, immutable";
@@ -60,6 +63,11 @@ pub(super) struct DateTree {
 pub(super) struct DateQuery {
     /// `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
     date: Option<String>,
+    /// Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+    /// descendants.
+    refs: Option<String>,
+    /// The last ref only matches items that carry it itself.
+    direct: Option<bool>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -187,12 +195,15 @@ pub(super) struct MediaDetail {
     #[schema(required = true)]
     longitude: Option<f64>,
     files: Vec<MediaFile>,
+    caption: AnnotatedText,
+    caption_revision: i64,
+    refs: Vec<MediaRefEntry>,
 }
 
 #[derive(Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 #[schema(as = ImageSize)]
-pub(super) enum ImageSizeName {
+pub(in crate::http) enum ImageSizeName {
     Thumbnail,
     Preview,
     Full,
@@ -206,14 +217,30 @@ pub(super) struct ImageQuery {
     version: Option<String>,
 }
 
-fn date_filter(query: Result<Query<DateQuery>, QueryRejection>) -> Result<DateFilter, Problem> {
-    query
-        .ok()
-        .and_then(|Query(query)| DateFilter::parse(query.date.as_deref()))
-        .ok_or_else(|| ProblemCode::MalformedRequest.into())
+pub(super) fn filter(
+    query: Result<Query<DateQuery>, QueryRejection>,
+) -> Result<services::Filter, Problem> {
+    let malformed = || Problem::new(ProblemCode::MalformedRequest);
+    let Query(query) = query.map_err(|_| malformed())?;
+    let date = DateFilter::parse(query.date.as_deref()).ok_or_else(malformed)?;
+    let refs: Vec<&str> = query
+        .refs
+        .as_deref()
+        .map_or_default(|refs| refs.split(',').filter(|one| !one.is_empty()).collect());
+    if refs.len() > services::MAXIMUM_FILTER_REFS {
+        return Err(malformed());
+    }
+    Ok(services::Filter {
+        date,
+        refs: refs
+            .into_iter()
+            .map(ref_identifier)
+            .collect::<Result<_, _>>()?,
+        direct: query.direct.unwrap_or(false),
+    })
 }
 
-fn media_identifier(text: &str) -> Result<MediaIdentifier, Problem> {
+pub(super) fn media_identifier(text: &str) -> Result<MediaIdentifier, Problem> {
     MediaIdentifier::parse(text).ok_or_else(|| ProblemCode::NotFound.into())
 }
 
@@ -292,7 +319,12 @@ pub(super) async fn get_timeline(
     State(state): State<ApplicationState>,
     query: Result<Query<DateQuery>, QueryRejection>,
 ) -> Result<Json<Timeline>, Problem> {
-    let timeline = state.library.timeline(&date_filter(query)?).await?;
+    let filter = filter(query)?;
+    let timeline = if filter.refs.is_empty() {
+        state.library.timeline(&filter.date).await?
+    } else {
+        state.annotations.timeline(&filter).await?
+    };
     Ok(Json(Timeline {
         total_count: timeline.months.iter().map(|month| month.count).sum(),
         months: timeline
@@ -325,10 +357,12 @@ pub(super) async fn get_timeline_month(
 ) -> Result<Json<TimelineMonth>, Problem> {
     let month =
         MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
-    let items = state
-        .library
-        .timeline_month(month, &date_filter(query)?)
-        .await?;
+    let filter = filter(query)?;
+    let items = if filter.refs.is_empty() {
+        state.library.timeline_month(month, &filter.date).await?
+    } else {
+        state.annotations.timeline_month(month, &filter).await?
+    };
     Ok(Json(TimelineMonth {
         month: month.to_string(),
         items: items.into_iter().map(Into::into).collect(),
@@ -352,9 +386,17 @@ pub(super) async fn get_media_item(
     Path(identifier): Path<String>,
 ) -> Result<Json<MediaDetail>, Problem> {
     let identifier = media_identifier(&identifier)?;
+    Ok(Json(media_detail(&state, identifier).await?))
+}
+
+pub(super) async fn media_detail(
+    state: &ApplicationState,
+    identifier: MediaIdentifier,
+) -> Result<MediaDetail, Problem> {
     let (detail, places) = state.library.media_item(identifier).await?;
+    let annotations = state.annotations.media_annotations(identifier).await?;
     let exposure = detail.exposure;
-    Ok(Json(MediaDetail {
+    Ok(MediaDetail {
         summary: detail.summary.into(),
         capture_offset_minutes: detail.capture_offset_minutes,
         capture_precision: detail
@@ -387,7 +429,10 @@ pub(super) async fn get_media_item(
                 },
             })
             .collect(),
-    }))
+        caption: annotations.caption.into(),
+        caption_revision: annotations.revision,
+        refs: annotations.refs.into_iter().map(Into::into).collect(),
+    })
 }
 
 #[utoipa::path(

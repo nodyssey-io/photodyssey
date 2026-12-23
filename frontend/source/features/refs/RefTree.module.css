@@ -1,0 +1,99 @@
+.holder {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: min(22rem, 45dvh);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.item {
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-hovered] .row {
+  background: var(--color-hover);
+}
+
+.item[data-focus-visible] .row {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding-inline-end: var(--space-2);
+}
+
+.chosen .row,
+.chosen[data-hovered] .row {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.chosen .row .count,
+.chosen .row .hint,
+.chosen .row > svg {
+  color: inherit;
+}
+
+.item .target,
+.item[data-hovered] .target {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -2px;
+  background: var(--color-hover);
+}
+
+.chevron {
+  display: grid;
+  flex: none;
+  width: 1.75rem;
+  height: 100%;
+  place-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.open,
+.closed {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  rotate: -45deg;
+}
+
+.open {
+  rotate: 45deg;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint {
+  margin-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}

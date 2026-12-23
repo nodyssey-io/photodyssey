@@ -1,0 +1,84 @@
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.gray {
+  color: #6b6b6b;
+}
+
+.red {
+  color: #b3261e;
+}
+
+.orange {
+  color: #a65300;
+}
+
+.yellow {
+  color: #7a6300;
+}
+
+.green {
+  color: #24702f;
+}
+
+.teal {
+  color: #00706b;
+}
+
+.blue {
+  color: #1b5cad;
+}
+
+.purple {
+  color: #6b3fb0;
+}
+
+.pink {
+  color: #ac2a6b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gray {
+    color: #b0b0b0;
+  }
+
+  .red {
+    color: #ff8f85;
+  }
+
+  .orange {
+    color: #ffac5f;
+  }
+
+  .yellow {
+    color: #e5c84f;
+  }
+
+  .green {
+    color: #7fd08b;
+  }
+
+  .teal {
+    color: #5ccfc9;
+  }
+
+  .blue {
+    color: #7db4f7;
+  }
+
+  .purple {
+    color: #c3a2f5;
+  }
+
+  .pink {
+    color: #f590c0;
+  }
+}

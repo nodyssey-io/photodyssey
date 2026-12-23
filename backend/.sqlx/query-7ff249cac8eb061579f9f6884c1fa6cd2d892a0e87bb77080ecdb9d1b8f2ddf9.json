@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_node, alias FROM ref_aliases ORDER BY ref_node, rowid",
+  "describe": {
+    "columns": [
+      {
+        "name": "ref_node",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_aliases",
+            "name": "ref_node"
+          }
+        }
+      },
+      {
+        "name": "alias",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_aliases",
+            "name": "alias"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "7ff249cac8eb061579f9f6884c1fa6cd2d892a0e87bb77080ecdb9d1b8f2ddf9"
+}

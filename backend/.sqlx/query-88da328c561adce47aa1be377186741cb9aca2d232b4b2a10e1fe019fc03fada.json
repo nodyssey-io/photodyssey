@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM operation_caption_refs WHERE caption = ? AND applied = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "88da328c561adce47aa1be377186741cb9aca2d232b4b2a10e1fe019fc03fada"
+}

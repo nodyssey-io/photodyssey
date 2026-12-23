@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ref_nodes SET name_key = char(1) || number WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "621f460ddbabd3af56833c5937ac5f3737a5f687616c0ebd09a798a4691e15c9"
+}

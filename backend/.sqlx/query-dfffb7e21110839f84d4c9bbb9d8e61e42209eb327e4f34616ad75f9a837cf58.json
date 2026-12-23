@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM ref_closure WHERE descendant IN (SELECT value FROM json_each(?))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "dfffb7e21110839f84d4c9bbb9d8e61e42209eb327e4f34616ad75f9a837cf58"
+}

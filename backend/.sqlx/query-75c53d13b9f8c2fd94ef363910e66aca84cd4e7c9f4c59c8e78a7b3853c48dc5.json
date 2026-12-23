@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM media_refs WHERE media_item = ? AND origin IN ('manual', 'caption')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "75c53d13b9f8c2fd94ef363910e66aca84cd4e7c9f4c59c8e78a7b3853c48dc5"
+}

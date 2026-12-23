@@ -2,7 +2,8 @@
 // or a shared address shows the same thing.
 
 import { useNavigate, useRouter, useRouterState, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { filterSearch, libraryFilter, type LibraryFilter } from '../navigationTrail/libraryFilter';
 import type { View } from './keyboard';
 
 declare module '@tanstack/history' {
@@ -19,26 +20,28 @@ export function useViewerNavigation() {
   const depth = useRouterState({ select: (state) => state.location.state.viewerDepth ?? 0 });
   const view: View = search.photo ? (search.view ?? 'photo') : 'grid';
   const askedFullscreen = useRef(false);
+  const { date, refs, direct } = search;
+  const filter = useMemo(() => libraryFilter({ date, refs, direct }), [date, refs, direct]);
 
   const open = useCallback(
     (photo: string, screen: boolean) =>
       navigate({
         to: '/',
-        search: { date: search.date, photo, view: screen ? 'screen' : undefined },
+        search: { ...filterSearch(filter), photo, view: screen ? 'screen' : undefined },
         state: { viewerDepth: depth + 1 },
       }),
-    [navigate, search.date, depth],
+    [navigate, filter, depth],
   );
 
   const replacePhoto = useCallback(
     (photo: string | undefined, screen: boolean) =>
       navigate({
         to: '/',
-        search: { date: search.date, photo, view: screen ? 'screen' : undefined },
+        search: { ...filterSearch(filter), photo, view: screen ? 'screen' : undefined },
         state: { viewerDepth: photo ? depth : 0 },
         replace: true,
       }),
-    [navigate, search.date, depth],
+    [navigate, filter, depth],
   );
 
   const requestFullscreen = () => {
@@ -64,7 +67,8 @@ export function useViewerNavigation() {
   }, [depth, router, replacePhoto]);
 
   const setFilter = useCallback(
-    (date: string | undefined) => navigate({ to: '/', search: { date } }),
+    (next: LibraryFilter, replace = false) =>
+      navigate({ to: '/', search: filterSearch(next), replace }),
     [navigate],
   );
 
@@ -90,7 +94,7 @@ export function useViewerNavigation() {
   }, [view, leaveScreen]);
 
   return {
-    date: search.date,
+    filter,
     photo: search.photo,
     view,
     open,

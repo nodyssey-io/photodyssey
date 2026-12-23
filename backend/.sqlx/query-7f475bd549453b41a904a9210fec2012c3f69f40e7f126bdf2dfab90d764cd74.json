@@ -1,0 +1,98 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT key AS \"key!\", name_en, name_fr, icon, color,\n                  visible_to_guests AS \"visible_to_guests!: bool\",\n                  built_in AS \"built_in!: bool\"\n           FROM ref_types ORDER BY position, key",
+  "describe": {
+    "columns": [
+      {
+        "name": "key!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "name": "name_en",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "name_en"
+          }
+        }
+      },
+      {
+        "name": "name_fr",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "name_fr"
+          }
+        }
+      },
+      {
+        "name": "icon",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "icon"
+          }
+        }
+      },
+      {
+        "name": "color",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "color"
+          }
+        }
+      },
+      {
+        "name": "visible_to_guests!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "visible_to_guests"
+          }
+        }
+      },
+      {
+        "name": "built_in!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_types",
+            "name": "built_in"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7f475bd549453b41a904a9210fec2012c3f69f40e7f126bdf2dfab90d764cd74"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO media_refs (media_item, ref_node, origin, author, created_at)\n         SELECT media_item, ref_node, origin, author, created_at FROM operation_attachments\n         WHERE operation = ? AND ref_node = ? AND added = 1\n         ORDER BY media_item",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "6f85c8f4868a92a6fea1494d167a10d2603289bd001d849650f75e22ae8e7354"
+}

@@ -11,6 +11,8 @@ export interface LayoutPreferences {
   filmStrip: boolean;
   thumbnailSize: number;
   phoneColumns: number;
+  /** The description of the current ref, above the grid. */
+  refHeader: boolean;
 }
 
 const DEFAULTS: LayoutPreferences = {
@@ -19,6 +21,7 @@ const DEFAULTS: LayoutPreferences = {
   filmStrip: true,
   thumbnailSize: THUMBNAIL_SIZES.initial,
   phoneColumns: PHONE_COLUMNS.initial,
+  refHeader: true,
 };
 
 const bounded = (value: unknown, range: typeof THUMBNAIL_SIZES) =>
@@ -38,6 +41,7 @@ export function readLayoutPreferences(): LayoutPreferences {
       filmStrip: folded(stored.filmStrip),
       thumbnailSize: bounded(stored.thumbnailSize, THUMBNAIL_SIZES),
       phoneColumns: bounded(stored.phoneColumns, PHONE_COLUMNS),
+      refHeader: folded(stored.refHeader),
     };
   } catch {
     return DEFAULTS;

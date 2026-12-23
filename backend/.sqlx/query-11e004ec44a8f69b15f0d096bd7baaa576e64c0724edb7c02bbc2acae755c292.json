@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT identifier AS \"identifier!\", path AS \"path!: Vec<u8>\",\n                      available AS \"available!: bool\", last_scanned_at,\n                      (SELECT COUNT(DISTINCT media_item) FROM media_files\n                       WHERE source_directory = source_directories.identifier)\n                          AS \"item_count!: i64\"\n               FROM source_directories ORDER BY path",
+  "query": "SELECT identifier AS \"identifier!\", path AS \"path!: Vec<u8>\",\n                      available AS \"available!: bool\", last_scanned_at,\n                      (SELECT COUNT(DISTINCT media_item) FROM media_files\n                       WHERE source_directory = source_directories.identifier)\n                          AS \"item_count!: i64\",\n                      (SELECT COUNT(*) FROM annotated_items\n                       WHERE source = source_directories.identifier)\n                          AS \"annotated_item_count!: i64\"\n               FROM source_directories ORDER BY path",
   "describe": {
     "columns": [
       {
@@ -52,6 +52,12 @@
         "ordinal": 4,
         "type_info": "Integer",
         "origin": "Expression"
+      },
+      {
+        "name": "annotated_item_count!: i64",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -62,8 +68,9 @@
       false,
       false,
       true,
+      false,
       false
     ]
   },
-  "hash": "0a5603e599abf1940af10e0ff1966e1ce0dd8d0a3938fc57978113f56f0e02de"
+  "hash": "11e004ec44a8f69b15f0d096bd7baaa576e64c0724edb7c02bbc2acae755c292"
 }

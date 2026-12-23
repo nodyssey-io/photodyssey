@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM ref_aliases WHERE ref_node = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "ce58f5a11f9588b3a568600ea4f8aeb38245395a1968a10d163d9b298bb6bd0e"
+}

@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: eighth draft, 2026-12-23. Phases 0 and 1a (section 13) are implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: ninth draft, 2026-12-23. Phases 0, 1a and 2 (section 13) are implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -99,8 +99,9 @@ Country/USA                           Album/Kyoto
 - A ref is identified by **its full path**, so the two cities named Paris are different refs. A name is unique for a given type and parent, ignoring case.
 - **A parent includes its descendants.** A photo in `Tokyo - jour 1` appears in `Voyage Japon 2026`, and one in Paris appears in France. The grid offers "this level only".
 - A photo is attached only to the most precise ref; the rest follows from the tree.
-- **Short forms are accepted when typing**: `[[City/Paris]]` works if only one exists, otherwise completion asks which. On save, the text always stores the full path, so creating a second Paris later cannot change the meaning of old text. The interface displays only the last name.
-- Renaming or moving a ref rewrites the texts that mention it, in one transaction. Cycles are refused.
+- **Short forms are accepted when typing**: `[[City/Paris]]` works if only one exists, otherwise completion asks which. A path is first read from the root, then as the end of a longer path; if neither exists, the ref is created. On save, the text always stores the full path, so creating a second Paris later cannot change the meaning of old text. The interface displays only the last name.
+- Renaming, moving or merging a ref, or changing its type, rewrites the texts that mention it, in one transaction. Cycles are refused.
+- Deleting a ref leaves its name as plain text where it was linked, and hands its children to its parent. Photos are never affected.
 - A ref type may suggest a usual parent type (City in Region or Country), but nothing is enforced.
 
 Alternatives considered: *flat refs with slashes in the name* (simple, but Paris in France and in the USA have no real link to their country, and moving a sub-album is a mass rename); *several parents per ref* (more expressive, but paths are no longer unique and sharing becomes hard to predict).
@@ -114,7 +115,7 @@ Alternatives considered: *flat refs with slashes in the name* (simple, but Paris
 
 Built-in types have an English key in stored text and a **translated display name**: `Country` is shown as "Pays" in French, and typing `[[Pays/` also completes to it. User-created types have one name and optional translations. Each type has an icon and a colour.
 
-Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 1).
+Tags without a type, such as `#sunset`, are not in the requested syntax. They could be a shorthand for `#Keyword/sunset` (question 1). Until that is settled they are ordinary text; typing `#sun` still offers the matching refs of every type.
 
 ### 3.4 How a photo carries a ref
 
@@ -130,7 +131,7 @@ A photo appears under a ref whatever the origin. Several origins can coexist: re
 
 References written in a ref's own text (for example `Album/Japan 2026` mentioning `Person/Alice`) create backlinks between refs, but do not affect photos.
 
-**Unknown refs**: writing `[[Person/Bob]]` creates the ref on save, since both type and name are known. An unknown *type* is never created from text, so that a typing mistake does not add a category; the editor offers to create it. Refs without photo, text or child can be listed and cleaned up. **Merging** two refs moves everything to one and keeps the other name as an alias.
+**Unknown refs**: writing `[[Person/Bob]]` creates the ref on save, since both type and name are known. An unknown *type* is never created from text, so that a typing mistake does not add a category; the editor offers to create it. A reference that cannot be understood (unknown type, several possible refs, missing part) is saved as typed, shown as plain text and pointed out in the editor: nothing is guessed and nothing is lost. Refs without photo, text or child can be listed and cleaned up. **Merging** two refs moves everything to one and keeps the other name as an alias. Merging and deleting cannot be undone, so the interface asks first.
 
 ### 3.5 Captions and mass editing
 
@@ -138,7 +139,9 @@ Annotating means attaching refs and writing a caption, on one photo or many. A l
 
 - Applying a caption to a selection offers **replace, append, or only where empty**, and says how many existing captions are affected.
 - Each photo has its own copy: correcting one does not change the others.
-- Every mass operation is recorded with its author and previous values, and **can be undone**. With a selection of 2,000 photos, a mistake is otherwise irreparable.
+- Every mass operation is recorded with its author and previous values, and **can be undone**. With a selection of 2,000 photos, a mistake is otherwise irreparable. Undoing leaves alone the photos changed since, and says how many. Operations are kept 30 days.
+- Detaching removes `manual` and `metadata` attachments. A ref written in the caption stays until the caption changes.
+- The author of an attachment and of an operation is recorded.
 
 ### 3.6 Dates
 
@@ -157,7 +160,7 @@ Versions are the latest stable ones on 2026-12-23. Section 14 states what was ve
 | Database access | `sqlx` 0.9 | Asynchronous, SQL checked at compile time, migrations | `rusqlite`: synchronous |
 | Full-text search | SQLite FTS5 | Same transaction as the data, can ignore accents | `tantivy`: second store to synchronise |
 | API description | `utoipa` 6, `utoipa-axum` 0.3 | Generated from Rust types, feeds the TypeScript client | Hand-written OpenAPI |
-| Text parsing | `pulldown-cmark` 0.13 plus our own ref parser | Our syntax is specific and needs exact positions | `comrak` |
+| Text parsing | Our own small parser | The Markdown kept is very light, and rewriting refs needs exact positions with every other byte untouched | `pulldown-cmark` plus a ref parser |
 | Photo and video metadata | ExifTool, as an external program kept running | On the sample files it reads everything needed: lens, Lightroom keywords, time offset, Sony and Android video data | `nom-exif`: pure Rust, but limited to EXIF |
 | Decoding, resizing | `libvips` 8.19 or later, through its command or a binding (`libvips` 2.3, `rs-vips` 0.8) | One library for JPEG, JPEG XL, HEIC, WebP, AVIF and HDR JPEG; fast and frugal with memory | `image` with `fast_image_resize`: pure Rust, but neither HEIC nor HDR gain maps |
 | Video | `ffmpeg` and `ffprobe`, as external programs | Reference tool: metadata, poster image, conversion | `ffmpeg-next`: linked library, a crash would reach the server |
@@ -226,8 +229,9 @@ JSON under `/api`, described by the generated OpenAPI document.
 | `/media/{mediaIdentifier}`, `.../images/{size}`, `.../original`, `.../video` | Detail and editing, files (partial requests supported, needed to seek in a video) |
 | `/media-operations`, `.../{operationIdentifier}/undo` | Mass operations on a selection |
 | `/dates` | Year, month and day tree with counts |
-| `/ref-types`, `/refs`, `/refs/{refIdentifier}`, `.../children`, `.../backlinks`, `.../merge` | Ref tree, text, organisation |
-| `/search`, `/suggestions` | Full-text search, completion |
+| `/ref-types`, `/refs`, `/refs/{refIdentifier}`, `.../children`, `.../backlinks`, `.../counts`, `.../merge` | Ref tree, text, organisation |
+| `/ref-suggestions`, `/text-previews`, `/selection-summaries` | Completion, checking a text while it is typed, what a selection has in common |
+| `/search` | Full-text search |
 | `/source-directories`, `.../scan`, `/missing-files`, `/relocations` | Indexing and lost files |
 | `/share-links` | Create, list, change, revoke, preview |
 
@@ -265,6 +269,7 @@ Annotations belong to the `MediaItem`, never to a path.
 | Same hash at two paths | One photo with two `MediaFile` entries: duplicates are visible and annotated once |
 | Path gone, same hash found elsewhere in a scan | Relocated automatically |
 | Same path, new hash | Same photo, changed file (edited by another program): images and metadata are refreshed, annotations kept |
+| Same path, new hash that another photo already has | The two become one: attachments are united and the captions kept, one after the other |
 | Path gone, nothing found | `missing`; the photo stays visible thanks to its generated images |
 | Whole source directory missing or empty | Scan suspended and reported: probably an unmounted disk. **Nothing is marked missing** |
 
@@ -278,7 +283,7 @@ The admin picks another directory tree on the server, inside roots allowed in th
 - **same name, different hash**: shown side by side with the known image, confirmed one by one;
 - several candidates: the admin chooses.
 
-If the photos are not in an indexed source directory, the application offers to add it. A photo that is lost for good can be removed from the index; this is the only case where annotations are deleted, and it is always explicit.
+If the photos are not in an indexed source directory, the application offers to add it. A photo that is lost for good can be removed from the index; annotations are deleted only then, or when a source directory is removed from the index. Both are explicit, and removing a directory first says how many annotated photos it concerns.
 
 ### 7.4 Generated images
 
@@ -319,9 +324,9 @@ Capture date, camera, lens, exposure, dimensions and coordinates have their own 
 
 **Files without any metadata**, such as the sample JPEG XL files, go to "Undated".
 
-**Keywords** (IPTC and XMP, as written by Lightroom) become `Keyword` refs with the `metadata` origin (D19). The admin can then turn `Keyword/Japon` into `Country/Japon` once, by a merge: the mapping table below makes later imports follow.
+**Keywords** (IPTC and XMP, as written by Lightroom) become `Keyword` refs with the `metadata` origin (D19). The admin can then turn `Keyword/Japon` into `Country/Japon` once, by changing its type or by a merge: the mapping table below makes later imports follow. Keywords are read flat; the Lightroom keyword hierarchy is not.
 
-`Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. The same phone can have two names: the samples give `Xiaomi 14` in photos and `23127PN0CG` in videos. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
+`Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction, and a deleted ref is not created again. The same phone can have two names: the samples give `Xiaomi 14` in photos and `23127PN0CG` in videos. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
 
 **Backup**: a scheduled consistent copy of the database. Generated images can be rebuilt. raidz1 survives the loss of one disk, but not a deletion, a theft or a fire: the database copy, like the originals, should also go to another machine.
 
@@ -562,9 +567,9 @@ Each phase is usable, in both languages, with its tests.
 | 0. Foundation | Both projects, continuous integration, language settings, accounts, password sign-in, `IdentityProvider` interface | An empty application runs in both languages |
 | 1a. Library | Source directories, scanning, metadata, generated images with HDR, video posters, date tree, grid, full page, film strip, keyboard, mobile viewer | A real library can be browsed |
 | 1b. Moving pictures | 1080p videos on demand, motion clips, container image | Videos can be watched from outside |
-| 2. Refs | Types, hierarchy, attaching to a selection, captions, `Camera` and `Lens`, ref texts, undo, navigation trail | Photos can be organised with refs |
+| 2. Refs | Types, hierarchy, attaching to a selection, captions, `Camera` and `Lens`, ref texts, undo, navigation trail, ref merging | Photos can be organised with refs |
 | 3. Sharing | Share links, guest projection, mobile guest interface, Cloudflare Access, isolation suite | An album can safely be sent to someone |
-| 4. Comfort | Search, passkeys, missing file relocation, ref merging | |
+| 4. Comfort | Search, passkeys, missing file relocation, list of unused refs | |
 | Later | Ratings, favourites or rejects, Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
 
 `MediaItem`, `MediaFile`, ref paths and `GuestScope` are designed from the start, because changing them later is costly.
@@ -578,6 +583,8 @@ Each phase is usable, in both languages, with its tests.
 The user confirmed the HDR look in Chrome on an HDR screen. A real HEIC file from an Android phone is read and converted correctly.
 
 **Phase 1a**, on the same files and on synthetic libraries of 300,000 items on a recent Mac: date tree and timeline in about 30 ms, a month of 5,000 photos in 22 ms, no dropped frames when scrolling in Chromium.
+
+**Phase 2**, on a synthetic library of 300,000 items, 20,000 refs and 1.5 million attachments: a ref section in 18 ms, completion in 33 ms, attaching a ref to 50,000 photos in 1.5 s, a filtered timeline in about 10 ms for ordinary refs and 200 to 260 ms for a ref of 120,000 photos. Writing a caption on 50,000 photos, or renaming a ref mentioned in 50,000 captions, takes 6 to 8 s, during which other writes wait.
 
 **Known limits**: HDR HEIC files from an iPhone are shown in standard range; a turned gain-map JPEG loses the camera's own standard rendition; a separate dataset unmounted *inside* a source directory makes its photos `missing` until it returns, without losing anything.
 

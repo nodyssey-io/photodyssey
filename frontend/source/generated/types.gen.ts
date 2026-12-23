@@ -32,7 +32,49 @@ export type AdminSession = {
     expiresAt: string;
 };
 
+export type AnnotatedText = {
+    content: Array<ContentNode>;
+    issues: Array<TextIssue>;
+    raw: string;
+    tags: Array<RefLabel>;
+};
+
+export type CaptionChange = {
+    revision: number;
+    text: string;
+};
+
+export type CaptionMode = 'replace' | 'append' | 'fillEmpty';
+
 export type CapturePrecision = 'year' | 'month' | 'day' | 'instant';
+
+export type ContentNode = {
+    children: Array<ContentNode>;
+    kind: 'paragraph';
+} | {
+    kind: 'text';
+    text: string;
+} | {
+    kind: 'lineBreak';
+} | {
+    children: Array<ContentNode>;
+    kind: 'emphasis';
+} | {
+    children: Array<ContentNode>;
+    kind: 'strong';
+} | {
+    items: Array<Array<ContentNode>>;
+    kind: 'list';
+    ordered: boolean;
+} | {
+    address: string;
+    children: Array<ContentNode>;
+    kind: 'webLink';
+} | {
+    kind: 'refLink';
+    label: string | null;
+    refNode: RefLabel;
+};
 
 export type DateTree = {
     totalCount: number;
@@ -72,6 +114,8 @@ export type IdentityProviderList = {
     identityProviders: Array<IdentityProvider>;
 };
 
+export type ImageSize = 'thumbnail' | 'preview' | 'full';
+
 export type IndexingFailure = {
     path: string;
     reason: IndexingFailureReason;
@@ -97,9 +141,23 @@ export type IndexingStatus = {
 
 export type LanguageCode = 'fr' | 'en';
 
+export type MediaAction = {
+    kind: 'attach';
+    refs: Array<string>;
+} | {
+    kind: 'detach';
+    refs: Array<string>;
+} | {
+    kind: 'caption';
+    mode: CaptionMode;
+    text: string;
+};
+
 export type MediaDetail = MediaSummary & {
     aperture: number | null;
     camera: string | null;
+    caption: AnnotatedText;
+    captionRevision: number;
     captureDateUncertain: boolean;
     captureOffsetMinutes: number | null;
     capturePrecision: CapturePrecision | null;
@@ -109,6 +167,7 @@ export type MediaDetail = MediaSummary & {
     latitude: number | null;
     lens: string | null;
     longitude: number | null;
+    refs: Array<MediaRefEntry>;
     sensitivity: number | null;
 };
 
@@ -121,6 +180,39 @@ export type MediaFile = {
 export type MediaFileStatus = 'present' | 'missing';
 
 export type MediaKind = 'photo' | 'video';
+
+export type MediaOperationRequest = {
+    action: MediaAction;
+    selection: MediaSelection;
+};
+
+export type MediaOperationResult = {
+    changedCount: number;
+    /**
+     * Absent when nothing changed.
+     */
+    identifier: string | null;
+    /**
+     * Items that still carry a detached ref, through their caption.
+     */
+    stillCarriedCount: number;
+};
+
+export type MediaRefEntry = {
+    origins: Array<RefOrigin>;
+    refNode: RefLabel;
+};
+
+export type MediaSelection = {
+    identifiers: Array<string>;
+    kind: 'list';
+} | {
+    date: string | null;
+    direct: boolean;
+    excluded: Array<string>;
+    kind: 'filter';
+    refs: Array<string>;
+};
 
 export type MediaSummary = {
     capturedAtLocal: string | null;
@@ -144,6 +236,24 @@ export type MonthCount = {
     month: number;
 };
 
+export type NewRef = {
+    name: string;
+    parent: string | null;
+    refType: string;
+};
+
+export type NewRefSegment = {
+    name: string;
+    refType: string;
+};
+
+export type NewRefType = {
+    color: RefColor;
+    icon: RefIcon;
+    key: string;
+    names: RefTypeNames;
+};
+
 export type PasswordChangeRequest = {
     currentPassword: string;
     newPassword: string;
@@ -152,6 +262,12 @@ export type PasswordChangeRequest = {
 export type PasswordSignInRequest = {
     password: string;
     username: string;
+};
+
+export type PendingRef = {
+    ancestors: Array<NewRefSegment>;
+    name: string;
+    refType: string;
 };
 
 /**
@@ -164,9 +280,138 @@ export type Problem = {
     type: string;
 };
 
-export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'path_not_allowed' | 'directory_not_found' | 'source_directory_overlaps' | 'image_not_available' | 'original_missing' | 'internal_error';
+export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'path_not_allowed' | 'directory_not_found' | 'source_directory_overlaps' | 'image_not_available' | 'original_missing' | 'ref_type_exists' | 'ref_type_in_use' | 'ref_exists' | 'revision_conflict' | 'ref_cycle' | 'invalid_name' | 'text_too_long' | 'operation_already_undone' | 'internal_error';
+
+export type RefAncestor = {
+    identifier: string;
+    name: string;
+    refType: string;
+};
+
+export type RefChange = {
+    aliases: Array<string>;
+    cover: string | null;
+    description: string;
+    name: string;
+    parent: string | null;
+    refType: string;
+    revision: number;
+};
+
+export type RefColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
+
+export type RefCounts = {
+    /**
+     * Items carrying the ref inside the filter.
+     */
+    here: number;
+    library: number;
+};
+
+export type RefDetail = RefEntry & {
+    cover: MediaSummary | null;
+    description: AnnotatedText;
+    revision: number;
+};
+
+export type RefEntry = RefLabel & {
+    aliases: Array<string>;
+    childCount: number;
+    /**
+     * Distinct items carrying the ref or a descendant.
+     */
+    mediaCount: number;
+};
+
+export type RefIcon = 'album' | 'country' | 'region' | 'city' | 'place' | 'person' | 'animal' | 'event' | 'activity' | 'camera' | 'lens' | 'photographer' | 'keyword' | 'tag' | 'star' | 'heart';
+
+export type RefLabel = {
+    /**
+     * From the root to the direct parent.
+     */
+    ancestors: Array<RefAncestor>;
+    identifier: string;
+    name: string;
+    /**
+     * The key of the type.
+     */
+    refType: string;
+};
+
+export type RefLabelList = {
+    refs: Array<RefLabel>;
+};
+
+export type RefList = {
+    refs: Array<RefEntry>;
+};
+
+export type RefMerge = {
+    into: string;
+};
+
+export type RefOrigin = 'manual' | 'caption' | 'metadata';
+
+export type RefSuggestion = RefEntry & {
+    matchedAlias: string | null;
+};
+
+export type RefSuggestionList = {
+    refs: Array<RefSuggestion>;
+};
+
+export type RefType = {
+    builtIn: boolean;
+    color: RefColor;
+    icon: RefIcon;
+    key: string;
+    names: RefTypeNames;
+    refCount: number;
+    visibleToGuests: boolean;
+};
+
+export type RefTypeChange = {
+    color: RefColor;
+    icon: RefIcon;
+    names: RefTypeNames;
+    visibleToGuests: boolean;
+};
+
+export type RefTypeList = {
+    refTypes: Array<RefType>;
+};
+
+export type RefTypeNames = {
+    en: string | null;
+    fr: string | null;
+};
+
+export type SelectionRef = {
+    /**
+     * Items on which it has a manual or metadata origin.
+     */
+    detachableCount: number;
+    itemCount: number;
+    refNode: RefLabel;
+};
+
+export type SelectionSummary = {
+    captionedCount: number;
+    commonCaption: AnnotatedText | null;
+    itemCount: number;
+    refCount: number;
+    refs: Array<SelectionRef>;
+};
+
+export type SelectionSummaryRequest = {
+    selection: MediaSelection;
+};
 
 export type SourceDirectory = {
+    /**
+     * Items that removing it would lose and that have a caption or a ref attached by hand.
+     */
+    annotatedItemCount: number;
     identifier: string;
     itemCount: number;
     lastScannedAt: string | null;
@@ -180,6 +425,30 @@ export type SourceDirectoryList = {
 };
 
 export type SourceDirectoryState = 'available' | 'unavailable';
+
+export type TextIssue = {
+    /**
+     * The refs that a path could mean, when it is ambiguous.
+     */
+    candidates: Array<RefLabel>;
+    code: TextIssueCode;
+    end: number;
+    /**
+     * Offsets in UTF-16 units of `raw`.
+     */
+    start: number;
+};
+
+export type TextIssueCode = 'unknown_ref_type' | 'ambiguous_ref' | 'malformed_ref';
+
+export type TextPreview = {
+    newRefs: Array<PendingRef>;
+    text: AnnotatedText;
+};
+
+export type TextPreviewRequest = {
+    text: string;
+};
 
 export type Timeline = {
     months: Array<TimelineMonthCount>;
@@ -197,6 +466,11 @@ export type TimelineMonthCount = {
      * `2026-07` or `undated`.
      */
     month: string;
+};
+
+export type UndoResult = {
+    changedCount: number;
+    skippedCount: number;
 };
 
 export type UpdateIndexingStatusRequest = {
@@ -387,6 +661,53 @@ export type UpdateIndexingStatusResponses = {
 
 export type UpdateIndexingStatusResponse = UpdateIndexingStatusResponses[keyof UpdateIndexingStatusResponses];
 
+export type ApplyMediaOperationData = {
+    body: MediaOperationRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/media-operations';
+};
+
+export type ApplyMediaOperationErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type ApplyMediaOperationError = ApplyMediaOperationErrors[keyof ApplyMediaOperationErrors];
+
+export type ApplyMediaOperationResponses = {
+    200: MediaOperationResult;
+};
+
+export type ApplyMediaOperationResponse = ApplyMediaOperationResponses[keyof ApplyMediaOperationResponses];
+
+export type UndoMediaOperationData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/media-operations/{identifier}/undo';
+};
+
+export type UndoMediaOperationErrors = {
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    500: Problem;
+};
+
+export type UndoMediaOperationError = UndoMediaOperationErrors[keyof UndoMediaOperationErrors];
+
+export type UndoMediaOperationResponses = {
+    200: UndoResult;
+};
+
+export type UndoMediaOperationResponse = UndoMediaOperationResponses[keyof UndoMediaOperationResponses];
+
 export type GetMediaItemData = {
     body?: never;
     path: {
@@ -410,11 +731,37 @@ export type GetMediaItemResponses = {
 
 export type GetMediaItemResponse = GetMediaItemResponses[keyof GetMediaItemResponses];
 
+export type UpdateCaptionData = {
+    body: CaptionChange;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/media/{identifier}/caption';
+};
+
+export type UpdateCaptionErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type UpdateCaptionError = UpdateCaptionErrors[keyof UpdateCaptionErrors];
+
+export type UpdateCaptionResponses = {
+    200: MediaDetail;
+};
+
+export type UpdateCaptionResponse = UpdateCaptionResponses[keyof UpdateCaptionResponses];
+
 export type GetMediaImageData = {
     body?: never;
     path: {
         identifier: string;
-        size: unknown;
+        size: ImageSize;
     };
     query?: {
         /**
@@ -462,6 +809,380 @@ export type GetMediaOriginalResponses = {
 };
 
 export type GetMediaOriginalResponse = GetMediaOriginalResponses[keyof GetMediaOriginalResponses];
+
+export type SuggestRefsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        text?: string;
+        /**
+         * 20 by default, 50 at most.
+         */
+        limit?: number;
+    };
+    url: '/api/admin/ref-suggestions';
+};
+
+export type SuggestRefsErrors = {
+    400: Problem;
+    401: Problem;
+    500: Problem;
+};
+
+export type SuggestRefsError = SuggestRefsErrors[keyof SuggestRefsErrors];
+
+export type SuggestRefsResponses = {
+    200: RefSuggestionList;
+};
+
+export type SuggestRefsResponse = SuggestRefsResponses[keyof SuggestRefsResponses];
+
+export type ListRefTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/ref-types';
+};
+
+export type ListRefTypesErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type ListRefTypesError = ListRefTypesErrors[keyof ListRefTypesErrors];
+
+export type ListRefTypesResponses = {
+    200: RefTypeList;
+};
+
+export type ListRefTypesResponse = ListRefTypesResponses[keyof ListRefTypesResponses];
+
+export type CreateRefTypeData = {
+    body: NewRefType;
+    path?: never;
+    query?: never;
+    url: '/api/admin/ref-types';
+};
+
+export type CreateRefTypeErrors = {
+    400: Problem;
+    401: Problem;
+    409: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type CreateRefTypeError = CreateRefTypeErrors[keyof CreateRefTypeErrors];
+
+export type CreateRefTypeResponses = {
+    201: RefType;
+};
+
+export type CreateRefTypeResponse = CreateRefTypeResponses[keyof CreateRefTypeResponses];
+
+export type DeleteRefTypeData = {
+    body?: never;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/api/admin/ref-types/{key}';
+};
+
+export type DeleteRefTypeErrors = {
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    500: Problem;
+};
+
+export type DeleteRefTypeError = DeleteRefTypeErrors[keyof DeleteRefTypeErrors];
+
+export type DeleteRefTypeResponses = {
+    204: void;
+};
+
+export type DeleteRefTypeResponse = DeleteRefTypeResponses[keyof DeleteRefTypeResponses];
+
+export type UpdateRefTypeData = {
+    body: RefTypeChange;
+    path: {
+        key: string;
+    };
+    query?: never;
+    url: '/api/admin/ref-types/{key}';
+};
+
+export type UpdateRefTypeErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type UpdateRefTypeError = UpdateRefTypeErrors[keyof UpdateRefTypeErrors];
+
+export type UpdateRefTypeResponses = {
+    200: RefType;
+};
+
+export type UpdateRefTypeResponse = UpdateRefTypeResponses[keyof UpdateRefTypeResponses];
+
+export type ListRefsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The key of a type.
+         */
+        type: string;
+    };
+    url: '/api/admin/refs';
+};
+
+export type ListRefsErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListRefsError = ListRefsErrors[keyof ListRefsErrors];
+
+export type ListRefsResponses = {
+    200: RefList;
+};
+
+export type ListRefsResponse = ListRefsResponses[keyof ListRefsResponses];
+
+export type CreateRefData = {
+    body: NewRef;
+    path?: never;
+    query?: never;
+    url: '/api/admin/refs';
+};
+
+export type CreateRefErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type CreateRefError = CreateRefErrors[keyof CreateRefErrors];
+
+export type CreateRefResponses = {
+    201: RefDetail;
+};
+
+export type CreateRefResponse = CreateRefResponses[keyof CreateRefResponses];
+
+export type DeleteRefData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}';
+};
+
+export type DeleteRefErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type DeleteRefError = DeleteRefErrors[keyof DeleteRefErrors];
+
+export type DeleteRefResponses = {
+    204: void;
+};
+
+export type DeleteRefResponse = DeleteRefResponses[keyof DeleteRefResponses];
+
+export type GetRefData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}';
+};
+
+export type GetRefErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetRefError = GetRefErrors[keyof GetRefErrors];
+
+export type GetRefResponses = {
+    200: RefDetail;
+};
+
+export type GetRefResponse = GetRefResponses[keyof GetRefResponses];
+
+export type UpdateRefData = {
+    body: RefChange;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}';
+};
+
+export type UpdateRefErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    409: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type UpdateRefError = UpdateRefErrors[keyof UpdateRefErrors];
+
+export type UpdateRefResponses = {
+    200: RefDetail;
+};
+
+export type UpdateRefResponse = UpdateRefResponses[keyof UpdateRefResponses];
+
+export type ListRefBacklinksData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}/backlinks';
+};
+
+export type ListRefBacklinksErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListRefBacklinksError = ListRefBacklinksErrors[keyof ListRefBacklinksErrors];
+
+export type ListRefBacklinksResponses = {
+    200: RefLabelList;
+};
+
+export type ListRefBacklinksResponse = ListRefBacklinksResponses[keyof ListRefBacklinksResponses];
+
+export type ListRefChildrenData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}/children';
+};
+
+export type ListRefChildrenErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListRefChildrenError = ListRefChildrenErrors[keyof ListRefChildrenErrors];
+
+export type ListRefChildrenResponses = {
+    200: RefList;
+};
+
+export type ListRefChildrenResponse = ListRefChildrenResponses[keyof ListRefChildrenResponses];
+
+export type GetRefCountsData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
+    };
+    url: '/api/admin/refs/{identifier}/counts';
+};
+
+export type GetRefCountsErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetRefCountsError = GetRefCountsErrors[keyof GetRefCountsErrors];
+
+export type GetRefCountsResponses = {
+    200: RefCounts;
+};
+
+export type GetRefCountsResponse = GetRefCountsResponses[keyof GetRefCountsResponses];
+
+export type MergeRefData = {
+    body: RefMerge;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/refs/{identifier}/merge';
+};
+
+export type MergeRefErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type MergeRefError = MergeRefErrors[keyof MergeRefErrors];
+
+export type MergeRefResponses = {
+    200: RefDetail;
+};
+
+export type MergeRefResponse = MergeRefResponses[keyof MergeRefResponses];
+
+export type SummarizeSelectionData = {
+    body: SelectionSummaryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/selection-summaries';
+};
+
+export type SummarizeSelectionErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type SummarizeSelectionError = SummarizeSelectionErrors[keyof SummarizeSelectionErrors];
+
+export type SummarizeSelectionResponses = {
+    200: SelectionSummary;
+};
+
+export type SummarizeSelectionResponse = SummarizeSelectionResponses[keyof SummarizeSelectionResponses];
 
 export type SignOutData = {
     body?: never;
@@ -618,6 +1339,28 @@ export type ScanSourceDirectoryResponses = {
     202: unknown;
 };
 
+export type PreviewTextData = {
+    body: TextPreviewRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/text-previews';
+};
+
+export type PreviewTextErrors = {
+    400: Problem;
+    401: Problem;
+    422: Problem;
+    500: Problem;
+};
+
+export type PreviewTextError = PreviewTextErrors[keyof PreviewTextErrors];
+
+export type PreviewTextResponses = {
+    200: TextPreview;
+};
+
+export type PreviewTextResponse = PreviewTextResponses[keyof PreviewTextResponses];
+
 export type GetTimelineData = {
     body?: never;
     path?: never;
@@ -626,6 +1369,15 @@ export type GetTimelineData = {
          * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
          */
         date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
     };
     url: '/api/admin/timeline';
 };
@@ -657,6 +1409,15 @@ export type GetTimelineMonthData = {
          * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
          */
         date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
     };
     url: '/api/admin/timeline/{month}';
 };

@@ -10,6 +10,7 @@ import {
 } from 'react-aria-components';
 import { useIntl } from 'react-intl';
 import { useLocalization } from '../../localization/context';
+import { useStepModifier } from '../navigationTrail/useStepModifier';
 import { ancestorKeys, type DateNode } from './dateTree';
 import styles from './DateTreeView.module.css';
 import { matchesMedia } from './useMediaQuery';
@@ -17,20 +18,27 @@ import { matchesMedia } from './useMediaQuery';
 interface DateTreeViewProps {
   nodes: DateNode[];
   chosen: string | undefined;
-  onChoose: (key: string) => void;
+  /** `add` when the date is to join the view instead of replacing it. */
+  onChoose: (key: string, add: boolean) => void;
+  /** As tall as its rows, up to a limit, for what comes below to be seen. */
+  bounded: boolean;
 }
 
 const layoutOptions = { rowHeight: 32 };
 const touchLayoutOptions = { rowHeight: 44 };
 
 /** Year, month and day, with counts. Only the rows in view exist in the page. */
-export function DateTreeView({ nodes, chosen, onChoose }: DateTreeViewProps) {
+export function DateTreeView({ nodes, chosen, onChoose, bounded }: DateTreeViewProps) {
   const intl = useIntl();
   const { dates, numbers } = useLocalization();
   const [expanded, setExpanded] = useState<Set<Key>>(
     () => new Set<Key>(chosen ? ancestorKeys(chosen) : nodes.slice(0, 1).map((node) => node.key)),
   );
   const coarse = matchesMedia('(pointer: coarse)');
+  const modifier = useStepModifier();
+  const options = coarse ? touchLayoutOptions : layoutOptions;
+  const rows = (list: readonly DateNode[]): number =>
+    list.reduce((sum, node) => sum + 1 + (expanded.has(node.key) ? rows(node.children) : 0), 0);
 
   const label = (node: DateNode) => {
     switch (node.label.kind) {
@@ -78,19 +86,25 @@ export function DateTreeView({ nodes, chosen, onChoose }: DateTreeViewProps) {
   );
 
   return (
-    <Virtualizer layout={ListLayout} layoutOptions={coarse ? touchLayoutOptions : layoutOptions}>
-      <Tree
-        aria-label={intl.formatMessage({ id: 'library.dates' })}
-        className={styles.tree ?? ''}
-        selectionMode="none"
-        expandedKeys={expanded}
-        onExpandedChange={setExpanded}
-        onAction={(key) => {
-          onChoose(String(key));
-        }}
-      >
-        {nodes.map(item)}
-      </Tree>
-    </Virtualizer>
+    <div
+      className={bounded ? styles.bounded : styles.filling}
+      style={bounded ? { height: rows(nodes) * options.rowHeight } : undefined}
+      {...modifier.handlers}
+    >
+      <Virtualizer layout={ListLayout} layoutOptions={options}>
+        <Tree
+          aria-label={intl.formatMessage({ id: 'library.dates' })}
+          className={styles.tree ?? ''}
+          selectionMode="none"
+          expandedKeys={expanded}
+          onExpandedChange={setExpanded}
+          onAction={(key) => {
+            onChoose(String(key), modifier.held.current);
+          }}
+        >
+          {nodes.map(item)}
+        </Tree>
+      </Virtualizer>
+    </div>
   );
 }

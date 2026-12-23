@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT ref_nodes.number AS \"number!\", ref_nodes.description AS \"text!\",\n                  description_mentions.target AS \"target?\"\n           FROM ref_nodes\n           LEFT JOIN description_mentions ON description_mentions.source = ref_nodes.number\n           WHERE ref_nodes.number IN (SELECT value FROM json_each(?1))\n              OR ref_nodes.number IN (\n                  SELECT source FROM description_mentions\n                  WHERE target IN (SELECT value FROM json_each(?2)))",
+  "describe": {
+    "columns": [
+      {
+        "name": "number!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "name": "text!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "target?",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "description_mentions",
+            "name": "target"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "765e0f0c14320fa6611860e16fd6656a6afc073287c841105147f2644bfcd6ba"
+}

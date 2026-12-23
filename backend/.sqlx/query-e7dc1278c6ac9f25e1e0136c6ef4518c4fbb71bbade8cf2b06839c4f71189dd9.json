@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items SET caption = ?, caption_revision = caption_revision + 1\n                     WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "e7dc1278c6ac9f25e1e0136c6ef4518c4fbb71bbade8cf2b06839c4f71189dd9"
+}

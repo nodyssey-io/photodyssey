@@ -13,6 +13,7 @@ export interface Localization {
   language: Language;
   dates: DateFormatter;
   numbers: NumberFormatter;
+  compareNames: (first: string, second: string) => number;
   /** Changes the settings kept in the browser, which apply where the account makes no choice. */
   changeStoredSettings: (changes: Partial<LocalizationSettings>) => void;
 }

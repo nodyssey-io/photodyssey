@@ -22,6 +22,8 @@ describe('keyboard table', () => {
     [' ', { kind: 'toggleScreen' }],
     ['Tab', { kind: 'togglePanels' }],
     ['Escape', { kind: 'back' }],
+    ['r', { kind: 'attach' }],
+    ['C', { kind: 'caption' }],
     ['?', { kind: 'help' }],
   ])('reads %j in the grid', (key, command) => {
     expect(commandForKey(stroke(key), 'grid')).toEqual(command);
@@ -42,6 +44,13 @@ describe('keyboard table', () => {
     }
     expect(commandForKey(stroke('g', { metaKey: true }), 'grid')).toBeNull();
     expect(commandForKey(stroke('ArrowLeft', { altKey: true }), 'photo')).toBeNull();
+  });
+
+  it('undoes with Command or Control + Z, but leaves redoing alone', () => {
+    expect(commandForKey(stroke('z', { metaKey: true }), 'grid')).toEqual({ kind: 'undo' });
+    expect(commandForKey(stroke('z', { ctrlKey: true }), 'photo')).toEqual({ kind: 'undo' });
+    expect(commandForKey(stroke('Z', { metaKey: true, shiftKey: true }), 'grid')).toBeNull();
+    expect(commandForKey(stroke('z', { metaKey: true }), 'grid', true)).toBeNull();
   });
 
   it('has no up and down in full page, and leaves Shift + Tab as a way out', () => {

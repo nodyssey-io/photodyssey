@@ -131,7 +131,7 @@ export class SyntheticLibrary {
     };
   }
 
-  private matching(date: string | null) {
+  private matching(date: string | null, keep?: (number: number) => boolean) {
     const result: { month: string; numbers: number[] }[] = [];
     this.months.forEach(({ month, count }, monthIndex) => {
       if (date && !month.startsWith(date.slice(0, 7)) && !date.startsWith(month)) return;
@@ -142,21 +142,27 @@ export class SyntheticLibrary {
       if (date?.length === 10) {
         numbers = numbers.filter((number) => this.item(number).capturedAtLocal?.startsWith(date));
       }
+      if (keep) numbers = numbers.filter(keep);
       if (numbers.length > 0) result.push({ month, numbers });
     });
     return result;
   }
 
-  timeline(date: string | null) {
+  /** The numbers of the items of a date that pass the test. */
+  numbers(date: string | null, keep?: (number: number) => boolean): number[] {
+    return this.matching(date, keep).flatMap((each) => each.numbers);
+  }
+
+  timeline(date: string | null, keep?: (number: number) => boolean) {
     const months =
-      date?.length === 10
-        ? this.matching(date).map(({ month, numbers }) => ({ month, count: numbers.length }))
+      keep || date?.length === 10
+        ? this.matching(date, keep).map(({ month, numbers }) => ({ month, count: numbers.length }))
         : this.months.filter(({ month }) => !date || month.startsWith(date) || date === month);
     return { totalCount: months.reduce((sum, month) => sum + month.count, 0), months };
   }
 
-  month(month: string, date: string | null) {
-    const found = this.matching(date).find((each) => each.month === month);
+  month(month: string, date: string | null, keep?: (number: number) => boolean) {
+    const found = this.matching(date, keep).find((each) => each.month === month);
     return { month, items: (found?.numbers ?? []).map((number) => this.item(number)) };
   }
 

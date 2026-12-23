@@ -215,6 +215,46 @@ test('an empty library leads to the source directories', async ({ page, backend 
   await expect(page.getByRole('listitem', { name: '/photos/holidays' })).toBeHidden();
 });
 
+test('removing a directory says what annotations are deleted with it', async ({
+  page,
+  backend,
+}) => {
+  await page.goto('/settings');
+  const remove = page.getByRole('button', { name: 'Retirer /photos/synthetic' });
+  await expect(remove).toBeVisible();
+  // Annotated after the list was read: the dialog counts again.
+  backend.sourceDirectories = backend.sourceDirectories.map((directory) => ({
+    ...directory,
+    annotatedItemCount: 1204,
+  }));
+  await remove.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(
+    'Les légendes et références de 1\u202f204 photos seront définitivement supprimées.',
+  );
+  await expect(
+    dialog.getByRole('button', {
+      name: 'Retirer et supprimer les légendes et références de 1\u202f204 photos',
+    }),
+  ).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+
+  backend.sourceDirectories = backend.sourceDirectories.map((directory) => ({
+    ...directory,
+    annotatedItemCount: 1,
+  }));
+  await remove.click();
+  await expect(dialog).toContainText(
+    'Les légendes et références de 1 photo seront définitivement supprimées.',
+  );
+  await dialog
+    .getByRole('button', {
+      name: 'Retirer et supprimer les légendes et références de 1 photo',
+    })
+    .click();
+  await expect(page.getByRole('listitem', { name: '/photos/synthetic' })).toBeHidden();
+});
+
 test('nothing is polled when there is no work', async ({ page, backend }) => {
   await page.goto('/');
   await expect(cell(page, 0)).toBeVisible();

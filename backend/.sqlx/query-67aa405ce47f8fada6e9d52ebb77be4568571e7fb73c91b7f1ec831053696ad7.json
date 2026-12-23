@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT description, cover, revision FROM ref_nodes WHERE number = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "description",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "cover",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "cover"
+          }
+        }
+      },
+      {
+        "name": "revision",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "ref_nodes",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "67aa405ce47f8fada6e9d52ebb77be4568571e7fb73c91b7f1ec831053696ad7"
+}

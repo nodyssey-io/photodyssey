@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE operations SET undone = 1 WHERE number = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "fb20e8c6103afc428e1e0f1ca4533362f5dfb13c19e047b60c56f94da8b5c804"
+}

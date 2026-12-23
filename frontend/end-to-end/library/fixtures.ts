@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
+import { MockRefs } from './mockRefs.ts';
 import { numberOf, ordinaryMonths, picture, SyntheticLibrary } from './syntheticLibrary.ts';
 
 const frontend = join(import.meta.dirname, '..', '..');
@@ -60,11 +61,13 @@ export class MockBackend {
       identifier: '11111111-1111-4111-8111-111111111111',
       path: '/photos/synthetic',
       itemCount: ordinaryMonths.reduce((sum, month) => sum + month.count, 0),
+      annotatedItemCount: 0,
       state: 'available',
       scanning: false,
       lastScannedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
     },
   ];
+  readonly refs = new MockRefs(() => this.library);
   indexing = { state: 'idle', pendingCount: 0, processedCount: 0, failedCount: 0 };
   failures: { path: string; reason: string }[] = [];
 
@@ -90,8 +93,16 @@ export class MockBackend {
       });
     }
     if (path === '/dates') return json(this.library.dates());
-    if (path === '/timeline') return json(this.library.timeline(date));
-    if (path.startsWith('/timeline/')) return json(this.library.month(path.slice(10), date));
+    const keep = this.refs.filter(url.searchParams);
+    if (keep === 'unknown') {
+      return json({ type: 'about:blank', title: 'not_found', status: 404, code: 'not_found' }, 404);
+    }
+    if (path === '/timeline') return json(this.library.timeline(date, keep));
+    if (path.startsWith('/timeline/')) return json(this.library.month(path.slice(10), date, keep));
+    const answer = this.refs.handle(method, path, url.searchParams, () => request.postDataJSON());
+    if (answer) {
+      return answer.body === undefined ? empty(answer.status) : json(answer.body, answer.status);
+    }
 
     const image = /^\/media\/([^/]+)\/images\/(\w+)$/.exec(path);
     if (image) {
@@ -106,7 +117,7 @@ export class MockBackend {
       });
     }
     const media = /^\/media\/([^/]+)$/.exec(path);
-    if (media) return json(this.library.detail(numberOf(media[1] ?? '')));
+    if (media) return json(this.refs.detail(numberOf(media[1] ?? '')));
 
     if (path === '/source-directories' && method === 'GET') {
       return json({ sourceDirectories: this.sourceDirectories });
@@ -117,6 +128,7 @@ export class MockBackend {
         identifier: '33333333-3333-4333-8333-333333333333',
         path: added,
         itemCount: 0,
+        annotatedItemCount: 0,
         state: 'available',
         scanning: true,
         lastScannedAt: null as unknown as string,
