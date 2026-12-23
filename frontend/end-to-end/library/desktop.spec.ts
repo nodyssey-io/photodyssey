@@ -261,3 +261,35 @@ test('nothing is polled when there is no work', async ({ page, backend }) => {
   await page.waitForTimeout(4500);
   expect(backend.requests.filter((request) => request.includes('indexing-status'))).toHaveLength(1);
 });
+
+test('a photo reached in full screen does not come back in place of the next ones', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await cell(page, 0).dblclick();
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(0));
+  await page.keyboard.press('Space');
+  await expect(viewer(page)).toHaveAttribute('data-view', 'screen');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(2));
+  await page.keyboard.press('Space');
+  await expect(viewer(page)).toHaveAttribute('data-view', 'photo');
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(2));
+  await expect(page).toHaveURL(new RegExp(identifierOf(2)));
+
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(3));
+  await page.keyboard.press('g');
+  await expect(viewer(page)).toBeHidden();
+  await cell(page, 5).dblclick();
+  await expect(page).toHaveURL(new RegExp(identifierOf(5)));
+  await page.waitForTimeout(300);
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(5));
+
+  // Faster than the address can follow.
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowRight');
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(17));
+  await page.waitForTimeout(300);
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(17));
+});

@@ -30,6 +30,8 @@ export function useCursor(
   if (address.photo !== photo || address.view !== view) {
     setAddress({ photo, view });
     const known = cursor?.identifier;
+    // Only for the address it was meant for: kept longer, it would replace every later photo.
+    setCarried(null);
     if (!photo || photo === known) {
       setWanted(null);
     } else if (address.view === 'screen' && view === 'photo' && known) {
