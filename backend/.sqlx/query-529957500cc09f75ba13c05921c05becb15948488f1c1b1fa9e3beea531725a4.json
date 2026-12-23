@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE indexing_state SET processed_count = 0 WHERE NOT EXISTS\n             (SELECT 1 FROM indexing_jobs WHERE state IN ('pending', 'running'))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "529957500cc09f75ba13c05921c05becb15948488f1c1b1fa9e3beea531725a4"
+}

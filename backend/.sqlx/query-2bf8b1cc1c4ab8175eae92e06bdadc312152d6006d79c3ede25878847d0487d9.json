@@ -1,0 +1,62 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT source_directories.path AS \"source_path!: Vec<u8>\",\n                      media_files.relative_path AS \"relative_path!: Vec<u8>\",\n                      media_files.size AS \"size!\", media_files.missing AS \"missing!: bool\"\n               FROM media_files\n               JOIN source_directories\n                 ON source_directories.identifier = media_files.source_directory\n               WHERE media_files.media_item = ?\n               ORDER BY media_files.missing, source_directories.path, media_files.relative_path",
+  "describe": {
+    "columns": [
+      {
+        "name": "source_path!: Vec<u8>",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "source_directories",
+            "name": "path"
+          }
+        }
+      },
+      {
+        "name": "relative_path!: Vec<u8>",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "relative_path"
+          }
+        }
+      },
+      {
+        "name": "size!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "name": "missing!: bool",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "missing"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "2bf8b1cc1c4ab8175eae92e06bdadc312152d6006d79c3ede25878847d0487d9"
+}

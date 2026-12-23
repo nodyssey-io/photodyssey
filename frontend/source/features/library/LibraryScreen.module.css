@@ -1,7 +1,95 @@
-.empty {
-  display: grid;
+.library {
+  display: flex;
   flex: 1;
-  place-content: center;
+  min-height: 0;
+}
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+.left {
+  width: 15rem;
+  border-right: 1px solid var(--color-divider);
+}
+
+.right {
+  width: 17rem;
+  overflow: auto;
+  border-left: 1px solid var(--color-divider);
+}
+
+.centre {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.trail {
+  flex: 1;
+  min-width: 6rem;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepLabel {
+  display: inline-block;
+}
+
+.stepLabel::first-letter {
+  text-transform: uppercase;
+}
+
+.selected {
+  color: var(--color-text-muted);
+}
+
+.size {
+  width: 7rem;
+  accent-color: var(--color-accent);
+}
+
+.photos {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gridHolder,
+.gridHidden {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Kept in place, so that its scroll position stays. */
+.gridHidden {
+  visibility: hidden;
+}
+
+.message {
+  margin: auto;
   padding: var(--space-4);
   color: var(--color-text-muted);
   text-align: center;

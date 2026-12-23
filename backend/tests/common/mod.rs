@@ -3,6 +3,8 @@
 // Each test binary uses its own part of these helpers.
 #![allow(dead_code)]
 
+pub mod media;
+
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
@@ -15,9 +17,10 @@ use jiff::{SignedDuration, Timestamp};
 use photodyssey::authentication::ProviderKind;
 use photodyssey::authentication::password::PasswordHashing;
 use photodyssey::configuration::HttpSettings;
+use photodyssey::configuration::LibrarySettings;
 use photodyssey::domain::Clock;
 use photodyssey::http::application;
-use photodyssey::services::Accounts;
+use photodyssey::services::{Accounts, Library};
 use photodyssey::storage::Database;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -40,6 +43,7 @@ pub fn settings() -> HttpSettings {
 pub struct TestApplication {
     pub router: Router,
     pub accounts: Accounts,
+    pub library: Library,
     now: Arc<Mutex<Timestamp>>,
     _data_directory: TempDir,
 }
@@ -143,6 +147,15 @@ impl TestApplication {
 
     /// An application with one account, `ada`.
     pub async fn with_settings(settings: HttpSettings) -> Self {
+        Self::build(settings, Vec::new()).await
+    }
+
+    /// An application that may index what is under `source_roots`.
+    pub async fn with_source_roots(source_roots: Vec<std::path::PathBuf>) -> Self {
+        Self::build(settings(), source_roots).await
+    }
+
+    async fn build(settings: HttpSettings, source_roots: Vec<std::path::PathBuf>) -> Self {
         let data_directory = TempDir::new().unwrap();
         let database = Database::open(data_directory.path()).await.unwrap();
         let now = Arc::new(Mutex::new("2026-12-23T10:00:00Z".parse().unwrap()));
@@ -157,9 +170,14 @@ impl TestApplication {
             .create("ada", "Ada Lovelace", PASSWORD.to_owned())
             .await
             .unwrap();
+        let mut library_settings = LibrarySettings::new(data_directory.path().to_owned());
+        library_settings.source_roots = source_roots;
+        library_settings.settle_delay = std::time::Duration::ZERO;
+        let library = Library::new(database.clone(), library_settings, Arc::clone(&clock));
         Self {
-            router: application(settings, database, clock).unwrap(),
+            router: application(settings, database, clock, library.clone()).unwrap(),
             accounts,
+            library,
             now,
             _data_directory: data_directory,
         }

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_files SET modified_ns = -1 WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "a6b16eef0a5e93c6a5db7a148536101077614c8d7337be6a711d66ed78743991"
+}

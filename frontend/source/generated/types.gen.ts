@@ -23,9 +23,37 @@ export type AccountPreferences = {
     regionalFormat: string | null;
 };
 
+export type AddSourceDirectoryRequest = {
+    path: string;
+};
+
 export type AdminSession = {
     account: Account;
     expiresAt: string;
+};
+
+export type CapturePrecision = 'year' | 'month' | 'day' | 'instant';
+
+export type DateTree = {
+    totalCount: number;
+    undatedCount: number;
+    years: Array<YearCount>;
+};
+
+export type DayCount = {
+    count: number;
+    day: number;
+};
+
+export type DirectoryEntry = {
+    name: string;
+    path: string;
+};
+
+export type DirectoryListing = {
+    directories: Array<DirectoryEntry>;
+    parent: string | null;
+    path: string | null;
 };
 
 export type HealthState = 'ok';
@@ -44,7 +72,77 @@ export type IdentityProviderList = {
     identityProviders: Array<IdentityProvider>;
 };
 
+export type IndexingFailure = {
+    path: string;
+    reason: IndexingFailureReason;
+};
+
+export type IndexingFailureList = {
+    failures: Array<IndexingFailure>;
+};
+
+export type IndexingFailureReason = 'unreadable' | 'unsupported' | 'damaged' | 'timeout' | 'internal';
+
+export type IndexingState = 'idle' | 'scanning' | 'processing' | 'paused';
+
+export type IndexingStatus = {
+    failedCount: number;
+    pendingCount: number;
+    /**
+     * Files done since the queue was last empty.
+     */
+    processedCount: number;
+    state: IndexingState;
+};
+
 export type LanguageCode = 'fr' | 'en';
+
+export type MediaDetail = MediaSummary & {
+    aperture: number | null;
+    camera: string | null;
+    captureDateUncertain: boolean;
+    captureOffsetMinutes: number | null;
+    capturePrecision: CapturePrecision | null;
+    exposureTimeSeconds: number | null;
+    files: Array<MediaFile>;
+    focalLengthMillimetres: number | null;
+    latitude: number | null;
+    lens: string | null;
+    longitude: number | null;
+    sensitivity: number | null;
+};
+
+export type MediaFile = {
+    path: string;
+    sizeBytes: number;
+    status: MediaFileStatus;
+};
+
+export type MediaFileStatus = 'present' | 'missing';
+
+export type MediaKind = 'photo' | 'video';
+
+export type MediaSummary = {
+    capturedAtLocal: string | null;
+    durationSeconds: number | null;
+    hasMotion: boolean;
+    height: number;
+    highDynamicRange: boolean;
+    identifier: string;
+    imageVersion: string;
+    mediaKind: MediaKind;
+    /**
+     * A `ThumbHash` in standard base64.
+     */
+    placeholder: string | null;
+    width: number;
+};
+
+export type MonthCount = {
+    count: number;
+    days: Array<DayCount>;
+    month: number;
+};
 
 export type PasswordChangeRequest = {
     currentPassword: string;
@@ -66,9 +164,52 @@ export type Problem = {
     type: string;
 };
 
-export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'internal_error';
+export type ProblemCode = 'malformed_request' | 'authentication_required' | 'invalid_credentials' | 'origin_not_allowed' | 'invalid_current_password' | 'not_found' | 'invalid_preferences' | 'password_too_short' | 'too_many_attempts' | 'path_not_allowed' | 'directory_not_found' | 'source_directory_overlaps' | 'image_not_available' | 'original_missing' | 'internal_error';
+
+export type SourceDirectory = {
+    identifier: string;
+    itemCount: number;
+    lastScannedAt: string | null;
+    path: string;
+    scanning: boolean;
+    state: SourceDirectoryState;
+};
+
+export type SourceDirectoryList = {
+    sourceDirectories: Array<SourceDirectory>;
+};
+
+export type SourceDirectoryState = 'available' | 'unavailable';
+
+export type Timeline = {
+    months: Array<TimelineMonthCount>;
+    totalCount: number;
+};
+
+export type TimelineMonth = {
+    items: Array<MediaSummary>;
+    month: string;
+};
+
+export type TimelineMonthCount = {
+    count: number;
+    /**
+     * `2026-07` or `undated`.
+     */
+    month: string;
+};
+
+export type UpdateIndexingStatusRequest = {
+    paused: boolean;
+};
 
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
+export type YearCount = {
+    count: number;
+    months: Array<MonthCount>;
+    year: number;
+};
 
 export type ChangePasswordData = {
     body: PasswordChangeRequest;
@@ -116,6 +257,54 @@ export type UpdateAccountPreferencesResponses = {
 
 export type UpdateAccountPreferencesResponse = UpdateAccountPreferencesResponses[keyof UpdateAccountPreferencesResponses];
 
+export type GetDateTreeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/dates';
+};
+
+export type GetDateTreeErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type GetDateTreeError = GetDateTreeErrors[keyof GetDateTreeErrors];
+
+export type GetDateTreeResponses = {
+    200: DateTree;
+};
+
+export type GetDateTreeResponse = GetDateTreeResponses[keyof GetDateTreeResponses];
+
+export type ListDirectoryEntriesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Absolute path of the directory to list; the allowed roots without it.
+         */
+        path?: string;
+    };
+    url: '/api/admin/directory-entries';
+};
+
+export type ListDirectoryEntriesErrors = {
+    400: Problem;
+    401: Problem;
+    403: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListDirectoryEntriesError = ListDirectoryEntriesErrors[keyof ListDirectoryEntriesErrors];
+
+export type ListDirectoryEntriesResponses = {
+    200: DirectoryListing;
+};
+
+export type ListDirectoryEntriesResponse = ListDirectoryEntriesResponses[keyof ListDirectoryEntriesResponses];
+
 export type ListIdentityProvidersData = {
     body?: never;
     path?: never;
@@ -135,6 +324,144 @@ export type ListIdentityProvidersResponses = {
 };
 
 export type ListIdentityProvidersResponse = ListIdentityProvidersResponses[keyof ListIdentityProvidersResponses];
+
+export type ListIndexingFailuresData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/indexing-failures';
+};
+
+export type ListIndexingFailuresErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type ListIndexingFailuresError = ListIndexingFailuresErrors[keyof ListIndexingFailuresErrors];
+
+export type ListIndexingFailuresResponses = {
+    200: IndexingFailureList;
+};
+
+export type ListIndexingFailuresResponse = ListIndexingFailuresResponses[keyof ListIndexingFailuresResponses];
+
+export type GetIndexingStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/indexing-status';
+};
+
+export type GetIndexingStatusErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type GetIndexingStatusError = GetIndexingStatusErrors[keyof GetIndexingStatusErrors];
+
+export type GetIndexingStatusResponses = {
+    200: IndexingStatus;
+};
+
+export type GetIndexingStatusResponse = GetIndexingStatusResponses[keyof GetIndexingStatusResponses];
+
+export type UpdateIndexingStatusData = {
+    body: UpdateIndexingStatusRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/indexing-status';
+};
+
+export type UpdateIndexingStatusErrors = {
+    400: Problem;
+    401: Problem;
+    403: Problem;
+    500: Problem;
+};
+
+export type UpdateIndexingStatusError = UpdateIndexingStatusErrors[keyof UpdateIndexingStatusErrors];
+
+export type UpdateIndexingStatusResponses = {
+    200: IndexingStatus;
+};
+
+export type UpdateIndexingStatusResponse = UpdateIndexingStatusResponses[keyof UpdateIndexingStatusResponses];
+
+export type GetMediaItemData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/media/{identifier}';
+};
+
+export type GetMediaItemErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetMediaItemError = GetMediaItemErrors[keyof GetMediaItemErrors];
+
+export type GetMediaItemResponses = {
+    200: MediaDetail;
+};
+
+export type GetMediaItemResponse = GetMediaItemResponses[keyof GetMediaItemResponses];
+
+export type GetMediaImageData = {
+    body?: never;
+    path: {
+        identifier: string;
+        size: unknown;
+    };
+    query?: {
+        /**
+         * The `imageVersion` of the item, which makes the address change with the content.
+         */
+        version?: string;
+    };
+    url: '/api/admin/media/{identifier}/images/{size}';
+};
+
+export type GetMediaImageErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetMediaImageError = GetMediaImageErrors[keyof GetMediaImageErrors];
+
+export type GetMediaImageResponses = {
+    200: Array<number>;
+};
+
+export type GetMediaImageResponse = GetMediaImageResponses[keyof GetMediaImageResponses];
+
+export type GetMediaOriginalData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/media/{identifier}/original';
+};
+
+export type GetMediaOriginalErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetMediaOriginalError = GetMediaOriginalErrors[keyof GetMediaOriginalErrors];
+
+export type GetMediaOriginalResponses = {
+    200: Array<number>;
+    206: Array<number>;
+};
+
+export type GetMediaOriginalResponse = GetMediaOriginalResponses[keyof GetMediaOriginalResponses];
 
 export type SignOutData = {
     body?: never;
@@ -200,6 +527,153 @@ export type SignInWithPasswordResponses = {
 };
 
 export type SignInWithPasswordResponse = SignInWithPasswordResponses[keyof SignInWithPasswordResponses];
+
+export type ListSourceDirectoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/source-directories';
+};
+
+export type ListSourceDirectoriesErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type ListSourceDirectoriesError = ListSourceDirectoriesErrors[keyof ListSourceDirectoriesErrors];
+
+export type ListSourceDirectoriesResponses = {
+    200: SourceDirectoryList;
+};
+
+export type ListSourceDirectoriesResponse = ListSourceDirectoriesResponses[keyof ListSourceDirectoriesResponses];
+
+export type AddSourceDirectoryData = {
+    body: AddSourceDirectoryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/source-directories';
+};
+
+export type AddSourceDirectoryErrors = {
+    400: Problem;
+    401: Problem;
+    403: Problem;
+    404: Problem;
+    409: Problem;
+    500: Problem;
+};
+
+export type AddSourceDirectoryError = AddSourceDirectoryErrors[keyof AddSourceDirectoryErrors];
+
+export type AddSourceDirectoryResponses = {
+    201: SourceDirectory;
+};
+
+export type AddSourceDirectoryResponse = AddSourceDirectoryResponses[keyof AddSourceDirectoryResponses];
+
+export type RemoveSourceDirectoryData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/source-directories/{identifier}';
+};
+
+export type RemoveSourceDirectoryErrors = {
+    401: Problem;
+    403: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type RemoveSourceDirectoryError = RemoveSourceDirectoryErrors[keyof RemoveSourceDirectoryErrors];
+
+export type RemoveSourceDirectoryResponses = {
+    204: void;
+};
+
+export type RemoveSourceDirectoryResponse = RemoveSourceDirectoryResponses[keyof RemoveSourceDirectoryResponses];
+
+export type ScanSourceDirectoryData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/source-directories/{identifier}/scan';
+};
+
+export type ScanSourceDirectoryErrors = {
+    401: Problem;
+    403: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ScanSourceDirectoryError = ScanSourceDirectoryErrors[keyof ScanSourceDirectoryErrors];
+
+export type ScanSourceDirectoryResponses = {
+    202: unknown;
+};
+
+export type GetTimelineData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+    };
+    url: '/api/admin/timeline';
+};
+
+export type GetTimelineErrors = {
+    400: Problem;
+    401: Problem;
+    500: Problem;
+};
+
+export type GetTimelineError = GetTimelineErrors[keyof GetTimelineErrors];
+
+export type GetTimelineResponses = {
+    200: Timeline;
+};
+
+export type GetTimelineResponse = GetTimelineResponses[keyof GetTimelineResponses];
+
+export type GetTimelineMonthData = {
+    body?: never;
+    path: {
+        /**
+         * `2026-07` or `undated`
+         */
+        month: string;
+    };
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+    };
+    url: '/api/admin/timeline/{month}';
+};
+
+export type GetTimelineMonthErrors = {
+    400: Problem;
+    401: Problem;
+    500: Problem;
+};
+
+export type GetTimelineMonthError = GetTimelineMonthErrors[keyof GetTimelineMonthErrors];
+
+export type GetTimelineMonthResponses = {
+    200: TimelineMonth;
+};
+
+export type GetTimelineMonthResponse = GetTimelineMonthResponses[keyof GetTimelineMonthResponses];
 
 export type GetHealthData = {
     body?: never;

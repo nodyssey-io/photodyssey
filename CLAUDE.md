@@ -26,9 +26,11 @@ The guest restriction applies to everything derived from a photo too (annotation
 
 Run from the repository root; `just` lists every recipe.
 
+- Media tools, needed by the server and its tests: `brew install vips ffmpeg exiftool jpeg-xl` (`vips` 8.19 or later).
 - `just install`: install the frontend dependencies.
 - `just create-account <username> "<display name>"`: create an admin in `.development-data/` (asks for a password of at least 12 characters).
-- `just backend` and `just frontend`, in two terminals: development servers. Open http://localhost:5173, not `127.0.0.1`: the backend refuses writes from any other origin.
+- `just backend` and `just frontend`, in two terminals: development servers. `just backend <directory>` limits where photos can be indexed (home directory by default). Open http://localhost:5173, not `127.0.0.1`: the backend refuses writes from any other origin.
+- `just phone <directory>`: serves the built application to the local network, to try it on a real phone.
 - `just check` (or `just check-backend`, `just check-frontend`): formatting, lint, tests and build, as in continuous integration.
 - `just end-to-end`: browser tests against the real backend.
 - `just format`: format everything.
@@ -54,5 +56,7 @@ Two kinds of generated files are committed and must be refreshed in the same cha
 
 - Code and comments are written in English.
 - Avoid abbreviations. Names may be short but must be explicit; only trivial cases are exempt, such as `i` for a loop counter. `ref` is accepted as product vocabulary.
+- Tests generate the media they need. Never commit or describe the user's own photos.
+- Raise `RENDERING_VERSION` (`backend/src/imaging`) when generated images change: existing libraries are then rendered again.
 - Every user-facing part of the frontend is internationalised and localised in French and English, at all times. No hard-coded user-facing strings.
 - Dates and calendars follow the locale, in particular the first day of the week and the date display format.

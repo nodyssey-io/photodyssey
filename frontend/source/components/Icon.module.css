@@ -1,0 +1,60 @@
+.menu::before {
+  content: '☰';
+}
+
+.information::before {
+  content: 'ⓘ';
+}
+
+.help::before {
+  content: '?';
+}
+
+.cross::before {
+  content: '✕';
+}
+
+.back::before {
+  content: '←';
+}
+
+.previous::before {
+  content: '‹';
+}
+
+.next::before {
+  content: '›';
+}
+
+.zoom::before {
+  content: '⊕';
+}
+
+/* Drawn rather than written: fonts do not all have these signs. */
+.fullPage,
+.fullScreen {
+  display: inline-block;
+  width: 1rem;
+  height: 0.8rem;
+  vertical-align: -0.05rem;
+}
+
+.fullPage {
+  border: 2px solid currentcolor;
+  border-bottom-width: 5px;
+  border-radius: 2px;
+}
+
+.fullScreen {
+  --corner: linear-gradient(currentcolor, currentcolor) no-repeat;
+
+  background:
+    var(--corner) left top / 6px 2px,
+    var(--corner) left top / 2px 5px,
+    var(--corner) right top / 6px 2px,
+    var(--corner) right top / 2px 5px,
+    var(--corner) left bottom / 6px 2px,
+    var(--corner) left bottom / 2px 5px,
+    var(--corner) right bottom / 6px 2px,
+    var(--corner) right bottom / 2px 5px;
+}

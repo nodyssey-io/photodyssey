@@ -337,13 +337,27 @@ fn the_openapi_document_names_the_operations_of_the_contract() {
     assert_eq!(
         operations,
         [
+            "addSourceDirectory",
             "changePassword",
             "getAdminSession",
+            "getDateTree",
             "getHealth",
+            "getIndexingStatus",
+            "getMediaImage",
+            "getMediaItem",
+            "getMediaOriginal",
+            "getTimeline",
+            "getTimelineMonth",
+            "listDirectoryEntries",
             "listIdentityProviders",
+            "listIndexingFailures",
+            "listSourceDirectories",
+            "removeSourceDirectory",
+            "scanSourceDirectory",
             "signInWithPassword",
             "signOut",
             "updateAccountPreferences",
+            "updateIndexingStatus",
         ]
     );
 }

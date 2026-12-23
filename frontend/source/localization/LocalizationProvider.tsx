@@ -12,6 +12,7 @@ import { IntlProvider } from 'react-intl';
 import { LocalizationContext, type Localization } from './context';
 import { createDateFormatter } from './dates';
 import { loadMessages, type Language, type Messages } from './languages';
+import { createNumberFormatter } from './numbers';
 import {
   chosenSettings,
   readStoredSettings,
@@ -99,6 +100,7 @@ export function LocalizationProvider({ accountPreferences, children }: Localizat
       storedSettings,
       language: displayedLanguage,
       dates,
+      numbers: createNumberFormatter(dates.textLocale),
       changeStoredSettings,
     };
   }, [

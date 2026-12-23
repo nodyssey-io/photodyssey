@@ -32,6 +32,15 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+      # Ubuntu's own packages are too old: HDR images need vips 8.19.
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: media-tools
+          create-args: libvips>=8.19 ffmpeg exiftool libjxl-tools
+          cache-environment: true
+          init-shell: none
+      - working-directory: .
+        run: echo "$MAMBA_ROOT_PREFIX/envs/media-tools/bin" >> "$GITHUB_PATH"
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets
       - run: cargo test --locked
@@ -94,6 +103,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
+      # Ubuntu's own packages are too old: HDR images need vips 8.19.
+      - uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: media-tools
+          create-args: libvips>=8.19 ffmpeg exiftool libjxl-tools
+          cache-environment: true
+          init-shell: none
+      - run: echo "$MAMBA_ROOT_PREFIX/envs/media-tools/bin" >> "$GITHUB_PATH"
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npm run test:end-to-end

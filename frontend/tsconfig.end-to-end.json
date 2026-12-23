@@ -6,6 +6,7 @@
     "moduleResolution": "bundler",
     "types": ["node"],
     "strict": true,
+    "allowImportingTsExtensions": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -15,5 +16,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "node_modules/.cache/end-to-end.tsbuildinfo"
   },
-  "include": ["playwright.config.ts", "end-to-end"]
+  "include": ["playwright.config.ts", "playwright.library.config.ts", "end-to-end"]
 }

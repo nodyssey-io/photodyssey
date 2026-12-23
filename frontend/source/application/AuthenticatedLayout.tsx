@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { AccountMenu } from '../features/account/AccountMenu';
 import { useSession } from '../features/account/session';
+import { IndexingIndicator } from '../features/sourceDirectories/IndexingIndicator';
 import styles from './AuthenticatedLayout.module.css';
 
 export function AuthenticatedLayout() {
@@ -21,6 +22,7 @@ export function AuthenticatedLayout() {
         <Link to="/" className={styles.name}>
           <FormattedMessage id="application.name" />
         </Link>
+        <IndexingIndicator />
         <AccountMenu displayName={session.account.displayName} />
       </header>
       <main className={styles.main}>

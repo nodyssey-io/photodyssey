@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE indexing_jobs\n             SET state = ?, failure = ?, not_before = ?, attempts = attempts + 1\n             WHERE file = ? AND revision = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "c1ebd099bbf9c0815744d6672ef8cb7cf027b1322e9ff9bdcbd0c8ad085fb1a2"
+}

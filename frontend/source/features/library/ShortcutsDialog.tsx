@@ -1,0 +1,42 @@
+import { useIntl } from 'react-intl';
+import { Dialog } from '../../components/Dialog';
+import styles from './ShortcutsDialog.module.css';
+
+export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const intl = useIntl();
+  const text = {
+    arrows: intl.formatMessage({ id: 'shortcuts.arrows' }),
+    shift: intl.formatMessage({ id: 'shortcuts.shiftArrows' }),
+    enter: intl.formatMessage({ id: 'shortcuts.enterKey' }),
+    space: intl.formatMessage({ id: 'shortcuts.spaceKey' }),
+    escape: intl.formatMessage({ id: 'shortcuts.escapeKey' }),
+    command: intl.formatMessage({ id: 'shortcuts.commandA' }),
+  };
+  const shortcuts = [
+    [text.arrows, intl.formatMessage({ id: 'shortcuts.move' })],
+    [text.shift, intl.formatMessage({ id: 'shortcuts.extend' })],
+    ['G', intl.formatMessage({ id: 'shortcuts.grid' })],
+    [text.enter, intl.formatMessage({ id: 'shortcuts.open' })],
+    [text.space, intl.formatMessage({ id: 'shortcuts.screen' })],
+    ['Tab', intl.formatMessage({ id: 'shortcuts.panels' })],
+    [text.escape, intl.formatMessage({ id: 'shortcuts.back' })],
+    [text.command, intl.formatMessage({ id: 'shortcuts.selectAll' })],
+    ['F6', intl.formatMessage({ id: 'shortcuts.nextArea' })],
+    ['?', intl.formatMessage({ id: 'shortcuts.help' })],
+  ] as const;
+  return (
+    <Dialog title={intl.formatMessage({ id: 'shortcuts.title' })} isOpen={isOpen} onClose={onClose}>
+      <dl className={styles.list}>
+        {shortcuts.map(([key, action]) => (
+          <div key={key}>
+            <dt>
+              <kbd>{key}</kbd>
+            </dt>
+            <dd>{action}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={styles.note}>{intl.formatMessage({ id: 'shortcuts.note' })}</p>
+    </Dialog>
+  );
+}

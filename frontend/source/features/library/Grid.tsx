@@ -1,0 +1,458 @@
+import { useRouterState } from '@tanstack/react-router';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type Ref,
+  type RefObject,
+} from 'react';
+import { useIntl } from 'react-intl';
+import type { MediaSummary } from '../../generated';
+import { useLocalization } from '../../localization/context';
+import {
+  anchorAt,
+  indexAt,
+  itemPosition,
+  layoutGrid,
+  offsetOfAnchor,
+  sectionAt,
+  verticalNeighbour,
+  visibleContent,
+  type Anchor,
+  type GridLayout,
+  type MonthCount,
+} from './geometry';
+import styles from './Grid.module.css';
+import { PHONE_COLUMNS } from './layoutPreferences';
+import { MediaCell } from './MediaCell';
+import { Scrubber } from './Scrubber';
+import {
+  needsResynchronisation,
+  physicalHeight,
+  scrolled,
+  scrollStateAt,
+  type ScrollState,
+} from './scrollScale';
+import { isSelected, type Selection } from './selection';
+import { useMonthLabel } from './useMonthLabel';
+import { useTimelineItems } from './useTimelineItems';
+
+export interface GridHandle {
+  focus: () => void;
+  scrollToIndex: (index: number) => void;
+  verticalNeighbour: (index: number, direction: -1 | 1) => number;
+}
+
+export interface CellPress {
+  index: number;
+  item: MediaSummary;
+  shiftKey: boolean;
+  /** Command or Control. */
+  toggleKey: boolean;
+  touch: boolean;
+}
+
+interface GridProps {
+  ref: Ref<GridHandle>;
+  months: readonly MonthCount[];
+  date: string | undefined;
+  selection: Selection;
+  cursor: number | null;
+  narrow: boolean;
+  thumbnailSize: number;
+  phoneColumns: number;
+  onPhoneColumnsChange: (columns: number) => void;
+  onPress: (press: CellPress) => void;
+  onOpen: (index: number, item: MediaSummary) => void;
+  onLongPress: (index: number, item: MediaSummary) => void;
+}
+
+/** Sizes used before the element is measured, and where it cannot be. */
+const UNMEASURED = { width: 1000, height: 800 };
+const LONG_PRESS_MILLISECONDS = 450;
+/** How long the grid must hold still, or slow down, before images are asked for again. */
+const SETTLE_MILLISECONDS = 120;
+
+/** Scroll positions by history entry, so that Back returns where one was. */
+const savedAnchors = new Map<string, Anchor | null>();
+
+function useSize(ref: RefObject<HTMLElement | null>) {
+  const [size, setSize] = useState(UNMEASURED);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const measure = () => {
+      const style = window.getComputedStyle(element);
+      const padding = (value: string) => Number.parseFloat(value) || 0;
+      // The room for the cells: `clientWidth` includes the padding.
+      const width = element.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
+      const height = element.clientHeight;
+      if (width > 0 && height > 0) {
+        setSize((previous) =>
+          previous.width === width && previous.height === height ? previous : { width, height },
+        );
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref]);
+  return size;
+}
+
+interface Window_ {
+  /** The part of the grid that is rendered, in grid coordinates. */
+  start: number;
+  end: number;
+  /** Difference between positions in the element and in the grid. */
+  shift: number;
+}
+
+export const Grid = memo(function Grid(properties: GridProps) {
+  const { ref, months, date, selection, cursor, narrow, thumbnailSize, phoneColumns } = properties;
+  const intl = useIntl();
+  const { numbers } = useLocalization();
+  const monthLabel = useMonthLabel();
+  const historyKey = useRouterState({ select: (state) => state.location.state.__TSR_key ?? '' });
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const size = useSize(scroller);
+  const layout = useMemo<GridLayout>(
+    () =>
+      layoutGrid(months, {
+        width: size.width,
+        cellSize: thumbnailSize,
+        columns: narrow ? phoneColumns : undefined,
+        gap: narrow ? 2 : 6,
+        headerHeight: narrow ? 40 : 44,
+      }),
+    [months, size.width, thumbnailSize, phoneColumns, narrow],
+  );
+  const extent = useMemo(
+    () => ({ totalHeight: layout.totalHeight, viewHeight: size.height }),
+    [layout, size.height],
+  );
+
+  const scrollState = useRef<ScrollState>({ physical: 0, virtual: 0 });
+  const anchor = useRef<Anchor | null>(null);
+  const [rendered, setRendered] = useState<Window_>({ start: 0, end: 2400, shift: 0 });
+  const [scrubbing, setScrubbing] = useState({ offset: 0, moving: false });
+
+  // The rendered band moves by whole steps, so that most scroll events change nothing.
+  const render = useCallback(
+    (state: ScrollState) => {
+      const step = Math.max(1, layout.cellSize + layout.gap);
+      const first = Math.floor(state.virtual / step) * step;
+      const next = {
+        start: Math.max(0, first - size.height / 2),
+        end: first + step + size.height * 1.5,
+        shift: state.physical - state.virtual,
+      };
+      setRendered((previous) =>
+        previous.start === next.start && previous.end === next.end && previous.shift === next.shift
+          ? previous
+          : next,
+      );
+    },
+    [layout, size.height],
+  );
+
+  const moveTo = useCallback(
+    (virtual: number) => {
+      const state = scrollStateAt(virtual, extent);
+      scrollState.current = state;
+      anchor.current = anchorAt(layout, state.virtual);
+      if (scroller.current) scroller.current.scrollTop = state.physical;
+      render(state);
+    },
+    [extent, layout, render],
+  );
+
+  // Another filter or history entry: back to where it was left, or to the top.
+  const shownDate = useRef<{ date: string | undefined } | null>(null);
+  useLayoutEffect(() => {
+    if (shownDate.current === null || shownDate.current.date !== date) {
+      shownDate.current = { date };
+      anchor.current = savedAnchors.get(historyKey) ?? null;
+    }
+  }, [date, historyKey]);
+
+  // When widths, columns or counts change, the same photos stay under the eyes.
+  useLayoutEffect(() => {
+    if (layout.totalCount === 0) return;
+    const kept = anchor.current;
+    moveTo(offsetOfAnchor(layout, kept));
+    anchor.current = kept;
+  }, [layout, moveTo]);
+
+  const scrollTimer = useRef(0);
+  const settleTimer = useRef(0);
+  const [flying, setFlying] = useState(false);
+  const handleScroll = () => {
+    const element = scroller.current;
+    if (!element) return;
+    const physical = element.scrollTop;
+    // Our own positioning reports back too.
+    if (Math.abs(physical - scrollState.current.physical) < 1) return;
+    let state = scrolled(scrollState.current, physical, extent);
+    if (needsResynchronisation(state, extent)) {
+      state = scrollStateAt(state.virtual, extent);
+      element.scrollTop = state.physical;
+    }
+    // A quarter of the view at once is faster than anyone looks at photos.
+    if (Math.abs(state.virtual - scrollState.current.virtual) > size.height / 4) {
+      setFlying(true);
+      window.clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(() => {
+        setFlying(false);
+      }, SETTLE_MILLISECONDS);
+    }
+    scrollState.current = state;
+    anchor.current = anchorAt(layout, state.virtual);
+    savedAnchors.set(historyKey, anchor.current);
+    render(state);
+    if (narrow) {
+      setScrubbing({ offset: state.virtual, moving: true });
+      window.clearTimeout(scrollTimer.current);
+      scrollTimer.current = window.setTimeout(() => {
+        setScrubbing((previous) => ({ ...previous, moving: false }));
+      }, 1200);
+    }
+  };
+  useEffect(
+    () => () => {
+      window.clearTimeout(scrollTimer.current);
+      window.clearTimeout(settleTimer.current);
+    },
+    [],
+  );
+
+  const scrollToIndex = useCallback(
+    (index: number) => {
+      const position = itemPosition(layout, index);
+      if (!position) return;
+      const current = scrollState.current.virtual;
+      const bottom = position.top + layout.cellSize;
+      // The month heading stays in sight when going to the first row.
+      const top =
+        position.top -
+        (position.top - position.section.top <= layout.headerHeight ? layout.headerHeight : 0);
+      if (top < current) moveTo(top);
+      else if (bottom > current + size.height) moveTo(bottom - size.height + layout.gap);
+    },
+    [layout, moveTo, size.height],
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => scroller.current?.focus({ preventScroll: true }),
+      scrollToIndex,
+      verticalNeighbour: (index, direction) => verticalNeighbour(layout, index, direction),
+    }),
+    [scrollToIndex, layout],
+  );
+
+  const content = visibleContent(layout, rendered.start, rendered.end);
+  const firstRow = content.rows[0];
+  const lastRow = content.rows.at(-1);
+  const items = useTimelineItems(
+    months,
+    date,
+    firstRow && lastRow
+      ? [{ start: firstRow.firstIndex, end: lastRow.firstIndex + lastRow.count - 1 }]
+      : [],
+  );
+
+  // Touch gestures: a long press selects, two fingers change the number of columns.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinchDistance = useRef(0);
+  const longPress = useRef(0);
+  const ignoreClick = useRef(false);
+  const lastPointerType = useRef('mouse');
+
+  const distance = () => {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const cancelLongPress = () => {
+    window.clearTimeout(longPress.current);
+  };
+  const handlePointerDown = (event: ReactPointerEvent) => {
+    lastPointerType.current = event.pointerType;
+    if (event.pointerType !== 'touch') return;
+    if (event.isPrimary) {
+      pointers.current.clear();
+      ignoreClick.current = false;
+    }
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    cancelLongPress();
+    if (pointers.current.size === 2) {
+      pinchDistance.current = distance();
+      ignoreClick.current = true;
+      return;
+    }
+    const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-index]');
+    if (!cell) return;
+    const index = Number(cell.dataset.index);
+    longPress.current = window.setTimeout(() => {
+      const item = items.itemAt(index);
+      if (!item) return;
+      ignoreClick.current = true;
+      properties.onLongPress(index, item);
+    }, LONG_PRESS_MILLISECONDS);
+  };
+  const handlePointerMove = (event: ReactPointerEvent) => {
+    const start = pointers.current.get(event.pointerId);
+    if (!start) return;
+    if (pointers.current.size === 1) {
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelLongPress();
+      return;
+    }
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const ratio = distance() / (pinchDistance.current || 1);
+    if (ratio < 1.3 && ratio > 0.77) return;
+    const columns = Math.min(
+      PHONE_COLUMNS.maximum,
+      Math.max(PHONE_COLUMNS.minimum, layout.columns + (ratio > 1 ? -1 : 1)),
+    );
+    pinchDistance.current = distance();
+    if (columns !== layout.columns) properties.onPhoneColumnsChange(columns);
+  };
+  const handlePointerEnd = (event: ReactPointerEvent) => {
+    cancelLongPress();
+    pointers.current.delete(event.pointerId);
+  };
+
+  // The cells are only rendered again when what they show changes, so the functions they are
+  // given must stay the same.
+  const handlers = useRef(properties);
+  useLayoutEffect(() => {
+    handlers.current = properties;
+  });
+  const open = useCallback((index: number, item: MediaSummary) => {
+    handlers.current.onOpen(index, item);
+  }, []);
+  const press = useCallback(
+    (
+      index: number,
+      item: MediaSummary,
+      event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean },
+    ) => {
+      if (ignoreClick.current) return;
+      handlers.current.onPress({
+        index,
+        item,
+        shiftKey: event.shiftKey,
+        toggleKey: event.metaKey || event.ctrlKey,
+        touch: lastPointerType.current === 'touch',
+      });
+    },
+    [],
+  );
+
+  const height = physicalHeight(extent);
+  return (
+    <div className={styles.grid}>
+      <div
+        ref={scroller}
+        className={styles.scroller}
+        data-photo-surface="grid"
+        data-testid="grid"
+        role="listbox"
+        aria-multiselectable="true"
+        aria-label={intl.formatMessage(
+          { id: 'library.grid' },
+          { count: layout.totalCount, formattedCount: numbers.integer(layout.totalCount) },
+        )}
+        aria-activedescendant={cursor === null ? undefined : `media-cell-${String(cursor)}`}
+        tabIndex={0}
+        onScroll={handleScroll}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+        onContextMenu={(event) => {
+          if (lastPointerType.current === 'touch') event.preventDefault();
+        }}
+      >
+        <div className={styles.content} style={{ height }}>
+          {content.headers.map((section) => (
+            <div
+              key={section.month}
+              className={styles.heading}
+              role="presentation"
+              style={{ top: section.top + rendered.shift, height: layout.headerHeight }}
+            >
+              <h2>{monthLabel(section.month)}</h2>
+              <span>{numbers.integer(section.count)}</span>
+            </div>
+          ))}
+          {content.rows.map((row) => (
+            <div
+              key={row.firstIndex}
+              className={styles.row}
+              role="presentation"
+              style={{ top: row.top + rendered.shift, height: layout.cellSize, gap: layout.gap }}
+            >
+              {Array.from({ length: row.count }, (_, column) => {
+                const index = row.firstIndex + column;
+                const item = items.itemAt(index);
+                return (
+                  <MediaCell
+                    key={index}
+                    index={index}
+                    total={layout.totalCount}
+                    item={item}
+                    size={layout.cellSize}
+                    selected={item ? isSelected(selection, item.identifier) : false}
+                    current={index === cursor}
+                    deferred={flying}
+                    onPress={press}
+                    onOpen={open}
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+      {narrow && layout.totalHeight > size.height * 2 && (
+        <Scrubber
+          fraction={scrubbing.offset / Math.max(1, layout.totalHeight - size.height)}
+          visible={scrubbing.moving}
+          // The month at the handle's height in the view: the last one can be named.
+          label={monthLabel(
+            sectionAt(
+              layout,
+              scrubbing.offset +
+                (scrubbing.offset / Math.max(1, layout.totalHeight - size.height)) * size.height,
+            )?.month ?? 'undated',
+          )}
+          onScrub={(fraction) => {
+            const offset = fraction * Math.max(0, layout.totalHeight - size.height);
+            moveTo(offset);
+            anchor.current = anchorAt(layout, offset);
+            savedAnchors.set(historyKey, anchor.current);
+            setScrubbing({ offset, moving: true });
+          }}
+          onEnd={() => {
+            setScrubbing((previous) => ({ ...previous, moving: false }));
+            const index = indexAt(layout, scrollState.current.virtual);
+            anchor.current = anchorAt(layout, itemPosition(layout, index)?.top ?? 0);
+          }}
+        />
+      )}
+    </div>
+  );
+});

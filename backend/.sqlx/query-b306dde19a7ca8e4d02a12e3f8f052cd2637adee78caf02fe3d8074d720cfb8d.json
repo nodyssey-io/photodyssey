@@ -1,0 +1,33 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT capture_day AS \"day!\", COUNT(*) AS \"count!: i64\" FROM media_items\n               WHERE capture_day >= ? AND capture_day < ?\n               GROUP BY capture_day ORDER BY capture_day DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "day!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "capture_day"
+          }
+        }
+      },
+      {
+        "name": "count!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "b306dde19a7ca8e4d02a12e3f8f052cd2637adee78caf02fe3d8074d720cfb8d"
+}

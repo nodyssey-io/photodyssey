@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO indexing_jobs (file, priority, rendering)\n                 SELECT identifier, modified_ns, 1 FROM media_files\n                 WHERE identifier = ? AND missing = 0 AND media_item IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "7f2333cf16bc5179318a41c9c3835a4206aecdd29cf7b507b91efd6b35672070"
+}

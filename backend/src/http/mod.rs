@@ -10,6 +10,8 @@ use axum::routing::any;
 use axum::{Json, Router, middleware};
 use serde::Serialize;
 use tower_http::catch_panic::CatchPanicLayer;
+use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{Predicate as _, SizeAbove};
 use utoipa::{OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
@@ -20,7 +22,7 @@ use crate::authentication::password::{PasswordHashing, PasswordProvider};
 use crate::authentication::session::Sessions;
 use crate::configuration::HttpSettings;
 use crate::domain::Clock;
-use crate::services::Accounts;
+use crate::services::{Accounts, Library};
 use crate::storage::Database;
 
 pub use problem::{Problem, ProblemCode};
@@ -35,6 +37,7 @@ struct ApplicationState {
     sessions: Sessions,
     password_provider: PasswordProvider,
     limiter: SignInLimiter,
+    library: Library,
 }
 
 impl FromRef<ApplicationState> for Sessions {
@@ -86,8 +89,9 @@ pub fn application(
     settings: HttpSettings,
     database: Database,
     clock: Clock,
+    library: Library,
 ) -> Result<Router, AuthenticationError> {
-    let state = state(settings, database, clock)?;
+    let state = state(settings, database, clock, library)?;
     let (router, _) = api_routes(&state).split_for_parts();
     let router = router
         .method_not_allowed_fallback(problem::not_found)
@@ -106,6 +110,8 @@ pub fn application(
             settings,
             security::check_origin,
         ))
+        // Images and originals are already compressed, and originals are served in parts.
+        .layer(CompressionLayer::new().compress_when(SizeAbove::new(256).and(is_json)))
         .layer(CatchPanicLayer::custom(problem::panicked))
         .layer(middleware::from_fn(security::add_headers))
         .with_state(state))
@@ -115,6 +121,7 @@ fn state(
     settings: HttpSettings,
     database: Database,
     clock: Clock,
+    library: Library,
 ) -> Result<ApplicationState, AuthenticationError> {
     let hashing = PasswordHashing::new()?;
     Ok(ApplicationState {
@@ -127,7 +134,22 @@ fn state(
         sessions: Sessions::new(database.clone(), std::sync::Arc::clone(&clock)),
         password_provider: PasswordProvider::new(database, hashing),
         limiter: SignInLimiter::new(clock),
+        library,
     })
+}
+
+fn is_json(
+    _: axum::http::StatusCode,
+    _: axum::http::Version,
+    headers: &axum::http::HeaderMap,
+    _: &axum::http::Extensions,
+) -> bool {
+    headers
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.starts_with("application/json") || value.starts_with("application/problem+json")
+        })
 }
 
 /// The `OpenAPI` document of the whole API.

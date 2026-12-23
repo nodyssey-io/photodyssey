@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT content_hash AS \"content_hash!: Vec<u8>\", media_kind AS \"media_kind!\",\n                      format AS \"format!\", width AS \"width!\", height AS \"height!\",\n                      high_dynamic_range AS \"high_dynamic_range!: bool\"\n               FROM media_items WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "name": "media_kind!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "media_kind"
+          }
+        }
+      },
+      {
+        "name": "format!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "name": "width!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "width"
+          }
+        }
+      },
+      {
+        "name": "height!",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "height"
+          }
+        }
+      },
+      {
+        "name": "high_dynamic_range!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "high_dynamic_range"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "038de4d1268d6311e0b77494ba5d3edaf1f5ddb2e183aa142dd0627bcd89dbc1"
+}

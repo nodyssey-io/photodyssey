@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO indexing_jobs (file, priority) VALUES (?, ?)\n                 ON CONFLICT (file) DO UPDATE SET\n                     priority = excluded.priority, state = 'pending', revision = revision + 1,\n                     attempts = 0, not_before = 0, failure = NULL, rendering = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "073677c5feb2ed136ea5b334c31a429850e5f550b5e99e7c8f44c227b6b6a564"
+}

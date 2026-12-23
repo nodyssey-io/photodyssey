@@ -3,17 +3,32 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { SettingsScreen } from '../features/account/SettingsScreen';
 import { sessionQuery } from '../features/account/session';
 import { SignInScreen } from '../features/account/SignInScreen';
+import { validateLibrarySearch } from '../features/library/filter';
 import { LibraryScreen } from '../features/library/LibraryScreen';
 import { AuthenticatedLayout } from './AuthenticatedLayout';
 import { ErrorScreen, LoadingScreen, NotFoundScreen } from './statusScreens';
 
 const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()();
+
+/** Search values stay plain text: a year in the address is "2026", not a quoted number. */
+function parseSearch(search: string): Record<string, string> {
+  return Object.fromEntries(new URLSearchParams(search));
+}
+
+function stringifySearch(search: Record<string, unknown>): string {
+  const parameters = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    if (typeof value === 'string') parameters.set(key, value);
+  }
+  const text = parameters.toString();
+  return text ? `?${text}` : '';
+}
 
 /** Only a path of this application can be returned to after signing in. */
 function internalPath(value: unknown): string | undefined {
@@ -59,13 +74,17 @@ const authenticatedRoute = createRoute({
 const libraryRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/',
+  validateSearch: validateLibrarySearch,
   component: LibraryScreen,
 });
 
 const settingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/settings',
-  component: SettingsScreen,
+  component: lazyRouteComponent(
+    () => import('../features/account/SettingsScreen'),
+    'SettingsScreen',
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -77,6 +96,8 @@ export function createApplicationRouter(queryClient: QueryClient, history?: Rout
   return createRouter({
     routeTree,
     context: { queryClient },
+    parseSearch,
+    stringifySearch,
     ...(history ? { history } : {}),
     notFoundMode: 'root',
     defaultNotFoundComponent: NotFoundScreen,

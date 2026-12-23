@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT identifier AS \"identifier!\", path_key AS \"path_key!: Vec<u8>\",\n                      relative_path AS \"relative_path!: Vec<u8>\", size AS \"size!\",\n                      modified_ns AS \"modified_ns!\", missing AS \"missing!: bool\"\n               FROM media_files WHERE source_directory = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "path_key!: Vec<u8>",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "path_key"
+          }
+        }
+      },
+      {
+        "name": "relative_path!: Vec<u8>",
+        "ordinal": 2,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "relative_path"
+          }
+        }
+      },
+      {
+        "name": "size!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "name": "modified_ns!",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "modified_ns"
+          }
+        }
+      },
+      {
+        "name": "missing!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "missing"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fd4300396c5bd526c82d109bd8041f03a20ecbe9a0d8010ec841aaea99068900"
+}

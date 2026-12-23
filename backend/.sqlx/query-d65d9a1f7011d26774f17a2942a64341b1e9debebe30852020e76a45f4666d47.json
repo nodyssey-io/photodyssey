@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items\n             SET rendering_version = ?, placeholder = ?, high_dynamic_range = ?\n             WHERE content_hash = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "d65d9a1f7011d26774f17a2942a64341b1e9debebe30852020e76a45f4666d47"
+}

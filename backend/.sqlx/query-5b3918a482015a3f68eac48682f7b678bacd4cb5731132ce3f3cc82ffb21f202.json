@@ -1,0 +1,122 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_files.identifier AS \"file!\", indexing_jobs.revision AS \"revision!\",\n                      indexing_jobs.attempts AS \"attempts!\",\n                      source_directories.identifier AS \"source_directory!\",\n                      source_directories.path AS \"source_path!: Vec<u8>\",\n                      media_files.relative_path AS \"relative_path!: Vec<u8>\",\n                      media_files.size AS \"size!\", media_files.modified_ns AS \"modified_ns!\",\n                      indexing_jobs.rendering AS \"rendering!: bool\"\n               FROM indexing_jobs\n               JOIN media_files ON media_files.identifier = indexing_jobs.file\n               JOIN source_directories\n                 ON source_directories.identifier = media_files.source_directory\n               WHERE indexing_jobs.state = 'pending' AND indexing_jobs.not_before <= ?\n               ORDER BY indexing_jobs.rendering, indexing_jobs.priority DESC, indexing_jobs.file\n               LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "file!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "revision!",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "indexing_jobs",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "name": "attempts!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "indexing_jobs",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "name": "source_directory!",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "source_directories",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "source_path!: Vec<u8>",
+        "ordinal": 4,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "source_directories",
+            "name": "path"
+          }
+        }
+      },
+      {
+        "name": "relative_path!: Vec<u8>",
+        "ordinal": 5,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "relative_path"
+          }
+        }
+      },
+      {
+        "name": "size!",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "size"
+          }
+        }
+      },
+      {
+        "name": "modified_ns!",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "modified_ns"
+          }
+        }
+      },
+      {
+        "name": "rendering!: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "indexing_jobs",
+            "name": "rendering"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5b3918a482015a3f68eac48682f7b678bacd4cb5731132ce3f3cc82ffb21f202"
+}

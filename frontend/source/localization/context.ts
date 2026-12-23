@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect } from 'react';
 import { useIntl, type MessageDescriptor } from 'react-intl';
 import type { DateFormatter } from './dates';
 import type { Language } from './languages';
+import type { NumberFormatter } from './numbers';
 import type { LocalizationSettings } from './settings';
 
 export interface Localization {
@@ -11,6 +12,7 @@ export interface Localization {
   /** The language actually displayed. */
   language: Language;
   dates: DateFormatter;
+  numbers: NumberFormatter;
   /** Changes the settings kept in the browser, which apply where the account makes no choice. */
   changeStoredSettings: (changes: Partial<LocalizationSettings>) => void;
 }

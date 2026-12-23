@@ -50,8 +50,11 @@ pub(super) async fn add_headers(request: Request, next: Next) -> Response {
         "no-cache"
     };
     let headers = response.headers_mut();
+    // A handler that serves files chooses their caching itself.
+    headers
+        .entry(header::CACHE_CONTROL)
+        .or_insert(HeaderValue::from_static(cache_control));
     for (name, value) in [
-        (header::CACHE_CONTROL, cache_control),
         (header::CONTENT_SECURITY_POLICY, CONTENT_SECURITY_POLICY),
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
         // Not `no-referrer`: browsers would then send `Origin: null` on our own writes.

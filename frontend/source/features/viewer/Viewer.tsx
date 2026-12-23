@@ -1,0 +1,181 @@
+// One viewer for the full page and the full screen.
+
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { Button } from '../../components/Button';
+import { Icon } from '../../components/Icon';
+import { useLocalization } from '../../localization/context';
+import { FilmStrip } from '../library/FilmStrip';
+import type { MonthCount } from '../library/geometry';
+import { useMediaLabel } from '../library/MediaCell';
+import type { Selection } from '../library/selection';
+import { useTimelineItems } from '../library/useTimelineItems';
+import { usePhotoSwipe } from './usePhotoSwipe';
+import styles from './Viewer.module.css';
+
+export interface ViewerHandle {
+  focus: () => void;
+}
+
+interface ViewerProps {
+  ref: Ref<ViewerHandle>;
+  months: readonly MonthCount[];
+  date: string | undefined;
+  index: number;
+  selection: Selection;
+  screen: boolean;
+  narrow: boolean;
+  filmStrip: boolean;
+  onIndexChange: (index: number) => void;
+  onBack: () => void;
+  onToggleScreen: () => void;
+  onToggleFilmStrip: () => void;
+  onShowInformation: () => void;
+}
+
+export default function Viewer(properties: ViewerProps) {
+  const { ref, months, date, index, screen, narrow, onIndexChange, onBack } = properties;
+  const intl = useIntl();
+  const { numbers } = useLocalization();
+  const label = useMediaLabel();
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const [controls, setControls] = useState(true);
+  const items = useTimelineItems(months, date, [{ start: index - 2, end: index + 2 }]);
+  const item = items.itemAt(index);
+
+  const { toggleZoom } = usePhotoSwipe({
+    stage,
+    index,
+    totalCount: items.totalCount,
+    itemAt: items.itemAt,
+    onIndexChange,
+    onClose: onBack,
+    onTap: () => {
+      setControls((shownBefore) => !shownBefore);
+    },
+  });
+
+  useImperativeHandle(ref, () => ({ focus: () => surface?.focus({ preventScroll: true }) }), [
+    surface,
+  ]);
+  useEffect(() => {
+    surface?.focus({ preventScroll: true });
+  }, [surface, screen]);
+
+  const description = item ? label(item) : intl.formatMessage({ id: 'common.loading' });
+  const withStrip = properties.filmStrip && !screen;
+
+  return (
+    <div
+      className={[styles.viewer, (screen || narrow) && styles.covering].filter(Boolean).join(' ')}
+      data-testid="viewer"
+      data-view={screen ? 'screen' : 'photo'}
+      data-identifier={item?.identifier}
+    >
+      <div className={styles.frame}>
+        <div
+          ref={setSurface}
+          className={styles.surface}
+          data-photo-surface="viewer"
+          role="application"
+          aria-label={description}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- takes the shortcuts
+          tabIndex={0}
+        >
+          <div ref={setStage} className={styles.stage} />
+        </div>
+        {item?.mediaKind === 'video' && (
+          <p className={styles.notice}>
+            <FormattedMessage id="viewer.videoLater" />
+          </p>
+        )}
+        <div className={controls ? styles.controls : styles.hiddenControls}>
+          <Button
+            className={styles.button}
+            onPress={onBack}
+            aria-label={intl.formatMessage({ id: 'viewer.close' })}
+          >
+            <Icon name="back" />
+          </Button>
+          <span className={styles.position} aria-live="polite">
+            <FormattedMessage
+              id="viewer.position"
+              values={{
+                position: numbers.integer(index + 1),
+                total: numbers.integer(items.totalCount),
+              }}
+            />
+          </span>
+          {item?.mediaKind === 'photo' && (
+            <Button
+              className={styles.button}
+              onPress={toggleZoom}
+              aria-label={intl.formatMessage({ id: 'viewer.zoom' })}
+            >
+              <Icon name="zoom" />
+            </Button>
+          )}
+          {!narrow && !screen && (
+            <Button className={styles.button} onPress={properties.onToggleFilmStrip}>
+              {withStrip ? (
+                <FormattedMessage id="viewer.hideFilmStrip" />
+              ) : (
+                <FormattedMessage id="viewer.showFilmStrip" />
+              )}
+            </Button>
+          )}
+          {!narrow && (
+            <Button className={styles.button} onPress={properties.onToggleScreen}>
+              {screen ? (
+                <FormattedMessage id="viewer.leaveScreen" />
+              ) : (
+                <FormattedMessage id="viewer.fullScreen" />
+              )}
+            </Button>
+          )}
+          {narrow && (
+            <Button
+              className={styles.button}
+              onPress={properties.onShowInformation}
+              aria-label={intl.formatMessage({ id: 'library.information' })}
+            >
+              <Icon name="information" />
+            </Button>
+          )}
+        </div>
+        {controls && index > 0 && (
+          <Button
+            className={`${styles.arrow ?? ''} ${styles.previous ?? ''}`}
+            onPress={() => {
+              onIndexChange(index - 1);
+            }}
+            aria-label={intl.formatMessage({ id: 'viewer.previous' })}
+          >
+            <Icon name="previous" />
+          </Button>
+        )}
+        {controls && index < items.totalCount - 1 && (
+          <Button
+            className={`${styles.arrow ?? ''} ${styles.next ?? ''}`}
+            onPress={() => {
+              onIndexChange(index + 1);
+            }}
+            aria-label={intl.formatMessage({ id: 'viewer.next' })}
+          >
+            <Icon name="next" />
+          </Button>
+        )}
+      </div>
+      {withStrip && (
+        <FilmStrip
+          months={months}
+          date={date}
+          index={index}
+          selection={properties.selection}
+          onChoose={onIndexChange}
+        />
+      )}
+    </div>
+  );
+}

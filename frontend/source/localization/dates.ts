@@ -38,6 +38,12 @@ export interface DateFormatter {
   numericDate: (date: PartialDate) => string;
   monthAndYear: (date: { year: number; month: number }) => string;
   partialDate: (date: PartialDate) => string;
+  /** The name of a month alone, such as "July", for places where the year is already shown. */
+  monthName: (month: number) => string;
+  /** A day inside its month, such as "Tue 14". */
+  dayOfMonth: (date: { year: number; month: number; day: number }) => string;
+  /** A recorded local date and time, never converted to the time zone of the reader. */
+  localDateTime: (value: string, precision: DatePrecision) => string;
   dateRange: (start: PartialDate, end: PartialDate) => string;
   relativeDate: (instant: Date, now?: Date) => string;
   weekdayName: (weekday: Weekday) => string;
@@ -63,7 +69,19 @@ function toInstant({ year, month = 1, day = 1 }: PartialDate): Date {
   return instant;
 }
 
+export type DatePrecision = 'year' | 'month' | 'day' | 'instant';
+
 type Precision = 'year' | 'month' | 'day';
+
+/** Reads "2026-07-14T09:30:00"; null when the value has another shape. */
+export function parseLocalDateTime(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(value);
+  if (!match) return null;
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = match
+    .slice(1)
+    .map((part: string | undefined) => (part === undefined ? undefined : Number(part)));
+  return { year, month, day, hour, minute, second };
+}
 
 function precisionOf(date: PartialDate): Precision {
   if (date.day !== undefined) return 'day';
@@ -78,8 +96,21 @@ const PRECISION_OPTIONS: Record<Precision, Intl.DateTimeFormatOptions> = {
 
 export function createDateFormatter(settings: DateSettings): DateFormatter {
   const textLocale = textLocaleFor(settings.language, settings.regionalFormat);
-  const format = (locale: string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
+  // Building a formatter costs far more than using it, and a grid asks for many dates.
+  const formatters = new Map<string, Intl.DateTimeFormat>();
+  const format = (locale: string, options: Intl.DateTimeFormatOptions) => {
+    const key = `${locale} ${JSON.stringify(options)}`;
+    let formatter = formatters.get(key);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(locale, {
+        ...options,
+        calendar: 'gregory',
+        timeZone: 'UTC',
+      });
+      formatters.set(key, formatter);
+    }
+    return formatter;
+  };
 
   const partialDate = (date: PartialDate) =>
     format(textLocale, PRECISION_OPTIONS[precisionOf(date)]).format(toInstant(date));
@@ -91,6 +122,21 @@ export function createDateFormatter(settings: DateSettings): DateFormatter {
     firstDayOfWeek: settings.firstDayOfWeek ?? defaultFirstDayOfWeek(settings.regionalFormat),
     timeZone: settings.timeZone,
     partialDate,
+    monthName: (month) =>
+      format(textLocale, { month: 'long' }).format(toInstant({ year: 2026, month })),
+    dayOfMonth: (date) =>
+      format(textLocale, { weekday: 'short', day: 'numeric' }).format(toInstant(date)),
+    localDateTime: (value, precision) => {
+      const parts = parseLocalDateTime(value);
+      if (!parts) return value;
+      const { year, month, day, hour, minute, second } = parts;
+      if (precision === 'year') return partialDate({ year });
+      if (precision === 'month') return partialDate({ year, month });
+      if (precision === 'day') return partialDate({ year, month, day });
+      const instant = toInstant({ year, month, day });
+      instant.setUTCHours(hour, minute, second);
+      return format(textLocale, { dateStyle: 'long', timeStyle: 'medium' }).format(instant);
+    },
     fullDate: (date) =>
       format(textLocale, { ...PRECISION_OPTIONS.day, weekday: 'long' }).format(toInstant(date)),
     // Digits only, so the regional format applies as it is, whatever the language.

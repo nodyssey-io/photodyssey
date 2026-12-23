@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE indexing_jobs\n             SET state = 'pending', attempts = 0, not_before = 0, failure = NULL\n             WHERE state = 'failed' AND failure IN ('unreadable', 'timeout', 'internal')\n               AND file IN (SELECT identifier FROM media_files WHERE source_directory = ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "8e8b586b081df2f80d8ae22708431237ffda2ef53e3fa58db01b109edec69973"
+}

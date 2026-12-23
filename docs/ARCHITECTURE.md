@@ -1,6 +1,6 @@
 # Photodyssey architecture
 
-Status: seventh draft, 2026-12-23. Phase 0 (section 13) is implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
+Status: eighth draft, 2026-12-23. Phases 0 and 1a (section 13) are implemented. This document is the reference for architecture, technology choices and UX; update it in the same change as any decision it describes.
 
 ## 1. Decisions and status of this document
 
@@ -24,10 +24,11 @@ Status: seventh draft, 2026-12-23. Phase 0 (section 13) is implemented. This doc
 - D16. Guests do not see the names of other albums that contain a shared photo.
 - D17. A share is a public URL, whatever serves it. The Cloudflare terms (section 8.1) are an accepted risk.
 - D18. Reference machine: Core i7, 32 GB of memory, ZFS raidz1 disks. Small NAS devices are not a target.
-- D19. Refs form a tree: at most one parent each, of any type, and a parent includes the photos of its descendants. A photo can carry any number of refs.
-- D20. Following a ref stays in the current context by default; the whole library is one gesture away.
-- D21. In the left panel, every ref is found under the section of its own type, even when it is nested in a ref of another type.
-- D22. No Obsidian integration and no export. An MCP server may come later.
+- D19. Lightroom keywords become `Keyword` refs, which can then be merged into others.
+- D20. Refs form a tree: at most one parent each, of any type, and a parent includes the photos of its descendants. A photo can carry any number of refs.
+- D21. Following a ref stays in the current context by default; the whole library is one gesture away.
+- D22. In the left panel, every ref is found under the section of its own type, even when it is nested in a ref of another type.
+- D23. No Obsidian integration and no export. An MCP server may come later.
 
 **Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
 
@@ -182,8 +183,9 @@ SQLite must be on a local disk, never on a network share. Do not add `rusqlite` 
 | Build | Vite 8, TypeScript **6.0**, ESLint **9** | `typescript-eslint` 8.77 does not accept TypeScript 7 yet, nor `eslint-plugin-jsx-a11y` ESLint 10 | TypeScript 7 |
 | Routing | TanStack Router | Filters typed and kept in the URL | React Router 8 |
 | Server state | TanStack Query 5 | Cache, optimistic updates | SWR |
-| Grid, film strip | TanStack Virtual 3 | Only visible thumbnails exist in the page | Own implementation |
-| Full-screen viewer | PhotoSwipe 5 or `@use-gesture/react` 10, chosen by a prototype on real phones | Swipe and pinch quality decides whether D12 is met | Native scroll snapping |
+| Grid, film strip | Own virtualisation | Heights come from month counts, and browsers limit the height of an element, so scrolling is scaled for very large libraries | TanStack Virtual 3 |
+| Viewer | PhotoSwipe 5 | Swipe, pinch and zoom ready for phones; works inside the page as well as full screen | `@use-gesture/react` |
+| Placeholders | `thumbhash` 0.1 | About 25 bytes per photo | BlurHash |
 | Internationalisation | `react-intl` 13 | ICU plurals, lint rule against hard-coded text | `react-i18next` |
 | Components | React Aria Components, `@internationalized/date` | Accessible tree, menus, calendar with configurable first day | Radix |
 | Styling | CSS Modules, custom properties | No extra runtime | Tailwind CSS |
@@ -244,11 +246,13 @@ JSON under `/api`, described by the generated OpenAPI document.
 
 ### 7.1 Scanning
 
+Source directories are chosen in the interface, inside the roots allowed by the server configuration, and may not overlap.
+
 1. List the files of each source directory; ignore unsupported formats, hidden files and symbolic links.
 2. Same path, size and modification date as before: nothing to do.
 3. Otherwise compute the hash, then read the metadata and generate the images as background jobs.
 
-Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. On local disks, file notifications pick up new photos within moments. A scheduled scan remains the reference, because notifications can be lost, for example while the server is stopped.
+Jobs are stored, so a restart resumes them. Recent photos go first, and the photos already processed can be used meanwhile. Source directories are scanned at start, every hour (configurable) and on request. A file modified in the last seconds is left for a pass that follows shortly, since it may still be being copied. File notifications can be added later for local disks; the scheduled scan remains the reference, because notifications can be lost, for example while the server is stopped.
 
 **Order of magnitude** (estimate): 300,000 photos of 8 MB are 2.4 TB. Reading them once at 150 MB/s takes about 4 to 5 hours; decoding and resizing at about half a second per photo (0.35 s for both sizes on a recent Mac, for 12 megapixels) adds some 40 hours of one core. On the reference machine (D18), with 6 cores at work, that is roughly **one night**, video conversion excluded. The import runs in the background with visible progress, a limit on the number of cores and a pause button.
 
@@ -291,7 +295,10 @@ Generating every 4K image would cost a good part of the disk space that D6 aims 
 
 JPEG first. `libvips` also writes lossy WebP and AVIF, which would save bandwidth on the home connection; AVIF is slow to encode at this scale. Measure in phase 1 before deciding. The frontend picks a size from the screen and pixel density.
 
-Colour profiles are converted or preserved, otherwise wide-gamut photos look dull.
+
+**Rendering version.** Each item records the version of the rendering rules that produced its images. When the rules change, or when files are lost, images are generated again at low priority while the current ones stay served. The image address contains the content hash and this version, so browsers can keep images for a year.
+
+**No trace of the original** remains in generated images: colours are converted to a built-in sRGB or P3 profile, because even the profile of a phone names its maker.
 
 ### 7.5 HEIC, HDR and video
 
@@ -312,7 +319,7 @@ Capture date, camera, lens, exposure, dimensions and coordinates have their own 
 
 **Files without any metadata**, such as the sample JPEG XL files, go to "Undated".
 
-**Keywords** (IPTC and XMP, as written by Lightroom) become `Keyword` refs with the `metadata` origin (proposal, question 4). The admin can then turn `Keyword/Japon` into `Country/Japon` once, by a merge: the mapping table below makes later imports follow.
+**Keywords** (IPTC and XMP, as written by Lightroom) become `Keyword` refs with the `metadata` origin (D19). The admin can then turn `Keyword/Japon` into `Country/Japon` once, by a merge: the mapping table below makes later imports follow.
 
 `Camera` and `Lens` refs go through a **mapping table** from raw EXIF value to ref: `NIKON CORPORATION` plus `NIKON D850` gives `Camera/Nikon D850`. Renaming or merging the ref updates the mapping, so later imports follow the correction. The same phone can have two names: the samples give `Xiaomi 14` in photos and `23127PN0CG` in videos. Coordinates could later suggest `Country` and `City` from an offline place database, without sending positions to a third party.
 
@@ -553,10 +560,11 @@ Each phase is usable, in both languages, with its tests.
 | Phase | Content | Done when |
 | --- | --- | --- |
 | 0. Foundation | Both projects, continuous integration, language settings, accounts, password sign-in, `IdentityProvider` interface | An empty application runs in both languages |
-| 1. Library | Prototype on HDR and HEIC files, then source directories, scanning, metadata, generated images, video posters, date tree, grid, full page, film strip, keyboard, mobile viewer prototype | A real library can be browsed |
+| 1a. Library | Source directories, scanning, metadata, generated images with HDR, video posters, date tree, grid, full page, film strip, keyboard, mobile viewer | A real library can be browsed |
+| 1b. Moving pictures | 1080p videos on demand, motion clips, container image | Videos can be watched from outside |
 | 2. Refs | Types, hierarchy, attaching to a selection, captions, `Camera` and `Lens`, ref texts, undo, navigation trail | Photos can be organised with refs |
 | 3. Sharing | Share links, guest projection, mobile guest interface, Cloudflare Access, isolation suite | An album can safely be sent to someone |
-| 4. Comfort | Video conversion, search, passkeys, missing file relocation, ref merging | |
+| 4. Comfort | Search, passkeys, missing file relocation, ref merging | |
 | Later | Ratings, favourites or rejects, Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
 
 `MediaItem`, `MediaFile`, ref paths and `GuestScope` are designed from the start, because changing them later is costly.
@@ -567,7 +575,13 @@ Each phase is usable, in both languages, with its tests.
 
 **Prototype** on 2026-12-23, with `libvips` 8.19.0, `ffmpeg` 9.1 and ExifTool on three JPEG, two HDR JPEG XL and three MP4 files: HDR JPEG XL to gain-map JPEG, highlights kept (peaks of 11 and 7 times standard white after a round trip); an ordinary `libvips` resize of a gain-map JPEG keeps the map; the standard image looks right; reading of HEIC, on a file we wrote ourselves; extraction of the clip of a motion photo; posters of rotated videos; removal of positions from images and videos.
 
-**Not verified**: real gain-map JPEG and HEIC files from a phone or camera, and Live Photos (no sample yet); the look on an HDR screen; conversion speed on the target server; that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; which browsers display HDR JPEG in HDR; how strictly Cloudflare applies its terms to a small personal site; the quality of the candidate mobile viewers. Comparisons with alternatives come from general knowledge.
+The user confirmed the HDR look in Chrome on an HDR screen. A real HEIC file from an Android phone is read and converted correctly.
+
+**Phase 1a**, on the same files and on synthetic libraries of 300,000 items on a recent Mac: date tree and timeline in about 30 ms, a month of 5,000 photos in 22 ms, no dropped frames when scrolling in Chromium.
+
+**Known limits**: HDR HEIC files from an iPhone are shown in standard range; a turned gain-map JPEG loses the camera's own standard rendition; a separate dataset unmounted *inside* a source directory makes its photos `missing` until it returns, without losing anything.
+
+**Not verified**: real phones, Safari and Firefox; gain-map JPEG files and HDR HEIC files from a phone, and Live Photos (no sample yet); conversion speed on the target server; that these libraries work together (nothing has been compiled); every estimate of time and size in section 7; the exact Access settings for two host names; which browsers display HDR JPEG in HDR; how strictly Cloudflare applies its terms to a small personal site; the quality of the candidate mobile viewers. Comparisons with alternatives come from general knowledge.
 
 ## 15. Open questions
 
@@ -576,6 +590,6 @@ None of these blocks the start of development.
 1. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
 2. **Guests**: strictly read-only, or able to comment or mark favourites?
 3. **Order in an album**: always chronological, or can it be arranged by hand?
-4. **Lightroom keywords**: import them as `Keyword` refs? And ratings, which the samples also contain?
+4. **Lightroom ratings**: the samples contain some. They are kept with the raw metadata; should they be shown?
 
 **Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.

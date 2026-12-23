@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM indexing_jobs WHERE file = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "325cca33b5313cb440d830ee8a061c6be9ff62908cb8e193ddfcf503ebfbf9c1"
+}

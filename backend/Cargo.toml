@@ -18,18 +18,22 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "macros", "migrate"] }
 thiserror = "2.0.23"
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "signal", "net", "sync"] }
-tower-http = { version = "0.7.1", features = ["catch-panic", "fs"] }
+thumbhash = "0.1.0"
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "signal", "net", "sync", "process", "io-util", "time", "fs"] }
+tower-http = { version = "0.7.1", features = ["catch-panic", "compression-gzip", "fs"] }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
+unicode-normalization = "0.1.26"
 utoipa = { version = "6.0.0", features = ["uuid"] }
 utoipa-axum = "0.3.0"
 uuid = { version = "1.30.0", features = ["v4"] }
+walkdir = "3.1.1"
 
 [dev-dependencies]
 http-body-util = "0.1.5"
 tempfile = "3.27.0"
 tower = { version = "0.5.3", features = ["util"] }
+walkdir = "3.1.1"
 
 [lints.rust]
 unsafe_code = "forbid"

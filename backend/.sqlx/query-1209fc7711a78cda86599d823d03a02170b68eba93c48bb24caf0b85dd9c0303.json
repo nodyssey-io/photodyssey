@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_items.identifier AS \"identifier!\",\n                      media_items.content_hash AS \"content_hash!: Vec<u8>\"\n               FROM media_files\n               JOIN indexing_jobs ON indexing_jobs.file = media_files.identifier\n               JOIN media_items ON media_items.identifier = media_files.media_item\n               WHERE media_files.identifier = ? AND indexing_jobs.revision = ?\n                 AND NOT EXISTS (SELECT 1 FROM media_files AS other\n                                 WHERE other.media_item = media_files.media_item\n                                   AND other.identifier <> media_files.identifier\n                                   AND other.missing = 0)",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1209fc7711a78cda86599d823d03a02170b68eba93c48bb24caf0b85dd9c0303"
+}

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM media_items WHERE NOT EXISTS\n               (SELECT 1 FROM media_files WHERE media_files.media_item = media_items.identifier)\n               RETURNING content_hash AS \"content_hash!: Vec<u8>\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1c90cfb3c0ef4dd05993e2b20fd274892245107984e68b9493c4c3a1c8752867"
+}

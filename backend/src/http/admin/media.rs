@@ -1,0 +1,501 @@
+//! The timeline, the media items and their files.
+
+use std::fmt::Write as _;
+
+use axum::Json;
+use axum::body::Body;
+use axum::extract::rejection::QueryRejection;
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{HeaderValue, header};
+use axum::response::{IntoResponse, Response};
+use serde::{Deserialize, Serialize};
+use tower_http::services::ServeFile;
+use utoipa::{IntoParams, ToSchema};
+
+use super::super::{ApplicationState, Problem, ProblemCode};
+use crate::domain::{self, DateFilter, MediaIdentifier, MediaKind, MonthKey};
+use crate::imaging::ImageSize;
+
+/// An image address changes with its content, so what it returns never does.
+const LASTING: &str = "private, max-age=31536000, immutable";
+/// A smaller image standing in for one that cannot be generated now.
+const PASSING: &str = "private, max-age=60";
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = DayCount)]
+pub(super) struct DayNode {
+    day: u8,
+    count: u64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = MonthCount)]
+pub(super) struct MonthNode {
+    month: u8,
+    count: u64,
+    days: Vec<DayNode>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = YearCount)]
+pub(super) struct YearNode {
+    year: u16,
+    count: u64,
+    months: Vec<MonthNode>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct DateTree {
+    total_count: u64,
+    undated_count: u64,
+    years: Vec<YearNode>,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct DateQuery {
+    /// `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+    date: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = TimelineMonthCount)]
+pub(super) struct TimelineEntry {
+    /// `2026-07` or `undated`.
+    month: String,
+    count: u64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Timeline {
+    total_count: u64,
+    months: Vec<TimelineEntry>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = MediaKind)]
+pub(super) enum MediaKindName {
+    Photo,
+    Video,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct MediaSummary {
+    #[schema(value_type = uuid::Uuid)]
+    identifier: String,
+    media_kind: MediaKindName,
+    width: u32,
+    height: u32,
+    #[schema(required = true)]
+    duration_seconds: Option<f64>,
+    #[schema(required = true)]
+    captured_at_local: Option<String>,
+    high_dynamic_range: bool,
+    has_motion: bool,
+    image_version: String,
+    /// A `ThumbHash` in standard base64.
+    #[schema(required = true)]
+    placeholder: Option<String>,
+}
+
+impl From<domain::MediaSummary> for MediaSummary {
+    fn from(summary: domain::MediaSummary) -> Self {
+        Self {
+            identifier: summary.identifier.to_string(),
+            media_kind: match summary.media_kind {
+                MediaKind::Photo => MediaKindName::Photo,
+                MediaKind::Video => MediaKindName::Video,
+            },
+            width: summary.width,
+            height: summary.height,
+            duration_seconds: summary.duration_seconds,
+            captured_at_local: summary.captured_at_local,
+            high_dynamic_range: summary.high_dynamic_range,
+            has_motion: summary.has_motion,
+            image_version: summary.image_version,
+            placeholder: summary
+                .placeholder
+                .map(|bytes| data_encoding::BASE64.encode(&bytes)),
+        }
+    }
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TimelineMonth {
+    month: String,
+    items: Vec<MediaSummary>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum CapturePrecision {
+    Year,
+    Month,
+    Day,
+    Instant,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = MediaFileStatus)]
+pub(super) enum FileStatus {
+    Present,
+    Missing,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct MediaFile {
+    path: String,
+    size_bytes: u64,
+    status: FileStatus,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct MediaDetail {
+    #[serde(flatten)]
+    summary: MediaSummary,
+    #[schema(required = true)]
+    capture_offset_minutes: Option<i32>,
+    #[schema(required = true)]
+    capture_precision: Option<CapturePrecision>,
+    capture_date_uncertain: bool,
+    #[schema(required = true)]
+    camera: Option<String>,
+    #[schema(required = true)]
+    lens: Option<String>,
+    #[schema(required = true)]
+    exposure_time_seconds: Option<f64>,
+    #[schema(required = true)]
+    aperture: Option<f64>,
+    #[schema(required = true)]
+    sensitivity: Option<i64>,
+    #[schema(required = true)]
+    focal_length_millimetres: Option<f64>,
+    #[schema(required = true)]
+    latitude: Option<f64>,
+    #[schema(required = true)]
+    longitude: Option<f64>,
+    files: Vec<MediaFile>,
+}
+
+#[derive(Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = ImageSize)]
+pub(super) enum ImageSizeName {
+    Thumbnail,
+    Preview,
+    Full,
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct ImageQuery {
+    /// The `imageVersion` of the item, which makes the address change with the content.
+    #[allow(dead_code)] // Only there to differ: the current image is served whatever it says.
+    version: Option<String>,
+}
+
+fn date_filter(query: Result<Query<DateQuery>, QueryRejection>) -> Result<DateFilter, Problem> {
+    query
+        .ok()
+        .and_then(|Query(query)| DateFilter::parse(query.date.as_deref()))
+        .ok_or_else(|| ProblemCode::MalformedRequest.into())
+}
+
+fn media_identifier(text: &str) -> Result<MediaIdentifier, Problem> {
+    MediaIdentifier::parse(text).ok_or_else(|| ProblemCode::NotFound.into())
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/dates",
+    operation_id = "getDateTree",
+    responses(
+        (status = OK, body = DateTree),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_date_tree(
+    State(state): State<ApplicationState>,
+) -> Result<Json<DateTree>, Problem> {
+    let tree = state.library.date_tree().await?;
+    let mut years: Vec<YearNode> = Vec::new();
+    let mut total = tree.undated;
+    for entry in tree.days {
+        let part = |range| entry.day.get::<std::ops::Range<usize>>(range);
+        let (Some(year), Some(month), Some(day)) = (
+            part(0..4).and_then(|text| text.parse().ok()),
+            part(5..7).and_then(|text| text.parse().ok()),
+            part(8..10).and_then(|text| text.parse().ok()),
+        ) else {
+            return Err(ProblemCode::InternalError.into());
+        };
+        total += entry.count;
+        if years.last().is_none_or(|node| node.year != year) {
+            years.push(YearNode {
+                year,
+                count: 0,
+                months: Vec::new(),
+            });
+        }
+        let Some(year) = years.last_mut() else {
+            continue;
+        };
+        year.count += entry.count;
+        if year.months.last().is_none_or(|node| node.month != month) {
+            year.months.push(MonthNode {
+                month,
+                count: 0,
+                days: Vec::new(),
+            });
+        }
+        if let Some(month) = year.months.last_mut() {
+            month.count += entry.count;
+            month.days.push(DayNode {
+                day,
+                count: entry.count,
+            });
+        }
+    }
+    Ok(Json(DateTree {
+        total_count: total,
+        undated_count: tree.undated,
+        years,
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/timeline",
+    operation_id = "getTimeline",
+    params(DateQuery),
+    responses(
+        (status = OK, body = Timeline),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_timeline(
+    State(state): State<ApplicationState>,
+    query: Result<Query<DateQuery>, QueryRejection>,
+) -> Result<Json<Timeline>, Problem> {
+    let timeline = state.library.timeline(&date_filter(query)?).await?;
+    Ok(Json(Timeline {
+        total_count: timeline.months.iter().map(|month| month.count).sum(),
+        months: timeline
+            .months
+            .into_iter()
+            .map(|month| TimelineEntry {
+                month: month.month.to_string(),
+                count: month.count,
+            })
+            .collect(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/timeline/{month}",
+    operation_id = "getTimelineMonth",
+    params(("month" = String, Path, description = "`2026-07` or `undated`"), DateQuery),
+    responses(
+        (status = OK, body = TimelineMonth),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_timeline_month(
+    State(state): State<ApplicationState>,
+    Path(month): Path<String>,
+    query: Result<Query<DateQuery>, QueryRejection>,
+) -> Result<Json<TimelineMonth>, Problem> {
+    let month =
+        MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
+    let items = state
+        .library
+        .timeline_month(month, &date_filter(query)?)
+        .await?;
+    Ok(Json(TimelineMonth {
+        month: month.to_string(),
+        items: items.into_iter().map(Into::into).collect(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/media/{identifier}",
+    operation_id = "getMediaItem",
+    params(("identifier" = uuid::Uuid, Path)),
+    responses(
+        (status = OK, body = MediaDetail),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_media_item(
+    State(state): State<ApplicationState>,
+    Path(identifier): Path<String>,
+) -> Result<Json<MediaDetail>, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    let (detail, places) = state.library.media_item(identifier).await?;
+    let exposure = detail.exposure;
+    Ok(Json(MediaDetail {
+        summary: detail.summary.into(),
+        capture_offset_minutes: detail.capture_offset_minutes,
+        capture_precision: detail
+            .capture_precision
+            .and_then(|name| match name.as_str() {
+                "year" => Some(CapturePrecision::Year),
+                "month" => Some(CapturePrecision::Month),
+                "day" => Some(CapturePrecision::Day),
+                "instant" => Some(CapturePrecision::Instant),
+                _ => None,
+            }),
+        capture_date_uncertain: detail.capture_date_uncertain,
+        camera: exposure.camera,
+        lens: exposure.lens,
+        exposure_time_seconds: exposure.exposure_time_seconds,
+        aperture: exposure.aperture,
+        sensitivity: exposure.sensitivity,
+        focal_length_millimetres: exposure.focal_length_millimetres,
+        latitude: exposure.latitude,
+        longitude: exposure.longitude,
+        files: places
+            .into_iter()
+            .map(|place| MediaFile {
+                path: place.path,
+                size_bytes: place.size_bytes,
+                status: if place.missing {
+                    FileStatus::Missing
+                } else {
+                    FileStatus::Present
+                },
+            })
+            .collect(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/media/{identifier}/images/{size}",
+    operation_id = "getMediaImage",
+    params(("identifier" = uuid::Uuid, Path), ("size" = ImageSizeName, Path), ImageQuery),
+    responses(
+        (status = OK, body = Vec<u8>, content_type = "image/jpeg"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_media_image(
+    State(state): State<ApplicationState>,
+    Path((identifier, size)): Path<(String, String)>,
+) -> Result<Response, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    let size = match size.as_str() {
+        "thumbnail" => ImageSize::Thumbnail,
+        "preview" => ImageSize::Preview,
+        "full" => ImageSize::Full,
+        _ => return Err(ProblemCode::NotFound.into()),
+    };
+    let image = state.library.image(identifier, size).await?;
+    let bytes = tokio::fs::read(&image.path)
+        .await
+        .map_err(|_| Problem::new(ProblemCode::ImageNotAvailable))?;
+    let cache = if image.lasting { LASTING } else { PASSING };
+    Ok((
+        [
+            (header::CONTENT_TYPE, "image/jpeg"),
+            (header::CACHE_CONTROL, cache),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+/// `attachment` with the name of the file, in the two forms of RFC 6266.
+fn attachment(name: &[u8]) -> HeaderValue {
+    let mut plain = String::new();
+    let mut encoded = String::new();
+    for &byte in name {
+        let safe = byte.is_ascii_graphic() || byte == b' ';
+        plain.push(if safe && byte != b'"' && byte != b'\\' {
+            char::from(byte)
+        } else {
+            '_'
+        });
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            let _ = write!(encoded, "%{byte:02X}");
+        }
+    }
+    HeaderValue::from_str(&format!(
+        "attachment; filename=\"{plain}\"; filename*=UTF-8''{encoded}"
+    ))
+    .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/media/{identifier}/original",
+    operation_id = "getMediaOriginal",
+    params(("identifier" = uuid::Uuid, Path)),
+    responses(
+        (status = OK, body = Vec<u8>, content_type = "application/octet-stream"),
+        (status = PARTIAL_CONTENT, body = Vec<u8>, content_type = "application/octet-stream"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_media_original(
+    State(state): State<ApplicationState>,
+    Path(identifier): Path<String>,
+    request: Request,
+) -> Result<Response, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    let original = state.library.original(identifier).await?;
+    let mut response = ServeFile::new(&original.path)
+        .try_call(request)
+        .await
+        .map_err(|_| Problem::new(ProblemCode::OriginalMissing))?
+        .map(Body::new);
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_DISPOSITION, attachment(&original.name));
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(original.media_type),
+    );
+    Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_download_name_cannot_break_the_header() {
+        let value = attachment("été \"1\"\n.jpg".as_bytes());
+        assert_eq!(
+            value.to_str().unwrap(),
+            "attachment; filename=\"__t__ _1__.jpg\"; \
+             filename*=UTF-8''%C3%A9t%C3%A9%20%221%22%0A.jpg"
+        );
+    }
+}

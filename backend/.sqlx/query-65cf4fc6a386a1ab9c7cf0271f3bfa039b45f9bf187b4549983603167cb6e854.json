@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_files SET missing = 0, relative_path = ? WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "65cf4fc6a386a1ab9c7cf0271f3bfa039b45f9bf187b4549983603167cb6e854"
+}

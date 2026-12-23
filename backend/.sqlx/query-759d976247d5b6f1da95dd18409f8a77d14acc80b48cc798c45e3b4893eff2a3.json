@@ -1,0 +1,52 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT paused AS \"paused!: bool\", processed_count AS \"processed!: i64\",\n                      (SELECT COUNT(*) FROM indexing_jobs\n                       WHERE state IN ('pending', 'running')) AS \"pending!: i64\",\n                      (SELECT COUNT(*) FROM indexing_jobs WHERE state = 'failed')\n                          AS \"failed!: i64\"\n               FROM indexing_state",
+  "describe": {
+    "columns": [
+      {
+        "name": "paused!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "indexing_state",
+            "name": "paused"
+          }
+        }
+      },
+      {
+        "name": "processed!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "indexing_state",
+            "name": "processed_count"
+          }
+        }
+      },
+      {
+        "name": "pending!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "failed!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "759d976247d5b6f1da95dd18409f8a77d14acc80b48cc798c45e3b4893eff2a3"
+}

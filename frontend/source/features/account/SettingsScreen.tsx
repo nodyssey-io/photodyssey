@@ -1,5 +1,6 @@
 import { FormattedMessage } from 'react-intl';
 import { useDocumentTitle } from '../../localization/context';
+import { SourceDirectoriesSection } from '../sourceDirectories/SourceDirectoriesSection';
 import { LocalizationForm } from './LocalizationForm';
 import { PasswordChangeForm } from './PasswordChangeForm';
 import styles from './SettingsScreen.module.css';
@@ -11,6 +12,7 @@ export function SettingsScreen() {
       <h1>
         <FormattedMessage id="settings.title" />
       </h1>
+      <SourceDirectoriesSection />
       <LocalizationForm />
       <PasswordChangeForm />
     </div>

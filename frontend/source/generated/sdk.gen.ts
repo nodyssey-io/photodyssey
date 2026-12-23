@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetHealthData, GetHealthErrors, GetHealthResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses } from './types.gen';
+import type { AddSourceDirectoryData, AddSourceDirectoryErrors, AddSourceDirectoryResponses, ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, GetAdminSessionData, GetAdminSessionErrors, GetAdminSessionResponses, GetDateTreeData, GetDateTreeErrors, GetDateTreeResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetIndexingStatusData, GetIndexingStatusErrors, GetIndexingStatusResponses, GetMediaImageData, GetMediaImageErrors, GetMediaImageResponses, GetMediaItemData, GetMediaItemErrors, GetMediaItemResponses, GetMediaOriginalData, GetMediaOriginalErrors, GetMediaOriginalResponses, GetTimelineData, GetTimelineErrors, GetTimelineMonthData, GetTimelineMonthErrors, GetTimelineMonthResponses, GetTimelineResponses, ListDirectoryEntriesData, ListDirectoryEntriesErrors, ListDirectoryEntriesResponses, ListIdentityProvidersData, ListIdentityProvidersErrors, ListIdentityProvidersResponses, ListIndexingFailuresData, ListIndexingFailuresErrors, ListIndexingFailuresResponses, ListSourceDirectoriesData, ListSourceDirectoriesErrors, ListSourceDirectoriesResponses, RemoveSourceDirectoryData, RemoveSourceDirectoryErrors, RemoveSourceDirectoryResponses, ScanSourceDirectoryData, ScanSourceDirectoryErrors, ScanSourceDirectoryResponses, SignInWithPasswordData, SignInWithPasswordErrors, SignInWithPasswordResponses, SignOutData, SignOutErrors, SignOutResponses, UpdateAccountPreferencesData, UpdateAccountPreferencesErrors, UpdateAccountPreferencesResponses, UpdateIndexingStatusData, UpdateIndexingStatusErrors, UpdateIndexingStatusResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -36,7 +36,30 @@ export const updateAccountPreferences = <ThrowOnError extends boolean = false>(o
     }
 });
 
+export const getDateTree = <ThrowOnError extends boolean = false>(options?: Options<GetDateTreeData, ThrowOnError>): RequestResult<GetDateTreeResponses, GetDateTreeErrors, ThrowOnError> => (options?.client ?? client).get<GetDateTreeResponses, GetDateTreeErrors, ThrowOnError>({ url: '/api/admin/dates', ...options });
+
+export const listDirectoryEntries = <ThrowOnError extends boolean = false>(options?: Options<ListDirectoryEntriesData, ThrowOnError>): RequestResult<ListDirectoryEntriesResponses, ListDirectoryEntriesErrors, ThrowOnError> => (options?.client ?? client).get<ListDirectoryEntriesResponses, ListDirectoryEntriesErrors, ThrowOnError>({ url: '/api/admin/directory-entries', ...options });
+
 export const listIdentityProviders = <ThrowOnError extends boolean = false>(options?: Options<ListIdentityProvidersData, ThrowOnError>): RequestResult<ListIdentityProvidersResponses, ListIdentityProvidersErrors, ThrowOnError> => (options?.client ?? client).get<ListIdentityProvidersResponses, ListIdentityProvidersErrors, ThrowOnError>({ url: '/api/admin/identity-providers', ...options });
+
+export const listIndexingFailures = <ThrowOnError extends boolean = false>(options?: Options<ListIndexingFailuresData, ThrowOnError>): RequestResult<ListIndexingFailuresResponses, ListIndexingFailuresErrors, ThrowOnError> => (options?.client ?? client).get<ListIndexingFailuresResponses, ListIndexingFailuresErrors, ThrowOnError>({ url: '/api/admin/indexing-failures', ...options });
+
+export const getIndexingStatus = <ThrowOnError extends boolean = false>(options?: Options<GetIndexingStatusData, ThrowOnError>): RequestResult<GetIndexingStatusResponses, GetIndexingStatusErrors, ThrowOnError> => (options?.client ?? client).get<GetIndexingStatusResponses, GetIndexingStatusErrors, ThrowOnError>({ url: '/api/admin/indexing-status', ...options });
+
+export const updateIndexingStatus = <ThrowOnError extends boolean = false>(options: Options<UpdateIndexingStatusData, ThrowOnError>): RequestResult<UpdateIndexingStatusResponses, UpdateIndexingStatusErrors, ThrowOnError> => (options.client ?? client).put<UpdateIndexingStatusResponses, UpdateIndexingStatusErrors, ThrowOnError>({
+    url: '/api/admin/indexing-status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getMediaItem = <ThrowOnError extends boolean = false>(options: Options<GetMediaItemData, ThrowOnError>): RequestResult<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError> => (options.client ?? client).get<GetMediaItemResponses, GetMediaItemErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}', ...options });
+
+export const getMediaImage = <ThrowOnError extends boolean = false>(options: Options<GetMediaImageData, ThrowOnError>): RequestResult<GetMediaImageResponses, GetMediaImageErrors, ThrowOnError> => (options.client ?? client).get<GetMediaImageResponses, GetMediaImageErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}/images/{size}', ...options });
+
+export const getMediaOriginal = <ThrowOnError extends boolean = false>(options: Options<GetMediaOriginalData, ThrowOnError>): RequestResult<GetMediaOriginalResponses, GetMediaOriginalErrors, ThrowOnError> => (options.client ?? client).get<GetMediaOriginalResponses, GetMediaOriginalErrors, ThrowOnError>({ url: '/api/admin/media/{identifier}/original', ...options });
 
 export const signOut = <ThrowOnError extends boolean = false>(options?: Options<SignOutData, ThrowOnError>): RequestResult<SignOutResponses, SignOutErrors, ThrowOnError> => (options?.client ?? client).delete<SignOutResponses, SignOutErrors, ThrowOnError>({ url: '/api/admin/session', ...options });
 
@@ -50,5 +73,24 @@ export const signInWithPassword = <ThrowOnError extends boolean = false>(options
         ...options.headers
     }
 });
+
+export const listSourceDirectories = <ThrowOnError extends boolean = false>(options?: Options<ListSourceDirectoriesData, ThrowOnError>): RequestResult<ListSourceDirectoriesResponses, ListSourceDirectoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListSourceDirectoriesResponses, ListSourceDirectoriesErrors, ThrowOnError>({ url: '/api/admin/source-directories', ...options });
+
+export const addSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<AddSourceDirectoryData, ThrowOnError>): RequestResult<AddSourceDirectoryResponses, AddSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).post<AddSourceDirectoryResponses, AddSourceDirectoryErrors, ThrowOnError>({
+    url: '/api/admin/source-directories',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const removeSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<RemoveSourceDirectoryData, ThrowOnError>): RequestResult<RemoveSourceDirectoryResponses, RemoveSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).delete<RemoveSourceDirectoryResponses, RemoveSourceDirectoryErrors, ThrowOnError>({ url: '/api/admin/source-directories/{identifier}', ...options });
+
+export const scanSourceDirectory = <ThrowOnError extends boolean = false>(options: Options<ScanSourceDirectoryData, ThrowOnError>): RequestResult<ScanSourceDirectoryResponses, ScanSourceDirectoryErrors, ThrowOnError> => (options.client ?? client).post<ScanSourceDirectoryResponses, ScanSourceDirectoryErrors, ThrowOnError>({ url: '/api/admin/source-directories/{identifier}/scan', ...options });
+
+export const getTimeline = <ThrowOnError extends boolean = false>(options?: Options<GetTimelineData, ThrowOnError>): RequestResult<GetTimelineResponses, GetTimelineErrors, ThrowOnError> => (options?.client ?? client).get<GetTimelineResponses, GetTimelineErrors, ThrowOnError>({ url: '/api/admin/timeline', ...options });
+
+export const getTimelineMonth = <ThrowOnError extends boolean = false>(options: Options<GetTimelineMonthData, ThrowOnError>): RequestResult<GetTimelineMonthResponses, GetTimelineMonthErrors, ThrowOnError> => (options.client ?? client).get<GetTimelineMonthResponses, GetTimelineMonthErrors, ThrowOnError>({ url: '/api/admin/timeline/{month}', ...options });
 
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, GetHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, GetHealthErrors, ThrowOnError>({ url: '/api/health', ...options });

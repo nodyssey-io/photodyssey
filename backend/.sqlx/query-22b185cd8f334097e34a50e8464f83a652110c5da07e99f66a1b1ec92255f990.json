@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT source_directories.path AS \"source_path!: Vec<u8>\",\n                      media_files.relative_path AS \"relative_path!: Vec<u8>\",\n                      indexing_jobs.failure AS \"failure!\"\n               FROM indexing_jobs\n               JOIN media_files ON media_files.identifier = indexing_jobs.file\n               JOIN source_directories\n                 ON source_directories.identifier = media_files.source_directory\n               WHERE indexing_jobs.state = 'failed'\n               ORDER BY indexing_jobs.priority DESC\n               LIMIT ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "source_path!: Vec<u8>",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "source_directories",
+            "name": "path"
+          }
+        }
+      },
+      {
+        "name": "relative_path!: Vec<u8>",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "relative_path"
+          }
+        }
+      },
+      {
+        "name": "failure!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "indexing_jobs",
+            "name": "failure"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "22b185cd8f334097e34a50e8464f83a652110c5da07e99f66a1b1ec92255f990"
+}

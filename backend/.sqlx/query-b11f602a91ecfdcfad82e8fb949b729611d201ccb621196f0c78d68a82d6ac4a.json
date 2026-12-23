@@ -1,0 +1,273 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT identifier AS \"identifier!\", media_kind AS \"media_kind!\",\n                      width AS \"width!\", height AS \"height!\", duration_seconds,\n                      captured_at_local, high_dynamic_range AS \"high_dynamic_range!: bool\",\n                      motion_offset IS NOT NULL AS \"has_motion!: bool\",\n                      content_hash AS \"content_hash!: Vec<u8>\", placeholder,\n                      rendering_version AS \"rendering_version!\", capture_offset_minutes, capture_precision,\n                      capture_date_uncertain AS \"capture_date_uncertain!: bool\", camera, lens,\n                      exposure_time_seconds, aperture, sensitivity, focal_length_millimetres,\n                      latitude, longitude\n               FROM media_items WHERE identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "media_kind!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "media_kind"
+          }
+        }
+      },
+      {
+        "name": "width!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "width"
+          }
+        }
+      },
+      {
+        "name": "height!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "height"
+          }
+        }
+      },
+      {
+        "name": "duration_seconds",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "duration_seconds"
+          }
+        }
+      },
+      {
+        "name": "captured_at_local",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "captured_at_local"
+          }
+        }
+      },
+      {
+        "name": "high_dynamic_range!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "high_dynamic_range"
+          }
+        }
+      },
+      {
+        "name": "has_motion!: bool",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 8,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "name": "placeholder",
+        "ordinal": 9,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "placeholder"
+          }
+        }
+      },
+      {
+        "name": "rendering_version!",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "rendering_version"
+          }
+        }
+      },
+      {
+        "name": "capture_offset_minutes",
+        "ordinal": 11,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "capture_offset_minutes"
+          }
+        }
+      },
+      {
+        "name": "capture_precision",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "capture_precision"
+          }
+        }
+      },
+      {
+        "name": "capture_date_uncertain!: bool",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "capture_date_uncertain"
+          }
+        }
+      },
+      {
+        "name": "camera",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "camera"
+          }
+        }
+      },
+      {
+        "name": "lens",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "lens"
+          }
+        }
+      },
+      {
+        "name": "exposure_time_seconds",
+        "ordinal": 16,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "exposure_time_seconds"
+          }
+        }
+      },
+      {
+        "name": "aperture",
+        "ordinal": 17,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "aperture"
+          }
+        }
+      },
+      {
+        "name": "sensitivity",
+        "ordinal": 18,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "sensitivity"
+          }
+        }
+      },
+      {
+        "name": "focal_length_millimetres",
+        "ordinal": 19,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "focal_length_millimetres"
+          }
+        }
+      },
+      {
+        "name": "latitude",
+        "ordinal": 20,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "latitude"
+          }
+        }
+      },
+      {
+        "name": "longitude",
+        "ordinal": 21,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "longitude"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "b11f602a91ecfdcfad82e8fb949b729611d201ccb621196f0c78d68a82d6ac4a"
+}

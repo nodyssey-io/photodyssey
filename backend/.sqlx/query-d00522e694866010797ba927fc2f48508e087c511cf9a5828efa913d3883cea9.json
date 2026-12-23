@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO media_files\n                       (source_directory, relative_path, path_key, size, modified_ns)\n                   VALUES (?, ?, ?, ?, ?)\n                   ON CONFLICT (source_directory, path_key) DO UPDATE SET\n                       relative_path = excluded.relative_path, size = excluded.size,\n                       modified_ns = excluded.modified_ns, missing = 0\n                   RETURNING identifier AS \"identifier!\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "identifier"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d00522e694866010797ba927fc2f48508e087c511cf9a5828efa913d3883cea9"
+}

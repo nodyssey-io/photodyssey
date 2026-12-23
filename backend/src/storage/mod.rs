@@ -1,14 +1,21 @@
 //! The only module that sees the database.
 
 mod accounts;
+mod library;
+mod media;
+mod queue;
 mod sessions;
 
 use std::path::Path;
+use std::time::Duration;
 
 use sqlx::SqlitePool;
-use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 
 pub use accounts::{NewAccount, PasswordCredential};
+pub use library::{FoundFile, KnownFile, ScanChanges, SourceRecord, StoredFile};
+pub use media::{DayCount, NewItem, StoredItem};
+pub use queue::{Job, QueueStatus, RenderedFile, RenderingTarget};
 pub use sessions::StoredSession;
 
 const DATABASE_FILE_NAME: &str = "photodyssey.sqlite3";
@@ -40,10 +47,19 @@ impl Database {
             .filename(data_directory.join(DATABASE_FILE_NAME))
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
+            // Safe with a write-ahead log: a power cut loses the last transactions, no more.
+            .synchronous(SqliteSynchronous::Normal)
+            .busy_timeout(Duration::from_secs(30))
             .foreign_keys(true);
         let pool = SqlitePoolOptions::new().connect_with(options).await?;
         sqlx::migrate!("./migrations").run(&pool).await?;
         Ok(Self { pool })
+    }
+
+    /// A transaction that takes the write lock at once: a transaction that reads first and
+    /// writes later would fail when another one wrote in between.
+    async fn write(&self) -> Result<sqlx::Transaction<'static, sqlx::Sqlite>, StorageError> {
+        Ok(self.pool.begin_with("BEGIN IMMEDIATE").await?)
     }
 
     pub async fn close(&self) {

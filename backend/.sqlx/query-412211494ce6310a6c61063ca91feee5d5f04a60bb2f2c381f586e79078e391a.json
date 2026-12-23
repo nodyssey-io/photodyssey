@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT media_items.content_hash AS \"content_hash!: Vec<u8>\",\n                      media_items.format AS \"format!\",\n                      media_items.rendering_version AS \"rendering_version!\"\n               FROM media_files\n               JOIN media_items ON media_items.identifier = media_files.media_item\n               WHERE media_files.identifier = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "name": "format!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "name": "rendering_version!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "rendering_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "412211494ce6310a6c61063ca91feee5d5f04a60bb2f2c381f586e79078e391a"
+}

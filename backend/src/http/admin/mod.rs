@@ -3,7 +3,9 @@
 mod account;
 mod cookie;
 mod identity_providers;
+mod media;
 mod session;
+mod sources;
 
 use axum::middleware;
 use utoipa_axum::router::OpenApiRouter;
@@ -17,6 +19,24 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         .routes(routes!(session::get_admin_session))
         .routes(routes!(account::update_account_preferences))
         .routes(routes!(account::change_password))
+        .routes(routes!(sources::list_directory_entries))
+        .routes(routes!(
+            sources::list_source_directories,
+            sources::add_source_directory
+        ))
+        .routes(routes!(sources::remove_source_directory))
+        .routes(routes!(sources::scan_source_directory))
+        .routes(routes!(
+            sources::get_indexing_status,
+            sources::update_indexing_status
+        ))
+        .routes(routes!(sources::list_indexing_failures))
+        .routes(routes!(media::get_date_tree))
+        .routes(routes!(media::get_timeline))
+        .routes(routes!(media::get_timeline_month))
+        .routes(routes!(media::get_media_item))
+        .routes(routes!(media::get_media_image))
+        .routes(routes!(media::get_media_original))
 }
 
 fn public_routes() -> OpenApiRouter<ApplicationState> {

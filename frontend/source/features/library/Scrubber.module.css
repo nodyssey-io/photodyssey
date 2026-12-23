@@ -1,0 +1,62 @@
+.track {
+  position: absolute;
+  top: 1.75rem;
+  right: 0;
+  bottom: 1.75rem;
+  width: 0;
+}
+
+.thumb {
+  position: absolute;
+  right: 0;
+  width: 1.75rem;
+  height: 3rem;
+  margin-top: -1.5rem;
+  border-radius: 1.5rem 0 0 1.5rem;
+  background: var(--color-raised);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 0.3s;
+}
+
+.thumb::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.7rem;
+  height: 1rem;
+  border-block: 2px solid var(--color-text-muted);
+  content: '';
+  translate: -50% -50%;
+}
+
+.visible,
+.thumb:focus-visible,
+.thumb:active {
+  opacity: 1;
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  right: 2.5rem;
+  display: none;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.label::first-letter {
+  text-transform: uppercase;
+}
+
+.visible .label,
+.thumb:active .label,
+.thumb:focus-visible .label {
+  display: block;
+}

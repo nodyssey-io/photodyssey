@@ -64,6 +64,18 @@ export function useBackend({
       return HttpResponse.json(state.preferences);
     }),
     http.put(url('/api/admin/account/password'), () => new HttpResponse(null, { status: 204 })),
+    // An empty library.
+    http.get(url('/api/admin/timeline'), () => HttpResponse.json({ totalCount: 0, months: [] })),
+    http.get(url('/api/admin/dates'), () =>
+      HttpResponse.json({ totalCount: 0, undatedCount: 0, years: [] }),
+    ),
+    http.get(url('/api/admin/indexing-status'), () =>
+      HttpResponse.json({ state: 'idle', pendingCount: 0, processedCount: 0, failedCount: 0 }),
+    ),
+    http.get(url('/api/admin/source-directories'), () =>
+      HttpResponse.json({ sourceDirectories: [] }),
+    ),
+    http.get(url('/api/admin/indexing-failures'), () => HttpResponse.json({ failures: [] })),
   );
   return state;
 }

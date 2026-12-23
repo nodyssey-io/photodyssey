@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM media_files WHERE identifier = ? AND media_item IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "81c0e73b298626bf72fa065dbaca8408c786e33eab763aee0d556d244e9dc891"
+}

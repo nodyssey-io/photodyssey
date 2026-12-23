@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE source_directories\n             SET available = ?, last_scanned_at = COALESCE(?, last_scanned_at)\n             WHERE identifier = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "ec06868094f446dd2f514d83ce380bde30f07f398317b7e0e30340b100d14a4d"
+}

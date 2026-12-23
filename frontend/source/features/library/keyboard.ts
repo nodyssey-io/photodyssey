@@ -1,0 +1,76 @@
+// The keyboard table of the architecture, section 11.3. These keys act only when the focus is in
+// the photo area; everywhere else they keep their usual role.
+
+export type View = 'grid' | 'photo' | 'screen';
+
+export type Command =
+  | { kind: 'move'; direction: 'previous' | 'next' | 'up' | 'down'; extend: boolean }
+  | { kind: 'grid' }
+  | { kind: 'open' }
+  | { kind: 'toggleScreen' }
+  | { kind: 'togglePanels' }
+  | { kind: 'back' }
+  | { kind: 'selectAll' }
+  | { kind: 'help' };
+
+export interface KeyStroke {
+  key: string;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}
+
+/** Whether typing is possible in this element, where letters must keep their meaning. */
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  return (
+    target instanceof HTMLInputElement &&
+    !['range', 'checkbox', 'radio', 'button', 'submit'].includes(target.type)
+  );
+}
+
+/** Characters are compared, not physical keys: French keyboards place them elsewhere. */
+export function commandForKey(stroke: KeyStroke, view: View, typing = false): Command | null {
+  const { key, shiftKey, ctrlKey, metaKey, altKey } = stroke;
+  if (typing || altKey) return null;
+  if (ctrlKey || metaKey) {
+    return key.toLowerCase() === 'a' && !shiftKey ? { kind: 'selectAll' } : null;
+  }
+  const move = (direction: 'previous' | 'next' | 'up' | 'down'): Command => ({
+    kind: 'move',
+    direction,
+    extend: shiftKey,
+  });
+  switch (key) {
+    case 'ArrowLeft':
+      return move('previous');
+    case 'ArrowRight':
+      return move('next');
+    case 'ArrowUp':
+      return view === 'grid' ? move('up') : null;
+    case 'ArrowDown':
+      return view === 'grid' ? move('down') : null;
+    case '?':
+      return { kind: 'help' };
+  }
+  // Shift + Tab keeps its usual role: it is a way out of the photo area.
+  if (shiftKey) return null;
+  switch (key) {
+    case 'g':
+    case 'G':
+      return { kind: 'grid' };
+    case 'Enter':
+      return { kind: 'open' };
+    case ' ':
+      return { kind: 'toggleScreen' };
+    case 'Tab':
+      return { kind: 'togglePanels' };
+    case 'Escape':
+      return { kind: 'back' };
+    default:
+      return null;
+  }
+}

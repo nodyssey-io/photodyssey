@@ -10,7 +10,8 @@ use clap::{Args, Parser, Subcommand};
 use photodyssey::authentication::password::PasswordHashing;
 use photodyssey::configuration::{self, ServerConfiguration};
 use photodyssey::domain::system_clock;
-use photodyssey::services::Accounts;
+use photodyssey::imaging::Tools;
+use photodyssey::services::{Accounts, Library};
 use photodyssey::storage::Database;
 
 #[derive(Parser)]
@@ -135,10 +136,25 @@ async fn manage_account(command: AccountCommand) -> Result<(), Box<dyn Error>> {
 
 async fn serve() -> Result<(), Box<dyn Error>> {
     let configuration = ServerConfiguration::read(environment_variable)?;
+    Tools::new(configuration.library.tools.clone())
+        .check()
+        .await?;
+    if configuration.library.source_roots.is_empty() {
+        tracing::warn!(
+            "{} is not set: no source directory can be added",
+            configuration::SOURCE_ROOTS
+        );
+    }
     let database = Database::open(&configuration.data_directory).await?;
-    let application =
-        photodyssey::http::application(configuration.http, database.clone(), system_clock())?;
+    let library = Library::new(database.clone(), configuration.library, system_clock());
+    let application = photodyssey::http::application(
+        configuration.http,
+        database.clone(),
+        system_clock(),
+        library.clone(),
+    )?;
     let listener = tokio::net::TcpListener::bind(configuration.listen_address).await?;
+    library.start().await?;
     tracing::info!(address = %listener.local_addr()?, "listening");
     axum::serve(
         listener,
@@ -146,6 +162,7 @@ async fn serve() -> Result<(), Box<dyn Error>> {
     )
     .with_graceful_shutdown(shutdown_requested())
     .await?;
+    library.shutdown().await;
     database.close().await;
     tracing::info!("stopped");
     Ok(())

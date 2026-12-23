@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE indexing_state SET processed_count = processed_count + 1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": []
+  },
+  "hash": "55a32fa3fd7544cf77fea2ae0095e089a1cdd9ef33a9e7f04e60de194d792d16"
+}

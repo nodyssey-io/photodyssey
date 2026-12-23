@@ -2,10 +2,12 @@
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use axum::http::{HeaderName, Uri};
 
 use crate::authentication::ProviderKind;
+use crate::imaging::ToolSettings;
 
 pub const LISTEN_ADDRESS: &str = "PHOTODYSSEY_LISTEN_ADDRESS";
 pub const DATA_DIRECTORY: &str = "PHOTODYSSEY_DATA_DIRECTORY";
@@ -14,6 +16,21 @@ pub const FRONTEND_DIRECTORY: &str = "PHOTODYSSEY_FRONTEND_DIRECTORY";
 pub const CLIENT_ADDRESS_HEADER: &str = "PHOTODYSSEY_CLIENT_ADDRESS_HEADER";
 pub const INSECURE_COOKIES: &str = "PHOTODYSSEY_INSECURE_COOKIES";
 pub const IDENTITY_PROVIDERS: &str = "PHOTODYSSEY_IDENTITY_PROVIDERS";
+
+pub const SOURCE_ROOTS: &str = "PHOTODYSSEY_SOURCE_ROOTS";
+pub const SCAN_INTERVAL_MINUTES: &str = "PHOTODYSSEY_SCAN_INTERVAL_MINUTES";
+pub const SETTLE_DELAY_SECONDS: &str = "PHOTODYSSEY_SETTLE_DELAY_SECONDS";
+pub const INDEXING_WORKERS: &str = "PHOTODYSSEY_INDEXING_WORKERS";
+pub const FULL_IMAGE_CACHE_MEGABYTES: &str = "PHOTODYSSEY_FULL_IMAGE_CACHE_MEGABYTES";
+pub const TOOL_TIMEOUT_SECONDS: &str = "PHOTODYSSEY_TOOL_TIMEOUT_SECONDS";
+pub const TOOL_MEMORY_MEGABYTES: &str = "PHOTODYSSEY_TOOL_MEMORY_MEGABYTES";
+pub const VIPS_PATH: &str = "PHOTODYSSEY_VIPS_PATH";
+pub const VIPSHEADER_PATH: &str = "PHOTODYSSEY_VIPSHEADER_PATH";
+pub const FFMPEG_PATH: &str = "PHOTODYSSEY_FFMPEG_PATH";
+pub const FFPROBE_PATH: &str = "PHOTODYSSEY_FFPROBE_PATH";
+pub const EXIFTOOL_PATH: &str = "PHOTODYSSEY_EXIFTOOL_PATH";
+
+const MEGABYTE: u64 = 1024 * 1024;
 
 const DEFAULT_LISTEN_ADDRESS: &str = "127.0.0.1:8080";
 
@@ -44,8 +61,107 @@ pub struct HttpSettings {
     pub identity_providers: Vec<ProviderKind>,
 }
 
+/// What indexing and serving the library need.
+#[derive(Debug, Clone)]
+pub struct LibrarySettings {
+    pub data_directory: PathBuf,
+    /// Source directories can only be chosen inside these.
+    pub source_roots: Vec<PathBuf>,
+    pub scan_interval: Duration,
+    pub workers: usize,
+    pub full_cache_limit_bytes: u64,
+    /// A file modified more recently than this may still be being written.
+    pub settle_delay: Duration,
+    /// Attempts for a file whose failure is technical.
+    pub maximum_attempts: i64,
+    pub retry_delay: Duration,
+    pub tools: ToolSettings,
+}
+
+impl LibrarySettings {
+    /// The default settings, without any source root.
+    #[must_use]
+    pub fn new(data_directory: PathBuf) -> Self {
+        let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+        Self {
+            data_directory,
+            source_roots: Vec::new(),
+            scan_interval: Duration::from_hours(1),
+            workers: cores.saturating_sub(2).max(1),
+            full_cache_limit_bytes: 20 * 1024 * MEGABYTE,
+            settle_delay: Duration::from_secs(10),
+            maximum_attempts: 3,
+            retry_delay: Duration::from_mins(1),
+            tools: ToolSettings::default(),
+        }
+    }
+
+    fn read(
+        data_directory: PathBuf,
+        variable: &impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, ConfigurationError> {
+        let optional = |name| variable(name).filter(|value: &String| !value.is_empty());
+        let number = |name: &'static str, default: u64| {
+            optional(name).map_or(Ok(default), |value| {
+                value
+                    .parse::<u64>()
+                    .ok()
+                    .filter(|number| (1..=u64::from(u32::MAX)).contains(number))
+                    .ok_or_else(|| invalid(name, "expected a positive whole number"))
+            })
+        };
+        let mut settings = Self::new(data_directory);
+        if let Some(roots) = optional(SOURCE_ROOTS) {
+            settings.source_roots = std::env::split_paths(&roots)
+                .filter(|path| !path.as_os_str().is_empty())
+                .map(|path| {
+                    if path.is_absolute() {
+                        Ok(path)
+                    } else {
+                        Err(invalid(SOURCE_ROOTS, "expected absolute paths"))
+                    }
+                })
+                .collect::<Result<_, _>>()?;
+        }
+        settings.scan_interval =
+            Duration::from_secs(number(SCAN_INTERVAL_MINUTES, 60)?.saturating_mul(60));
+        if let Some(value) = optional(SETTLE_DELAY_SECONDS) {
+            // Zero takes files as soon as they are seen, which tests want.
+            let seconds: u32 = value
+                .parse()
+                .map_err(|_| invalid(SETTLE_DELAY_SECONDS, "expected a whole number"))?;
+            settings.settle_delay = Duration::from_secs(seconds.into());
+        }
+        settings.workers = usize::try_from(number(INDEXING_WORKERS, settings.workers as u64)?)
+            .map_err(|_| invalid(INDEXING_WORKERS, "too large"))?;
+        settings.full_cache_limit_bytes = number(
+            FULL_IMAGE_CACHE_MEGABYTES,
+            settings.full_cache_limit_bytes / MEGABYTE,
+        )?
+        .saturating_mul(MEGABYTE);
+        let tools = &mut settings.tools;
+        tools.timeout = Duration::from_secs(number(TOOL_TIMEOUT_SECONDS, tools.timeout.as_secs())?);
+        tools.memory_limit_bytes =
+            number(TOOL_MEMORY_MEGABYTES, tools.memory_limit_bytes / MEGABYTE)?
+                .saturating_mul(MEGABYTE);
+        for (name, path) in [
+            (VIPS_PATH, &mut tools.vips),
+            (VIPSHEADER_PATH, &mut tools.vipsheader),
+            (FFMPEG_PATH, &mut tools.ffmpeg),
+            (FFPROBE_PATH, &mut tools.ffprobe),
+            (EXIFTOOL_PATH, &mut tools.exiftool),
+        ] {
+            if let Some(value) = optional(name) {
+                *path = value.into();
+            }
+        }
+        Ok(settings)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ServerConfiguration {
+    pub library: LibrarySettings,
     pub listen_address: SocketAddr,
     pub data_directory: PathBuf,
     pub http: HttpSettings,
@@ -118,9 +234,11 @@ impl ServerConfiguration {
             ));
         }
 
+        let data_directory = data_directory(&variable)?;
         Ok(Self {
+            library: LibrarySettings::read(data_directory.clone(), &variable)?,
             listen_address,
-            data_directory: data_directory(&variable)?,
+            data_directory,
             http: HttpSettings {
                 admin_origin,
                 frontend_directory,
@@ -217,6 +335,32 @@ mod tests {
             (FRONTEND_DIRECTORY, "/does/not/exist"),
             (CLIENT_ADDRESS_HEADER, "not a header"),
         ] {
+            let mut variables = MINIMAL.to_vec();
+            variables.push((name, value));
+            assert!(read(&variables).is_err(), "{name}={value}");
+        }
+    }
+
+    #[test]
+    fn the_library_settings_are_read() {
+        let mut variables = MINIMAL.to_vec();
+        variables.extend([
+            (SOURCE_ROOTS, "/photos:/more photos"),
+            (SCAN_INTERVAL_MINUTES, "5"),
+            (INDEXING_WORKERS, "3"),
+            (SETTLE_DELAY_SECONDS, "0"),
+            (VIPS_PATH, "/opt/vips/bin/vips"),
+        ]);
+        let library = read(&variables).unwrap().library;
+        assert_eq!(library.settle_delay, Duration::ZERO);
+        assert_eq!(
+            library.source_roots,
+            [PathBuf::from("/photos"), PathBuf::from("/more photos")]
+        );
+        assert_eq!(library.scan_interval, Duration::from_mins(5));
+        assert_eq!(library.workers, 3);
+        assert_eq!(library.tools.vips, PathBuf::from("/opt/vips/bin/vips"));
+        for (name, value) in [(SOURCE_ROOTS, "photos"), (INDEXING_WORKERS, "0")] {
             let mut variables = MINIMAL.to_vec();
             variables.push((name, value));
             assert!(read(&variables).is_err(), "{name}={value}");

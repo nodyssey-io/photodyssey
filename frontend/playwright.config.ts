@@ -12,6 +12,8 @@ const narrow = {
 // The browser asks for the language of the project, which the application then follows.
 export default defineConfig<Options>({
   testDir: './end-to-end',
+  // Run by playwright.library.config.ts, which needs no backend.
+  testIgnore: 'library/**',
   globalSetup: './end-to-end/globalSetup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO media_metadata (media_item, exiftool) VALUES (?1, ?2)\n         ON CONFLICT (media_item) DO UPDATE SET exiftool = ?2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "d38fd4b6bfb4c287ed329c792af33fd3df7121d04b0ba67bc823787e2778d8b6"
+}

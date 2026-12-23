@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM indexing_jobs WHERE file = ? AND revision = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "7f5fffef24c0a7aa7c8830ae5326b1edd3379e1b6396b817c603350856d6ccdf"
+}

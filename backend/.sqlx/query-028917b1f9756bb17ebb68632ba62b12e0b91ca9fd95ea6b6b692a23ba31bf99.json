@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE indexing_jobs SET state = 'running' WHERE file = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "028917b1f9756bb17ebb68632ba62b12e0b91ca9fd95ea6b6b692a23ba31bf99"
+}

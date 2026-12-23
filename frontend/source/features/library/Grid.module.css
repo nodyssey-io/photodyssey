@@ -1,0 +1,68 @@
+.grid {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scroller {
+  flex: 1;
+  overflow: hidden scroll;
+  padding: 0 var(--space-2);
+  /* Scrolling is ours to keep in place; two fingers change the density instead of zooming. */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.content {
+  position: relative;
+  overflow: hidden;
+}
+
+.heading {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.heading h2 {
+  margin: 0;
+}
+
+.heading h2::first-letter {
+  text-transform: uppercase;
+}
+
+.heading span {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  display: flex;
+  contain: layout style;
+}
+
+@media (max-width: 47.99rem) {
+  .scroller {
+    padding: 0;
+    scrollbar-width: none;
+  }
+
+  .heading {
+    padding-inline: var(--space-2);
+  }
+}

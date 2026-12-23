@@ -1,0 +1,141 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT identifier AS \"identifier!\", media_kind AS \"media_kind!\",\n                      width AS \"width!\", height AS \"height!\", duration_seconds,\n                      captured_at_local, high_dynamic_range AS \"high_dynamic_range!: bool\",\n                      motion_offset IS NOT NULL AS \"has_motion!: bool\",\n                      content_hash AS \"content_hash!: Vec<u8>\", placeholder,\n                      rendering_version AS \"rendering_version!\"\n               FROM media_items\n               WHERE captured_at_local IS NULL\n               ORDER BY identifier",
+  "describe": {
+    "columns": [
+      {
+        "name": "identifier!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "identifier"
+          }
+        }
+      },
+      {
+        "name": "media_kind!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "media_kind"
+          }
+        }
+      },
+      {
+        "name": "width!",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "width"
+          }
+        }
+      },
+      {
+        "name": "height!",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "height"
+          }
+        }
+      },
+      {
+        "name": "duration_seconds",
+        "ordinal": 4,
+        "type_info": "Float",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "duration_seconds"
+          }
+        }
+      },
+      {
+        "name": "captured_at_local",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "captured_at_local"
+          }
+        }
+      },
+      {
+        "name": "high_dynamic_range!: bool",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "high_dynamic_range"
+          }
+        }
+      },
+      {
+        "name": "has_motion!: bool",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "content_hash!: Vec<u8>",
+        "ordinal": 8,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "name": "placeholder",
+        "ordinal": 9,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "placeholder"
+          }
+        }
+      },
+      {
+        "name": "rendering_version!",
+        "ordinal": 10,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "rendering_version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "0223615b284eeac5eaa16c0fb1df1252bc2970f2fd095597c04a46f0a2b918c9"
+}

@@ -1,0 +1,140 @@
+.viewer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+
+.covering {
+  position: fixed;
+  z-index: 20;
+}
+
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.surface,
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.surface:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.stage :global(.pswp) {
+  position: absolute;
+  z-index: 0;
+  --pswp-bg: #000;
+}
+
+.media {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background-size: cover;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.layer[data-loaded] {
+  opacity: 1;
+}
+
+.controls,
+.hiddenControls {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  padding-top: max(var(--space-2), env(safe-area-inset-top));
+  background: linear-gradient(rgb(0 0 0 / 0.7), transparent);
+  color: #fff;
+}
+
+.hiddenControls {
+  display: none;
+}
+
+.position {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.button,
+.button[data-hovered],
+.arrow,
+.arrow[data-hovered] {
+  min-width: var(--control-height);
+  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+}
+
+.button[data-hovered],
+.arrow[data-hovered] {
+  background: rgb(60 60 60 / 0.85);
+}
+
+.arrow {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  height: 4rem;
+  font-size: 1.75rem;
+  translate: 0 -50%;
+}
+
+.previous {
+  left: var(--space-2);
+}
+
+.next {
+  right: var(--space-2);
+}
+
+.notice {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--space-4);
+  left: 50%;
+  width: max-content;
+  max-width: 90%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.75);
+  color: #fff;
+  text-align: center;
+  translate: -50% 0;
+}
+
+@media (pointer: coarse) {
+  .arrow {
+    /* Swiping does it; the buttons stay for those who cannot swipe. */
+    opacity: 0;
+  }
+
+  .arrow:focus-visible {
+    opacity: 1;
+  }
+}

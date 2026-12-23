@@ -11,7 +11,7 @@ use serde::de::DeserializeOwned;
 use utoipa::ToSchema;
 
 use crate::authentication::AuthenticationError;
-use crate::services::AccountError;
+use crate::services::{AccountError, LibraryError};
 use crate::storage::StorageError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
@@ -26,6 +26,11 @@ pub enum ProblemCode {
     InvalidPreferences,
     PasswordTooShort,
     TooManyAttempts,
+    PathNotAllowed,
+    DirectoryNotFound,
+    SourceDirectoryOverlaps,
+    ImageNotAvailable,
+    OriginalMissing,
     InternalError,
 }
 
@@ -34,8 +39,14 @@ impl ProblemCode {
         match self {
             Self::MalformedRequest => StatusCode::BAD_REQUEST,
             Self::AuthenticationRequired | Self::InvalidCredentials => StatusCode::UNAUTHORIZED,
-            Self::OriginNotAllowed | Self::InvalidCurrentPassword => StatusCode::FORBIDDEN,
-            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::OriginNotAllowed | Self::InvalidCurrentPassword | Self::PathNotAllowed => {
+                StatusCode::FORBIDDEN
+            }
+            Self::NotFound
+            | Self::DirectoryNotFound
+            | Self::ImageNotAvailable
+            | Self::OriginalMissing => StatusCode::NOT_FOUND,
+            Self::SourceDirectoryOverlaps => StatusCode::CONFLICT,
             Self::InvalidPreferences | Self::PasswordTooShort => StatusCode::UNPROCESSABLE_ENTITY,
             Self::TooManyAttempts => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError => StatusCode::INTERNAL_SERVER_ERROR,
@@ -53,6 +64,11 @@ impl ProblemCode {
             Self::InvalidPreferences => "The preferences are invalid",
             Self::PasswordTooShort => "The password is too short",
             Self::TooManyAttempts => "Too many failed attempts",
+            Self::PathNotAllowed => "This path is outside the allowed directories",
+            Self::DirectoryNotFound => "The directory does not exist",
+            Self::SourceDirectoryOverlaps => "The directory overlaps a source directory",
+            Self::ImageNotAvailable => "The image is not available",
+            Self::OriginalMissing => "The original file is missing",
             Self::InternalError => "Internal error",
         }
     }
@@ -143,6 +159,20 @@ impl From<AccountError> for Problem {
             AccountError::PasswordTooShort(_) => Self::new(ProblemCode::PasswordTooShort),
             AccountError::InvalidCurrentPassword => Self::new(ProblemCode::InvalidCurrentPassword),
             _ => Self::internal(&error),
+        }
+    }
+}
+
+impl From<LibraryError> for Problem {
+    fn from(error: LibraryError) -> Self {
+        match error {
+            LibraryError::NotFound => Self::new(ProblemCode::NotFound),
+            LibraryError::PathNotAllowed => Self::new(ProblemCode::PathNotAllowed),
+            LibraryError::DirectoryNotFound => Self::new(ProblemCode::DirectoryNotFound),
+            LibraryError::Overlaps => Self::new(ProblemCode::SourceDirectoryOverlaps),
+            LibraryError::ImageNotAvailable => Self::new(ProblemCode::ImageNotAvailable),
+            LibraryError::OriginalMissing => Self::new(ProblemCode::OriginalMissing),
+            LibraryError::Storage(_) | LibraryError::Io(_) => Self::internal(&error),
         }
     }
 }

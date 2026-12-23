@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (SELECT 1 FROM indexing_jobs, indexing_state\n               WHERE state = 'pending' AND not_before <= ? AND paused = 0) AS \"ready!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "ready!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3d15712841f0b2ed198d7fd0323e0cab8527440179a3615ca9699d7a92f7d17a"
+}
