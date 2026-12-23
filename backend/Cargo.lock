@@ -1268,6 +1268,7 @@ dependencies = [
  "blake3",
  "clap",
  "data-encoding",
+ "dotenvy",
  "getrandom",
  "http-body-util",
  "jiff",

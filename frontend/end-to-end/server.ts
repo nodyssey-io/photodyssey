@@ -4,14 +4,16 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export const USERNAME = 'alice';
 export const DISPLAY_NAME = 'Alice';
 export const PASSWORD = 'correct horse battery';
 
 const frontend = join(import.meta.dirname, '..');
-const targetDirectory = process.env.CARGO_TARGET_DIR ?? join(frontend, '..', 'backend', 'target');
+const targetDirectory = resolve(
+  process.env.CARGO_TARGET_DIR ?? join(frontend, '..', 'backend', 'target'),
+);
 const executable = join(targetDirectory, 'debug', 'photodyssey');
 
 async function freePort(): Promise<number> {
@@ -48,10 +50,20 @@ export async function startServer(
       ...['account', 'create', '--username', USERNAME, '--display-name', DISPLAY_NAME],
       '--password-from-standard-input',
     ],
-    { env: environment, input: `${PASSWORD}\n`, stdio: ['pipe', 'ignore', 'pipe'] },
+    {
+      cwd: dataDirectory,
+      env: environment,
+      input: `${PASSWORD}\n`,
+      stdio: ['pipe', 'ignore', 'pipe'],
+    },
   );
 
-  const server = spawn(executable, ['serve'], { env: environment, stdio: 'ignore' });
+  const server = spawn(executable, ['serve'], {
+    // Away from the repository, whose `.env` would be read.
+    cwd: dataDirectory,
+    env: environment,
+    stdio: 'ignore',
+  });
   const exited = once(server, 'exit');
   const stop = async () => {
     if (server.exitCode === null) server.kill('SIGTERM');

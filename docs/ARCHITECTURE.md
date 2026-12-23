@@ -173,6 +173,7 @@ Versions are the latest stable ones on 2026-12-23. Section 14 states what was ve
 | Session and link token hash | `blake3` 1 | Tokens are random, so a fast hash is enough; already used for files | `sha2` |
 | Bytes as text | `data-encoding` 2 | Project rule: **never use `base64` directly** (transitive is fine) | |
 | Dates | `jiff` 1 | Distinguishes civil dates from instants | `chrono` |
+| Settings | Environment variables, `dotenvy` 0.15 for an optional `.env` file | Suits containers and development alike; the environment wins | A configuration file |
 | Logs | `tracing` | Structured | |
 
 D15 makes native libraries unavoidable, so the server is delivered as a **container image** that includes them. Decoding runs in **separate worker processes** with memory and time limits: a damaged file can stop a worker, never the server.

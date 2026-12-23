@@ -1,5 +1,6 @@
 //! Command line of Photodyssey.
 
+use std::collections::HashMap;
 use std::error::Error;
 use std::io::{BufRead as _, IsTerminal as _};
 use std::net::SocketAddr;
@@ -23,7 +24,8 @@ struct CommandLine {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run the server, configured by the `PHOTODYSSEY_*` environment variables.
+    /// Run the server, configured by the `PHOTODYSSEY_*` variables of the environment
+    /// or of a `.env` file.
     Serve,
     /// Manage admin accounts in the data directory.
     #[command(subcommand)]
@@ -93,8 +95,17 @@ async fn main() -> ExitCode {
     }
 }
 
-fn environment_variable(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+/// The variables of the environment, completed by those of a `.env` file in the current
+/// directory or one of its parents.
+fn read_environment() -> Result<impl Fn(&str) -> Option<String>, Box<dyn Error>> {
+    let file: HashMap<String, String> = match dotenvy::dotenv_iter() {
+        Ok(variables) => variables
+            .collect::<Result<_, _>>()
+            .map_err(|error| format!("the .env file cannot be read: {error}"))?,
+        Err(error) if error.not_found() => HashMap::new(),
+        Err(error) => return Err(format!("the .env file cannot be read: {error}").into()),
+    };
+    Ok(move |name: &str| std::env::var(name).ok().or_else(|| file.get(name).cloned()))
 }
 
 async fn run(command: Command) -> Result<(), Box<dyn Error>> {
@@ -111,7 +122,7 @@ async fn run(command: Command) -> Result<(), Box<dyn Error>> {
 }
 
 async fn manage_account(command: AccountCommand) -> Result<(), Box<dyn Error>> {
-    let data_directory = configuration::data_directory(environment_variable)?;
+    let data_directory = configuration::data_directory(read_environment()?)?;
     let database = Database::open(&data_directory).await?;
     let accounts = Accounts::new(database.clone(), PasswordHashing::new()?, system_clock());
     match command {
@@ -135,7 +146,7 @@ async fn manage_account(command: AccountCommand) -> Result<(), Box<dyn Error>> {
 }
 
 async fn serve() -> Result<(), Box<dyn Error>> {
-    let configuration = ServerConfiguration::read(environment_variable)?;
+    let configuration = ServerConfiguration::read(read_environment()?)?;
     Tools::new(configuration.library.tools.clone())
         .check()
         .await?;

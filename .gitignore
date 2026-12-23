@@ -1,3 +1,5 @@
 .DS_Store
 # Local data of the development server
 /.development-data/
+# Settings of one installation; .env.example is the committed model
+.env

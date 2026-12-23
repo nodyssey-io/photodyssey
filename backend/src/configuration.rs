@@ -367,6 +367,43 @@ mod tests {
         }
     }
 
+    /// The committed example must work as it is, and describe every variable.
+    #[test]
+    fn the_example_file_is_valid_and_complete() {
+        let example = include_str!("../../.env.example");
+        let active: HashMap<String, String> = dotenvy::from_read_iter(example.as_bytes())
+            .map(Result::unwrap)
+            .collect();
+        let configuration = ServerConfiguration::read(|name| {
+            active
+                .get(name)
+                .cloned()
+                .or_else(|| (name == DATA_DIRECTORY).then(|| "/data".to_owned()))
+        })
+        .unwrap();
+        assert_eq!(configuration.library.source_roots.len(), 1);
+
+        let described: Vec<&str> = example
+            .lines()
+            .map(|line| line.trim_start_matches("# "))
+            .filter_map(|line| line.split_once('='))
+            .map(|(name, _)| name)
+            .filter(|name| name.starts_with("PHOTODYSSEY_"))
+            .collect();
+        let known: Vec<&str> = include_str!("configuration.rs")
+            .lines()
+            .filter_map(|line| line.strip_prefix("pub const ")?.split('"').nth(1))
+            .filter(|name| name.starts_with("PHOTODYSSEY_"))
+            .collect();
+        assert!(known.len() > 10);
+        for name in &known {
+            assert!(described.contains(name), "{name} is not described");
+        }
+        for name in &described {
+            assert!(known.contains(name), "{name} does not exist");
+        }
+    }
+
     #[test]
     fn development_over_http_is_possible() {
         let configuration = read(&[

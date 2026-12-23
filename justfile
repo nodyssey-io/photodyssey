@@ -1,4 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
+# Settings of `.env`, if there is one, replace the defaults below
+set dotenv-load
 
 export PHOTODYSSEY_DATA_DIRECTORY := env("PHOTODYSSEY_DATA_DIRECTORY", justfile_directory() / ".development-data")
 
@@ -10,16 +12,16 @@ default:
 install:
     cd frontend && npm ci
 
-# Run the backend for development, on 127.0.0.1:8080. Photos can be indexed anywhere under `photos`
-backend photos=home_directory():
-    cd backend && PHOTODYSSEY_SOURCE_ROOTS={{ quote(photos) }} PHOTODYSSEY_ADMIN_BASE_URL=http://localhost:5173 PHOTODYSSEY_INSECURE_COOKIES=true cargo run -- serve
+# Run the backend for development, configured by `.env`. Photos can be indexed anywhere under `photos`
+backend photos=env("PHOTODYSSEY_SOURCE_ROOTS", home_directory()):
+    cd backend && PHOTODYSSEY_SOURCE_ROOTS={{ quote(photos) }} PHOTODYSSEY_ADMIN_BASE_URL={{ quote(env("PHOTODYSSEY_ADMIN_BASE_URL", "http://localhost:5173")) }} PHOTODYSSEY_INSECURE_COOKIES={{ quote(env("PHOTODYSSEY_INSECURE_COOKIES", "true")) }} cargo run -- serve
 
 # Run the frontend for development, on http://localhost:5173
 frontend:
     cd frontend && npm run dev
 
 # Serve the built application to the local network over plain HTTP, to try it on a phone
-phone photos=home_directory():
+phone photos=env("PHOTODYSSEY_SOURCE_ROOTS", home_directory()):
     #!/usr/bin/env bash
     set -euo pipefail
     address=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)
