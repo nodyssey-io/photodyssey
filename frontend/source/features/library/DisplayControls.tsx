@@ -37,6 +37,7 @@ export function DisplayControls(properties: DisplayControlsProps) {
   return (
     <>
       <Button
+        variant="quiet"
         aria-label={order}
         onPress={() => {
           onChange({ sortOrder: sortOrder === 'ascending' ? 'descending' : 'ascending' });

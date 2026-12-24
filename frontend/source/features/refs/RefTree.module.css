@@ -131,3 +131,16 @@
     display: none;
   }
 }
+
+/* A tint of its own, and a shadow at each end that has more to scroll to. */
+.tree {
+  margin-inline: var(--space-1);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--color-inset) 40%, transparent) top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--color-inset) 60%) bottom / 100% 2.5rem no-repeat local,
+    linear-gradient(rgb(0 0 0 / 0.35), transparent) top / 100% 0.75rem no-repeat scroll,
+    linear-gradient(transparent, rgb(0 0 0 / 0.35)) bottom / 100% 0.75rem no-repeat scroll,
+    var(--color-inset);
+  scrollbar-color: var(--color-control-border) transparent;
+}

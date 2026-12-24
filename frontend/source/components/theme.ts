@@ -13,13 +13,13 @@ export const isTheme = (value: unknown): value is Theme => THEMES.some((theme) =
 export function readTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return isTheme(stored) ? stored : 'system';
+    return isTheme(stored) ? stored : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
-let current: Theme = 'system';
+let current: Theme = 'dark';
 const listeners = new Set<() => void>();
 
 function applyTheme(theme: Theme): void {
@@ -46,8 +46,7 @@ export function initializeTheme(): () => void {
 
 export function changeTheme(theme: Theme): void {
   try {
-    if (theme === 'system') window.localStorage.removeItem(THEME_STORAGE_KEY);
-    else window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // The choice still applies until the page is closed.
   }

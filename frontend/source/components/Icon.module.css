@@ -2,6 +2,10 @@
   content: '☰';
 }
 
+.settings::before {
+  content: '⚙\fe0e';
+}
+
 .information::before {
   content: 'ⓘ';
 }

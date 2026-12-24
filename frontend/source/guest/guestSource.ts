@@ -30,7 +30,11 @@ export function guestQueries(shareLinkIdentifier: string) {
   });
 }
 
-export function guestSource(shareLinkIdentifier: string, shareName: string): LibrarySource {
+export function guestSource(
+  shareLinkIdentifier: string,
+  shareName: string,
+  shareRef: string,
+): LibrarySource {
   const media = `/api/guest/${encodeURIComponent(shareLinkIdentifier)}/media`;
   return {
     queries: guestQueries(shareLinkIdentifier),
@@ -38,6 +42,7 @@ export function guestSource(shareLinkIdentifier: string, shareName: string): Lib
       `${media}/${item.identifier}/images/${size}?version=${encodeURIComponent(item.imageVersion)}`,
     originalAddress: (identifier) => `${media}/${identifier}/original`,
     rootName: shareName,
+    rootIdentifier: shareRef,
     refCounts: null,
   };
 }

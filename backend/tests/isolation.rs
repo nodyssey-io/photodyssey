@@ -426,6 +426,13 @@ async fn a_guest_sees_the_share_as_a_small_library() {
         .seen(&guest, &format!("/refs/{trip}/children"))
         .await;
     assert_eq!(names(&children["refs"]), ["Tokyo"]);
+    // What the photos of a view carry, without the view itself and what every photo carries.
+    let within = library
+        .seen(&guest, &format!("/view-refs?refs={trip}"))
+        .await;
+    let within = names(&within["refs"]);
+    assert!(within.contains(&"Alice".to_owned()), "{within:?}");
+    assert!(!within.contains(&"Trip".to_owned()), "{within:?}");
 
     let item = library
         .seen(&guest, &format!("/media/{}", library.id(ALBUM_PHOTO)))
@@ -449,6 +456,7 @@ async fn a_guest_sees_the_share_as_a_small_library() {
         format!("/refs/{parent}"),
         format!("/refs/{private}"),
         format!("/refs/{private}/children"),
+        format!("/view-refs?refs={private}"),
         format!("/timeline?refs={private}"),
         format!("/timeline/1987-07?refs={trip},{parent}"),
         "/refs?type=XMARKtype".to_owned(),

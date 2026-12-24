@@ -35,6 +35,8 @@ interface LibraryToolbarProps {
   covered: boolean;
   /** The order and grouping of the grid. */
   display: ReactNode;
+  /** At the very end; guests have their settings there. */
+  settings?: ReactNode;
 }
 
 export function LibraryToolbar(properties: LibraryToolbarProps) {
@@ -42,7 +44,7 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
   const intl = useIntl();
   const { numbers } = useLocalization();
   return (
-    <div className={styles.toolbar} inert={covered}>
+    <div className={styles.toolbar} inert={covered} data-toolbar>
       <Button
         variant="quiet"
         aria-label={intl.formatMessage({ id: 'library.navigation' })}
@@ -134,6 +136,7 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
           <Icon name="information" />
         </Button>
       )}
+      {properties.settings}
     </div>
   );
 }

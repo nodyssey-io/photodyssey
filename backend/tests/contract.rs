@@ -400,6 +400,7 @@ fn the_openapi_document_names_the_operations_of_the_contract() {
             "listGuestRefChildren",
             "listGuestRefTypes",
             "listGuestRefs",
+            "listGuestViewRefs",
             "listIdentityProviders",
             "listIndexingFailures",
             "listRefBacklinks",

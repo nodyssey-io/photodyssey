@@ -337,6 +337,18 @@ export class MockShares {
         },
       });
     }
+    if (path === '/view-refs') {
+      const found = new Set(
+        [...visible].filter(keep).flatMap((number) => [...this.refs.carried(number).keys()]),
+      );
+      const known = new Set([root, ...(search.get('refs')?.split(',') ?? [])]);
+      return ok({
+        refs: this.guestEntries(
+          [...found].filter((each) => !known.has(each)),
+          link,
+        ),
+      });
+    }
     if (path === '/dates') return ok(this.library().dates(keep));
     if (path === '/timeline') {
       return ok(this.library().timeline(date, keep, order, search.get('days') === 'true'));

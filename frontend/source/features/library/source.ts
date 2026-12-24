@@ -3,7 +3,7 @@
 
 import { keepPreviousData } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
-import type { DateTree, SortOrder, Timeline, TimelineMonth } from '../../generated';
+import type { ContentNode, DateTree, SortOrder, Timeline, TimelineMonth } from '../../generated';
 import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
 
 /** A view with the order its photos are listed in, which gives each of them its position. */
@@ -42,6 +42,14 @@ export type TimelineQuery = ReturnType<typeof filterQuery> & {
   days?: boolean;
 };
 
+/** What both modes say of one photo, read by the components they share. */
+export interface ShownMediaDetail {
+  capturedAtLocal: string | null;
+  caption?: { content: ContentNode[] } | null;
+  /** Admins are also told how each ref came to the photo. */
+  refs?: (ShownRefLabel | { refNode: ShownRefLabel })[];
+}
+
 export interface LibraryFetchers {
   dateTree: (signal: AbortSignal) => Promise<DateTree>;
   timeline: (query: TimelineQuery, signal: AbortSignal) => Promise<Timeline>;
@@ -50,10 +58,7 @@ export interface LibraryFetchers {
     query: TimelineQuery,
     signal: AbortSignal,
   ) => Promise<TimelineMonth>;
-  mediaItem: (
-    identifier: string,
-    signal: AbortSignal,
-  ) => Promise<{ capturedAtLocal: string | null }>;
+  mediaItem: (identifier: string, signal: AbortSignal) => Promise<ShownMediaDetail>;
   refTypes: (signal: AbortSignal) => Promise<{ refTypes: ShownRefType[] }>;
   refsOfType: (refType: string, signal: AbortSignal) => Promise<{ refs: ShownRef[] }>;
   refChildren: (identifier: string, signal: AbortSignal) => Promise<{ refs: ShownRef[] }>;
@@ -123,6 +128,8 @@ export interface LibrarySource {
   originalAddress: (identifier: string) => string;
   /** The name of what the trail starts from and cannot leave; null for the whole library. */
   rootName: string | null;
+  /** The ref of what the trail starts from, which photos need not repeat. */
+  rootIdentifier?: string;
   /**
    * What a ref leads to, here and in the whole library. Null where there is nothing but here:
    * a ref then offers no choice.

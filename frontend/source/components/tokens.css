@@ -7,6 +7,8 @@
   --color-surface: light-dark(#f4f4f4, #262626);
   --color-raised: light-dark(#ffffff, #303030);
   --color-input: light-dark(#ffffff, #171717);
+  /* Lists that scroll on their own. */
+  --color-inset: light-dark(#e6e6e6, #1d1d1d);
   --color-hover: light-dark(#e0e0e0, #3b3b3b);
   --color-divider: light-dark(#c9c9c9, #404040);
   --color-control-border: light-dark(#737373, #808080);

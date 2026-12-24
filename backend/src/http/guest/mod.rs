@@ -467,6 +467,29 @@ pub(super) async fn list_guest_ref_children(
     Ok(Json(ref_list(refs)))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/guest/{shareLinkIdentifier}/view-refs",
+    operation_id = "listGuestViewRefs",
+    params(("shareLinkIdentifier" = uuid::Uuid, Path), DateQuery),
+    responses(
+        (status = OK, body = GuestRefList),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn list_guest_view_refs(
+    State(state): State<ApplicationState>,
+    Extension(scope): Extension<GuestScope>,
+    query: Result<Query<DateQuery>, QueryRejection>,
+) -> Result<Json<GuestRefList>, Problem> {
+    let filter = filter(query)?;
+    let refs = state.guests.view_refs(&scope, &filter).await?;
+    Ok(Json(ref_list(refs)))
+}
+
 /// The identifier of a link, only as it is written in addresses.
 fn link_identifier(text: &str) -> Option<ShareLinkIdentifier> {
     ShareLinkIdentifier::parse(text).filter(|identifier| identifier.to_string() == text)
@@ -740,6 +763,7 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         .routes(routes!(list_guest_refs))
         .routes(routes!(get_guest_ref))
         .routes(routes!(list_guest_ref_children))
+        .routes(routes!(list_guest_view_refs))
 }
 
 fn public_routes() -> OpenApiRouter<ApplicationState> {

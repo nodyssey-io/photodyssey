@@ -70,7 +70,7 @@ function Header({
   const itemCount = useItemCount();
   // The videos of the whole share are known; those of a narrower view only when it has none.
   const whole = count === share.itemCount && identifier === undefined;
-  const { find, nameOf } = useShownRefTypes();
+  const { find } = useShownRefTypes();
   const formatRange = useDateRange();
   const type = find(refNode.refType);
   // The dates of everything shared; a step of the trail tells its own in the panel.
@@ -87,8 +87,7 @@ function Header({
     >
       <div className={styles.line}>
         <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />
-        <h2 className={styles.name}>{refNode.name}</h2>
-        <span className={styles.muted}>{nameOf(refNode.refType)}</span>
+        <h2 className={`${styles.name ?? ''} ${guestStyles.title ?? ''}`}>{refNode.name}</h2>
         <RefParents ancestors={refNode.ancestors} />
         {more && (
           <Button

@@ -9,10 +9,11 @@
 
 .trail ol {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -21,15 +22,15 @@
 .trail li {
   display: flex;
   align-items: center;
+  flex: none;
   gap: var(--space-1);
-  min-width: 0;
 }
 
 .separator {
   width: 0.4rem;
   height: 0.4rem;
-  border-top: 2px solid var(--color-text-muted);
-  border-right: 2px solid var(--color-text-muted);
+  border-top: 1px solid var(--color-text-muted);
+  border-right: 1px solid var(--color-text-muted);
   rotate: 45deg;
 }
 
@@ -40,8 +41,15 @@
 .step {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  max-width: 16rem;
+  gap: var(--space-1);
+  max-width: 14rem;
+  padding-inline: var(--space-1);
+  white-space: nowrap;
+}
+
+.remove {
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
 }
 
 .trail li[aria-current] .step {
@@ -76,4 +84,10 @@
   .step {
     max-width: 11rem;
   }
+}
+
+/* Alone, the start of the trail gives way to the controls beside it. */
+.trail li:only-child {
+  flex: 0 1 auto;
+  min-width: 0;
 }

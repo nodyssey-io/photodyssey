@@ -11,7 +11,8 @@ use crate::domain::{
 use crate::markup::ContentNode;
 use crate::services::{Filter, Label, MAXIMUM_FILTER_REFS, Timeline};
 use crate::storage::guest::{
-    GuestRefFilter, Listed, count_shared_days, find_shared_detail, is_shared, list_shared,
+    GuestRefFilter, Listed, count_shared_days, count_shared_view_refs, find_shared_detail,
+    is_shared, list_shared,
 };
 use crate::storage::refs::{description_refs, stored_ref};
 use crate::storage::sharing::described_refs;
@@ -386,6 +387,48 @@ impl GuestLibrary {
             }
         }
         Ok(timeline)
+    }
+
+    /// The visible refs found in the photos of a view, counted within it. Those of the filter,
+    /// and what every shared photo carries, say nothing and are left out.
+    pub async fn view_refs(
+        &self,
+        scope: &GuestScope,
+        filter: &Filter,
+    ) -> Result<Vec<GuestRefEntry>, GuestError> {
+        let (_, refs, _) = self.filtered(scope, filter).await?;
+        let (mut transaction, projection) = self.open(scope).await?;
+        let dated = scope.options().include_capture_date;
+        let date = match &filter.date {
+            date if dated => date.clone(),
+            DateFilter::All | DateFilter::Undated => DateFilter::All,
+            DateFilter::Prefix(_) => return Ok(Vec::new()),
+        };
+        let unusable = unusable_refs(&projection.catalog, scope);
+        let counts: HashMap<RefNumber, u64> =
+            count_shared_view_refs(&mut transaction, scope, &date, &refs, &unusable)
+                .await?
+                .into_iter()
+                .collect();
+        let chosen: HashSet<RefNumber> = filter
+            .refs
+            .iter()
+            .filter_map(|&identifier| projection.number_of(identifier))
+            .flat_map(|number| projection.catalog.chain(number))
+            .map(|node| node.number)
+            .collect();
+        let numbers = counts
+            .keys()
+            .copied()
+            .filter(|&number| !chosen.contains(&number) && !projection.covers_share(number))
+            .collect();
+        let mut entries = Self::entries(&projection, numbers);
+        for entry in &mut entries {
+            if let Some(number) = projection.number_of(entry.label.identifier) {
+                entry.media_count = counts.get(&number).copied().unwrap_or(0);
+            }
+        }
+        Ok(entries)
     }
 
     pub async fn timeline_month(

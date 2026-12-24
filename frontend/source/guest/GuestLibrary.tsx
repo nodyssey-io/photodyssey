@@ -43,10 +43,11 @@ import type { ViewerHandle } from '../features/viewer/Viewer';
 import { useErrorMessage } from '../localization/errorMessages';
 import { useGuest } from './guestContext';
 import { useGuestDisplay } from './guestDisplay';
-import { GuestHeader } from './GuestHeader';
 import guestStyles from './Guest.module.css';
 import { GuestInformation } from './GuestInformation';
 import { GuestRefHeader } from './GuestRefHeader';
+import { GuestSettings } from './GuestSettings';
+import { GuestViewRefs } from './GuestViewRefs';
 import { withoutRoot } from './withoutRoot';
 
 const Viewer = lazy(() => import('../features/viewer/Viewer'));
@@ -248,7 +249,6 @@ export function GuestLibrary() {
   return (
     <RefNavigationContext value={refNavigation}>
       <div className={guestStyles.layout}>
-        <GuestHeader />
         <main className={guestStyles.main}>
           <div className={styles.library}>
             <h1 className="visually-hidden">{share.refNode.name}</h1>
@@ -266,8 +266,14 @@ export function GuestLibrary() {
             {/* Keys pressed on the photos inside reach this handler. */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
             <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
+              {empty && (
+                <div className={guestStyles.bar}>
+                  <GuestSettings />
+                </div>
+              )}
               {!empty && (
                 <LibraryToolbar
+                  settings={<GuestSettings />}
                   filter={filter}
                   onFilter={step}
                   view={view}
@@ -326,6 +332,9 @@ export function GuestLibrary() {
                     changePreferences({ refHeader: !folded });
                   }}
                 />
+              )}
+              {view === 'grid' && !empty && (
+                <GuestViewRefs filter={filter} onChoose={refNavigation.addStep} />
               )}
               <div className={styles.photos}>
                 {timeline.isError && (

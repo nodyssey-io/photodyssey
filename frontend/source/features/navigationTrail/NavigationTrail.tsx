@@ -1,6 +1,7 @@
 // The view as steps: the library, a date, then refs. Each can be removed.
 
 import { useQueries } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
@@ -38,6 +39,11 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
   const filtered = dateLabel !== null || filter.refs.length > 0;
   const last = filter.refs.at(-1);
   const lastRef = refs.at(-1)?.data;
+  // The last step stays in sight when the line is too short for all of them.
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (list.current) list.current.scrollLeft = list.current.scrollWidth;
+  });
 
   const step = (
     key: string,
@@ -51,6 +57,7 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
       <li key={key} aria-current={current ? 'page' : undefined}>
         <span aria-hidden="true" className={styles.separator} />
         <Button
+          variant="quiet"
           className={styles.step}
           aria-label={intl.formatMessage({ id: 'library.removeFilter' }, { filter: label })}
           onPress={() => {
@@ -59,7 +66,9 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
         >
           {type && <RefIcon icon={type.icon} color={type.color} />}
           <span className={styles.label}>{label}</span>
-          <Icon name="cross" />
+          <span className={styles.remove}>
+            <Icon name="cross" />
+          </span>
         </Button>
       </li>
     );
@@ -71,7 +80,7 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
       data-filtered={filtered || undefined}
       aria-label={intl.formatMessage({ id: 'trail.label' })}
     >
-      <ol>
+      <ol ref={list}>
         <li aria-current={filtered ? undefined : 'page'}>
           {filtered ? (
             <Button

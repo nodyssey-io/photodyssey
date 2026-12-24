@@ -239,7 +239,7 @@ JSON under `/api`, described by the generated OpenAPI document.
 | Guest route, under `/api/guest/{shareLinkIdentifier}` | Purpose |
 | --- | --- |
 | `POST /session` | Exchange the secret for a session |
-| `/`, `/timeline`, `/media/...`, `/dates`, `/ref-types`, `/refs`, later `/search` | Same shapes, own types, computed from the guest projection only |
+| `/`, `/timeline`, `/media/...`, `/dates`, `/ref-types`, `/refs`, `/view-refs`, later `/search` | Same shapes, own types, computed from the guest projection only |
 
 - **The timeline keeps the grid fast at D8 scale.** Month counts give the full scroll height and the scrubber at once; months load as they approach the screen, with identifier, aspect ratio and a tiny placeholder per photo.
 - **A selection** is either a list of identifiers or "everything matching this filter, except these", so "select all" on 50,000 photos stays a small request.
@@ -420,6 +420,8 @@ To make the last rule general, each ref type has a `visible_to_guests` setting: 
 
 **Consequence to know:** sharing an album shows the names of the people annotated in it, and its tags. The share screen lists them before creation.
 
+**A share is something to show**, not a tool. There is no application banner: one toolbar, without frames, holds the menu of the left panel, the trail, order and grouping, and a gear for theme, language and region. A large photo carries at its bottom, for admins too, its deepest refs (a ref above another one is left out, as are cameras, lenses, the shared ref and the refs of the view), each with its parents in lighter text, and its caption. Above the grid, guests see the refs found in the photos of the view (`/view-refs`), folded by type with their number: the way deeper on a phone.
+
 ### 9.2 Isolation
 
 The rule: **a guest response depends only on shared photos, their visible refs and the shared texts.**
@@ -447,7 +449,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 - **Messages**: `fr.json` and `en.json`, explicit keys, ICU plurals, always delivered together. Continuous integration checks identical keys and forbids literal text in components.
 - **Order of precedence**: account, then the choice kept in the browser, then the browser's languages, then English.
 - **Language and region that differ** (French interface, `en-US` format): dates written in words use the language with that region, numeric dates use the regional format as it is.
-- **Theme**, next to these settings: follow the system (default), light or dark. It belongs to the device, so it is kept in the browser and not with the account. The full-page viewer is always black.
+- **Theme**, next to these settings: dark (default), light or follow the system. It belongs to the device, so it is kept in the browser and not with the account. The full-page viewer is always black.
 - **Dates**: one `localization/` module wraps `Intl` and `@internationalized/date`. It handles partial dates ("juillet 1987") and the month names of the date tree. Date entry uses segmented fields; the API uses ISO dates.
 - **Ref types** are translated (section 3.3). **Ref names** are user content and are not, but aliases let `Japan` and `Japon` find the same ref.
 - **Sorting** ignores case and accents, with numbers in natural order (`jour 2` before `jour 10`).

@@ -12,6 +12,7 @@ import { useMediaLabel } from '../library/MediaCell';
 import type { Selection } from '../library/selection';
 import { useLibrarySource } from '../library/source';
 import { useTimelineItems } from '../library/useTimelineItems';
+import { PhotoCaption } from './PhotoCaption';
 import { usePhotoSwipe } from './usePhotoSwipe';
 import styles from './Viewer.module.css';
 
@@ -89,11 +90,14 @@ export default function Viewer(properties: ViewerProps) {
         >
           <div ref={setStage} className={styles.stage} />
         </div>
-        {item?.mediaKind === 'video' && (
-          <p className={styles.notice}>
-            <FormattedMessage id="viewer.videoLater" />
-          </p>
-        )}
+        <div className={styles.bottom}>
+          {item?.mediaKind === 'video' && (
+            <p className={styles.notice}>
+              <FormattedMessage id="viewer.videoLater" />
+            </p>
+          )}
+          {item && <PhotoCaption identifier={item.identifier} filtered={filter.refs} />}
+        </div>
         <div className={controls ? styles.controls : styles.hiddenControls}>
           <Button
             className={styles.button}

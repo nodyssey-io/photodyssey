@@ -95,6 +95,7 @@ test('a link that is closed, wrong or forgotten says so', async ({ page, backend
 
   await page.goto(guestAddress);
   await expect(grid(page)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'In these photos' })).toBeVisible();
   // Revoked while being looked at: its sessions are gone, the next request says so.
   backend.shares.links = [];
   backend.shares.sessions.clear();

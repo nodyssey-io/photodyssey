@@ -2365,6 +2365,44 @@ export type GetGuestTimelineMonthResponses = {
 
 export type GetGuestTimelineMonthResponse = GetGuestTimelineMonthResponses[keyof GetGuestTimelineMonthResponses];
 
+export type ListGuestViewRefsData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+    };
+    query?: {
+        /**
+         * `2026`, `2026-07`, `2026-07-14` or `undated`; everything without it.
+         */
+        date?: string;
+        /**
+         * Up to 10 ref identifiers, separated by commas: items carrying all of them or their
+         * descendants.
+         */
+        refs?: string;
+        /**
+         * The last ref only matches items that carry it itself.
+         */
+        direct?: boolean;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/view-refs';
+};
+
+export type ListGuestViewRefsErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type ListGuestViewRefsError = ListGuestViewRefsErrors[keyof ListGuestViewRefsErrors];
+
+export type ListGuestViewRefsResponses = {
+    200: GuestRefList;
+};
+
+export type ListGuestViewRefsResponse = ListGuestViewRefsResponses[keyof ListGuestViewRefsResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;

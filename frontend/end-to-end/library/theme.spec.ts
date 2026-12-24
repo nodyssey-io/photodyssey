@@ -31,6 +31,9 @@ for (const { system, chosen, expected, initial } of [
   test(`${chosen} on a ${system} system, until following the system again`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: system });
     await page.goto('/settings');
+    // Dark until another choice is made.
+    await background(page).toBe(DARK);
+    await chooseInSettings(page, 'Follow the system');
     await background(page).toBe(initial);
 
     await chooseInSettings(page, chosen);
@@ -54,6 +57,8 @@ test('the other tabs follow, and the menu works with the keyboard', async ({ pag
   const other = await context.newPage();
   await other.emulateMedia({ colorScheme: 'light' });
   await other.goto('/settings');
+  await background(other).toBe(DARK);
+  await chooseInMenu(page, 'Follow the system');
   await background(other).toBe(LIGHT);
 
   await page.getByRole('button', { name: /Account of/ }).focus();
@@ -69,6 +74,7 @@ test('the other tabs follow, and the menu works with the keyboard', async ({ pag
 test('the icons of refs follow the chosen theme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
+  await chooseInMenu(page, 'Follow the system');
   const icon = page.locator('[class*="_blue_"], [class*="_gray_"], [class*="_green_"]').first();
   await expect(icon).toBeAttached();
   const colour = () => icon.evaluate((element) => getComputedStyle(element).color);

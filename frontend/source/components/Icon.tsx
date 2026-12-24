@@ -2,6 +2,7 @@ import styles from './Icon.module.css';
 
 export type IconName =
   | 'menu'
+  | 'settings'
   | 'information'
   | 'help'
   | 'cross'

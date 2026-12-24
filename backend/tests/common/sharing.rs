@@ -495,6 +495,9 @@ impl Library {
                 "/timeline" => {
                     addresses.extend(filters.iter().map(|query| format!("/timeline{query}")));
                 }
+                "/view-refs" => {
+                    addresses.extend(filters.iter().map(|query| format!("/view-refs{query}")));
+                }
                 "/timeline/{month}" => {
                     for month in &months {
                         addresses.push(format!("/timeline/{month}"));

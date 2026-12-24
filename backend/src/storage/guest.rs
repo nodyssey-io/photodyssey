@@ -204,6 +204,49 @@ pub(crate) async fn count_shared_days(
         .collect())
 }
 
+/// For each ref, the shared photos of a filter that carry it or a descendant through a usable
+/// attachment. The date filter must be everything when guests do not see dates.
+pub(crate) async fn count_shared_view_refs(
+    connection: &mut SqliteConnection,
+    scope: &GuestScope,
+    date: &DateFilter,
+    refs: &[GuestRefFilter],
+    unusable: &[RefNumber],
+) -> Result<Vec<(RefNumber, u64)>, StorageError> {
+    let mut items = conditions(scope, refs, unusable);
+    let range = match date {
+        DateFilter::Prefix(_) => date.range(),
+        DateFilter::Undated => {
+            items.push_str(" AND media_items.capture_day IS NULL");
+            None
+        }
+        DateFilter::All => None,
+    };
+    if range.is_some() {
+        items.push_str(" AND +media_items.capture_day >= ? AND +media_items.capture_day < ?");
+    }
+    let sql = format!(
+        "WITH items(media_item) AS MATERIALIZED
+             (SELECT identifier FROM media_items WHERE {items})
+         SELECT above.ancestor, COUNT(DISTINCT carried.media_item)
+         FROM items CROSS JOIN media_refs AS carried ON carried.media_item = items.media_item
+         CROSS JOIN ref_closure AS above ON above.descendant = carried.ref_node
+         WHERE {}
+         GROUP BY above.ancestor",
+        usable(scope, unusable, "carried")
+    );
+    let mut query = sqlx::query_as::<_, (i64, i64)>(AssertSqlSafe(sql));
+    if let Some(range) = range {
+        query = query.bind(range.lower).bind(range.upper);
+    }
+    Ok(query
+        .fetch_all(connection)
+        .await?
+        .into_iter()
+        .map(|(number, count)| (RefNumber(number), count.unsigned_abs()))
+        .collect())
+}
+
 /// Which shared photos to list, by capture date.
 #[derive(Debug, Clone)]
 pub(crate) enum Listed {

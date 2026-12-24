@@ -24,12 +24,12 @@ afterEach(() => {
 });
 
 describe('theme', () => {
-  it('follows the system without a stored choice, or with an unknown one', () => {
-    expect(readTheme()).toBe('system');
+  it('is dark without a stored choice, or with an unknown one', () => {
+    expect(readTheme()).toBe('dark');
     window.localStorage.setItem(THEME_STORAGE_KEY, 'sepia');
     start();
-    expect(readTheme()).toBe('system');
-    expect(applied()).toBeUndefined();
+    expect(readTheme()).toBe('dark');
+    expect(applied()).toBe('dark');
   });
 
   it('applies the stored choice', () => {
@@ -38,21 +38,21 @@ describe('theme', () => {
     expect(applied()).toBe('dark');
   });
 
-  it('stores a choice, and forgets it when following the system again', () => {
+  it('stores a choice, following the system included', () => {
     changeTheme('light');
     expect(applied()).toBe('light');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
     changeTheme('system');
     expect(applied()).toBeUndefined();
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
   });
 
   it('follows another tab', () => {
     start();
-    writtenElsewhere('dark');
-    expect(applied()).toBe('dark');
+    writtenElsewhere('light');
+    expect(applied()).toBe('light');
     writtenElsewhere(null);
-    expect(applied()).toBeUndefined();
+    expect(applied()).toBe('dark');
   });
 
   it('still applies a choice when the storage is unavailable', () => {
@@ -61,8 +61,8 @@ describe('theme', () => {
     };
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(unavailable);
     start();
-    expect(applied()).toBeUndefined();
-    changeTheme('dark');
     expect(applied()).toBe('dark');
+    changeTheme('light');
+    expect(applied()).toBe('light');
   });
 });

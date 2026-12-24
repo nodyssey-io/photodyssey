@@ -112,20 +112,70 @@
   right: var(--space-2);
 }
 
-.notice {
+.bottom {
   position: absolute;
   z-index: 1;
-  bottom: var(--space-4);
-  left: 50%;
-  width: max-content;
-  max-width: 90%;
-  margin: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.notice {
+  margin: 0 0 var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   background: rgb(0 0 0 / 0.75);
   color: #fff;
   text-align: center;
-  translate: -50% 0;
+}
+
+/* Always over a photo: the dark colours, whatever the theme. */
+.caption {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 30dvh;
+  overflow: auto;
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.75) 45%);
+  color: #fff;
+  color-scheme: dark;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  pointer-events: auto;
+}
+
+.caption p {
+  margin: var(--space-1) 0 0;
+}
+
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.refs li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.refs button {
+  color: #fff;
+}
+
+.parents {
+  color: rgb(255 255 255 / 0.6);
 }
 
 @media (pointer: coarse) {

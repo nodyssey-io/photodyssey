@@ -94,6 +94,7 @@
   "guest.title": "Shared photos",
   "guest.unavailable.explanation": "This link is not valid or no longer available. Ask the person who sent it to you.",
   "guest.unavailable.title": "Link not available",
+  "guest.inView": "In these photos",
   "header.aliases": "Also known as {names}",
   "header.backlinks": "Mentioned by:",
   "header.delete": "Delete",

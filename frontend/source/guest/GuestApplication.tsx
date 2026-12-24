@@ -124,8 +124,11 @@ function Shared({
   history: RouterHistory | undefined;
 }) {
   const [router] = useState(() => createGuestRouter(identifier, history));
-  const { name } = share.refNode;
-  const source = useMemo(() => guestSource(identifier, name), [identifier, name]);
+  const { name, identifier: shareRef } = share.refNode;
+  const source = useMemo(
+    () => guestSource(identifier, name, shareRef),
+    [identifier, name, shareRef],
+  );
   const guest = useMemo(() => ({ identifier, share }), [identifier, share]);
   return (
     <GuestContext value={guest}>
