@@ -44,6 +44,7 @@ export type TimelineQuery = ReturnType<typeof filterQuery> & {
 
 /** What both modes say of one photo, read by the components they share. */
 export interface ShownMediaDetail {
+  identifier: string;
   capturedAtLocal: string | null;
   caption?: { content: ContentNode[] } | null;
   /** Admins are also told how each ref came to the photo. */

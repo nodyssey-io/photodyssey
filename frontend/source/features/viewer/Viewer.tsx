@@ -96,7 +96,7 @@ export default function Viewer(properties: ViewerProps) {
               <FormattedMessage id="viewer.videoLater" />
             </p>
           )}
-          {item && <PhotoCaption identifier={item.identifier} filtered={filter.refs} />}
+          <PhotoCaption identifier={item?.identifier} filtered={filter.refs} />
         </div>
         <div className={controls ? styles.controls : styles.hiddenControls}>
           <Button
