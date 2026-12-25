@@ -353,3 +353,20 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(new RegExp(`refs=${refIdentifier(9)}$`));
   });
 });
+
+test('another ref chosen in the panel keeps the selected photo, when it has it', async ({
+  page,
+}) => {
+  await page.goto(`/?refs=${refIdentifier(8)}`);
+  await cell(page, 2).click();
+  const identifier = (await cell(page, 2).getAttribute('data-identifier')) ?? '';
+
+  await unfold(page, 'Album');
+  await navigationPanel(page)
+    .getByRole('treegrid', { name: 'Album' })
+    .getByRole('row', { name: /Japan 2026/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`refs=${refIdentifier(9)}$`));
+  await expect(selectedCells(page)).toHaveAttribute('data-identifier', identifier);
+  await expect(selectedCells(page)).toBeInViewport();
+});

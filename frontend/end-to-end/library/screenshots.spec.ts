@@ -27,7 +27,7 @@ test.describe('desktop, dark, French', () => {
     await expect(viewer(page)).toBeVisible();
     await page.waitForTimeout(1000);
     await page.screenshot({ path: join(directory, 'desktop-full-page.png') });
-    await page.keyboard.press(' ');
+    await page.keyboard.press('f');
     await page.waitForTimeout(800);
     await page.screenshot({ path: join(directory, 'desktop-full-screen.png') });
 

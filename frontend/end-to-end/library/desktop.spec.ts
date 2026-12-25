@@ -76,11 +76,11 @@ test('full page, full screen, and one step back at a time', async ({ page }) => 
   await expect(page).toHaveURL(new RegExp(`photo=${identifierOf(2)}$`));
   await expect(page.getByRole('listbox', { name: 'Bandeau de vignettes' })).toBeVisible();
 
-  await page.keyboard.press(' ');
+  await page.keyboard.press('f');
   await expect(viewer(page)).toHaveAttribute('data-view', 'screen');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(new RegExp(`photo=${identifierOf(3)}&view=screen$`));
-  await page.keyboard.press(' ');
+  await page.keyboard.press('f');
   // The photo reached in full screen stays.
   await expect(viewer(page)).toHaveAttribute('data-view', 'photo');
   await expect(page).toHaveURL(new RegExp(`photo=${identifierOf(3)}$`));
@@ -96,7 +96,7 @@ test('full page, full screen, and one step back at a time', async ({ page }) => 
   await page.goBack();
   await expect(viewer(page)).toBeHidden();
 
-  await page.keyboard.press(' ');
+  await page.keyboard.press('f');
   await expect(viewer(page)).toHaveAttribute('data-view', 'screen');
   await page.keyboard.press('g');
   await expect(viewer(page)).toBeHidden();
@@ -268,12 +268,12 @@ test('a photo reached in full screen does not come back in place of the next one
   await page.goto('/');
   await cell(page, 0).dblclick();
   await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(0));
-  await page.keyboard.press('Space');
+  await page.keyboard.press('f');
   await expect(viewer(page)).toHaveAttribute('data-view', 'screen');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(2));
-  await page.keyboard.press('Space');
+  await page.keyboard.press('f');
   await expect(viewer(page)).toHaveAttribute('data-view', 'photo');
   await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(2));
   await expect(page).toHaveURL(new RegExp(identifierOf(2)));

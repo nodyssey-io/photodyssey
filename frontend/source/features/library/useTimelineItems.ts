@@ -1,8 +1,8 @@
 import { useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
-import type { MediaSummary, TimelineMonth } from '../../generated';
+import type { MediaSummary } from '../../generated';
 import type { MonthCount } from './geometry';
-import { useLibrarySource, type ListedFilter } from './source';
+import { useLibrarySource, type ListedFilter, type ShownTimelineMonth } from './source';
 
 /** A band of item indexes, both ends included. */
 export interface IndexBand {
@@ -41,7 +41,7 @@ export function monthsInBands(spans: readonly MonthSpan[], bands: readonly Index
   );
 }
 
-function combine(results: UseQueryResult<TimelineMonth>[]) {
+function combine(results: UseQueryResult<ShownTimelineMonth>[]) {
   return results.map((result) => result.data);
 }
 

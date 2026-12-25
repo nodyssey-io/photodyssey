@@ -134,7 +134,7 @@ export function GuestLibrary() {
   const show = (asked: LibraryFilter) => {
     const next = withoutRoot(asked, root);
     setDrawer(null);
-    if (filterKey(next) !== filterKey(filter)) setCursor(null);
+    if (filterKey(next) !== filterKey(filter)) keepPhoto(next, cursor?.identifier);
     void navigation.setFilter(next);
   };
   /** A step added or removed: the photo in view stays so, if the new view has it. */

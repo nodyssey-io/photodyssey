@@ -78,8 +78,10 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
     case 'C':
       return { kind: 'caption' };
     case 'Enter':
-      return { kind: 'open' };
     case ' ':
+      return { kind: 'open' };
+    case 'f':
+    case 'F':
       return { kind: 'toggleScreen' };
     case 'Tab':
       return { kind: 'togglePanels' };

@@ -806,8 +806,15 @@ export type TimelineDayCount = {
     day: string;
 };
 
+export type TimelineItem = MediaSummary & {
+    /**
+     * The types of the refs it carries.
+     */
+    refTypes: Array<string>;
+};
+
 export type TimelineMonth = {
-    items: Array<MediaSummary>;
+    items: Array<TimelineItem>;
     month: string;
 };
 

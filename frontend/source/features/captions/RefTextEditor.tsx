@@ -44,7 +44,8 @@ export function RefTextEditor({ label, value, onChange, ...properties }: RefText
     gcTime: 30_000,
   });
   // Offsets are those of the text that was read: nothing is marked in another.
-  const current = value.trim() !== '' && preview.data?.text.raw === value ? preview.data : null;
+  const last = value.trim() !== '' ? preview.data : undefined;
+  const current = last?.text.raw === value ? last : null;
   const [newType, setNewType] = useState<string | null>(null);
 
   const issueMessage = (issue: TextIssue) => {
@@ -102,10 +103,11 @@ export function RefTextEditor({ label, value, onChange, ...properties }: RefText
         />
       </Suspense>
       <div role="status" className={styles.remarks}>
-        {current && current.text.issues.length > 0 && (
+        {/* What was last said stays until the next answer, so that nothing jumps. */}
+        {last && last.text.issues.length > 0 && (
           <ul>
-            {current.text.issues.map((issue) => {
-              const mention = value.slice(issue.start, issue.end);
+            {last.text.issues.map((issue) => {
+              const mention = last.text.raw.slice(issue.start, issue.end);
               const hints = parentHints(issue.candidates);
               return (
                 <li key={issue.start}>
@@ -127,6 +129,8 @@ export function RefTextEditor({ label, value, onChange, ...properties }: RefText
                   {issue.candidates.map((candidate) => (
                     <Button
                       key={candidate.identifier}
+                      // Its position is that of the text that was read.
+                      isDisabled={!current}
                       onPress={() => {
                         onChange(
                           value.slice(0, issue.start) +
@@ -145,13 +149,13 @@ export function RefTextEditor({ label, value, onChange, ...properties }: RefText
             })}
           </ul>
         )}
-        {current && current.newRefs.length > 0 && (
+        {last && last.newRefs.length > 0 && (
           <p className={styles.created}>
             <FormattedMessage
               id="issues.willCreate"
               values={{
-                count: current.newRefs.length,
-                names: current.newRefs
+                count: last.newRefs.length,
+                names: last.newRefs
                   .map((ref) =>
                     [...ref.ancestors, ref]
                       .map((step) => `${nameOf(step.refType)}/${step.name}`)

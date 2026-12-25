@@ -7203,6 +7203,28 @@
           }
         }
       },
+      "TimelineItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MediaSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "refTypes"
+            ],
+            "properties": {
+              "refTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The types of the refs it carries."
+              }
+            }
+          }
+        ]
+      },
       "TimelineMonth": {
         "type": "object",
         "required": [
@@ -7213,7 +7235,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MediaSummary"
+              "$ref": "#/components/schemas/TimelineItem"
             }
           },
           "month": {

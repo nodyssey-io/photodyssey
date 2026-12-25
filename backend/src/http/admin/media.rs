@@ -165,7 +165,16 @@ impl From<domain::MediaSummary> for MediaSummary {
 #[serde(rename_all = "camelCase")]
 pub(super) struct TimelineMonth {
     month: String,
-    items: Vec<MediaSummary>,
+    items: Vec<TimelineItem>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TimelineItem {
+    #[serde(flatten)]
+    summary: MediaSummary,
+    /// The types of the refs it carries.
+    ref_types: Vec<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -428,9 +437,18 @@ pub(super) async fn get_timeline_month(
             .timeline_month(month, &filter, order)
             .await?
     };
+    let mut types = state.annotations.ref_types_of(&items).await?;
     Ok(Json(TimelineMonth {
         month: month.to_string(),
-        items: items.into_iter().map(Into::into).collect(),
+        items: items
+            .into_iter()
+            .map(|item| TimelineItem {
+                ref_types: types
+                    .remove(&item.identifier.to_string())
+                    .unwrap_or_default(),
+                summary: item.into(),
+            })
+            .collect(),
     }))
 }
 

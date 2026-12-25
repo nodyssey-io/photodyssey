@@ -1,9 +1,7 @@
 // Which refs of a photo are worth showing on it.
 
+import { TECHNICAL_REF_TYPES } from '../refs/technicalTypes';
 import type { ShownRefLabel } from '../library/source';
-
-/** They say how a photo was taken, not what is on it. */
-const TECHNICAL = ['Camera', 'Lens'];
 
 /**
  * The deepest refs: one that is above another says nothing more. Those the view starts from or is
@@ -18,6 +16,6 @@ export function deepestRefs(
     (ref) =>
       !above.has(ref.identifier) &&
       !known.includes(ref.identifier) &&
-      !TECHNICAL.includes(ref.refType),
+      !TECHNICAL_REF_TYPES.includes(ref.refType),
   );
 }

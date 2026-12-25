@@ -2,6 +2,9 @@ import { memo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import type { MediaSummary } from '../../generated';
 import { useLocalization } from '../../localization/context';
+import { RefIcon } from '../refs/RefIcon';
+import { TECHNICAL_REF_TYPES } from '../refs/technicalTypes';
+import { useShownRefTypes } from '../refs/useShownRefTypes';
 import styles from './MediaCell.module.css';
 import { useLibrarySource } from './source';
 import { placeholderImage } from './thumbHash';
@@ -50,6 +53,24 @@ export function MediaMarks({ item }: { item: MediaSummary }) {
   );
 }
 
+/** A sign for each type of ref the item carries, in the order of the types. */
+function RefMarks({ carried }: { carried: readonly string[] }) {
+  const { refTypes, nameOf } = useShownRefTypes();
+  const shown = refTypes.filter(
+    (type) => carried.includes(type.key) && !TECHNICAL_REF_TYPES.includes(type.key),
+  );
+  if (shown.length === 0) return null;
+  return (
+    <span className={styles.refMarks} aria-hidden="true">
+      {shown.map((type) => (
+        <span key={type.key} title={nameOf(type.key)}>
+          <RefIcon icon={type.icon} color={type.color} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * The placeholder, then the thumbnail over it: never a blank square. While `deferred`, only the
  * placeholder: images flying past are not worth requesting and decoding.
@@ -85,7 +106,8 @@ export function Thumbnail({ item, deferred = false }: { item: MediaSummary; defe
 interface MediaCellProps {
   index: number;
   total: number;
-  item: MediaSummary | undefined;
+  /** Admins are also told the types of its refs. */
+  item: (MediaSummary & { refTypes?: string[] }) | undefined;
   size: number;
   selected: boolean;
   current: boolean;
@@ -133,6 +155,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
         <>
           <Thumbnail item={item} deferred={deferred} />
           <MediaMarks item={item} />
+          {item.refTypes && <RefMarks carried={item.refTypes} />}
         </>
       )}
     </div>

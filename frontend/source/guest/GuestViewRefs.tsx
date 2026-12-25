@@ -1,6 +1,7 @@
 // What the photos of the view hold, by type: a count, unfolded into refs to go deeper. It is the
 // only way there on a phone, which has no panel beside the grid.
 
+import { TECHNICAL_REF_TYPES } from '../features/refs/technicalTypes';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -18,9 +19,6 @@ import { listGuestViewRefs } from '../generated';
 import { useLocalization } from '../localization/context';
 import styles from './Guest.module.css';
 import { useGuest } from './guestContext';
-
-/** They say how a photo was taken, not what is on it. */
-const TECHNICAL = ['Camera', 'Lens'];
 
 export function GuestViewRefs({
   filter,
@@ -44,7 +42,7 @@ export function GuestViewRefs({
     staleTime: 30_000,
   });
   const entries = (found.data?.refs ?? [])
-    .filter((refNode) => !TECHNICAL.includes(refNode.refType))
+    .filter((refNode) => !TECHNICAL_REF_TYPES.includes(refNode.refType))
     .map((refNode) => ({ refNode }));
   if (entries.length === 0) return null;
   const groups = group(entries);

@@ -85,6 +85,24 @@
   font-weight: 600;
 }
 
+/* Over a photo: the dark colours, whatever the theme. */
+.refMarks {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+  font-size: 0.7rem;
+}
+
+.refMarks span {
+  display: flex;
+}
+
 .play {
   border-block: 0.28rem solid transparent;
   border-inline-start: 0.45rem solid currentcolor;

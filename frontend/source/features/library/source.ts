@@ -3,7 +3,7 @@
 
 import { keepPreviousData } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
-import type { ContentNode, DateTree, SortOrder, Timeline, TimelineMonth } from '../../generated';
+import type { ContentNode, MediaSummary, DateTree, SortOrder, Timeline } from '../../generated';
 import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
 
 /** A view with the order its photos are listed in, which gives each of them its position. */
@@ -42,6 +42,12 @@ export type TimelineQuery = ReturnType<typeof filterQuery> & {
   days?: boolean;
 };
 
+/** A month of photos; only admins are told which types of refs each one carries. */
+export interface ShownTimelineMonth {
+  month: string;
+  items: (MediaSummary & { refTypes?: string[] })[];
+}
+
 /** What both modes say of one photo, read by the components they share. */
 export interface ShownMediaDetail {
   identifier: string;
@@ -58,7 +64,7 @@ export interface LibraryFetchers {
     month: string,
     query: TimelineQuery,
     signal: AbortSignal,
-  ) => Promise<TimelineMonth>;
+  ) => Promise<ShownTimelineMonth>;
   mediaItem: (identifier: string, signal: AbortSignal) => Promise<ShownMediaDetail>;
   refTypes: (signal: AbortSignal) => Promise<{ refTypes: ShownRefType[] }>;
   refsOfType: (refType: string, signal: AbortSignal) => Promise<{ refs: ShownRef[] }>;

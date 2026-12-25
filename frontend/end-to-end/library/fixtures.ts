@@ -134,7 +134,14 @@ export class MockBackend {
       return json(this.library.timeline(date, keep, order, days));
     }
     if (path.startsWith('/timeline/')) {
-      return json(this.library.month(path.slice(10), date, keep, order));
+      const month = this.library.month(path.slice(10), date, keep, order);
+      const items = month.items.map((item) => ({
+        ...item,
+        refTypes: [...this.refs.carried(numberOf(item.identifier)).keys()].flatMap(
+          (each) => this.refs.find(each)?.refType ?? [],
+        ),
+      }));
+      return json({ ...month, items });
     }
     const read = () => request.postDataJSON() as unknown;
     const answer =

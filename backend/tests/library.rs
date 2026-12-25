@@ -285,6 +285,7 @@ async fn dates_and_timeline() {
             "imageVersion",
             "mediaKind",
             "placeholder",
+            "refTypes",
             "width",
         ]
     );

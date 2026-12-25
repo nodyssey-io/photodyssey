@@ -41,7 +41,7 @@ import { useLayoutPreferences } from './layoutPreferences';
 import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
 import { AdminNavigationPanel } from './AdminNavigationPanel';
-import { EMPTY_SELECTION } from './selection';
+import { EMPTY_SELECTION, isSelected, selectOnly } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
 import { useAreaKey } from './useAreaKey';
@@ -124,23 +124,37 @@ export function LibraryScreen() {
     dropUntouchedDrafts(shownCaption);
   }, [shownCaption]);
 
+  /** The photo to select again once found in the view of this filter. */
+  const [reselect, setReselect] = useState<{ filter: string; identifier: string } | null>(null);
+  /** The photo in view stays so, and selected, if the next view has it. */
+  const keepInView = (next: LibraryFilter) => {
+    const identifier = cursor?.identifier;
+    const selected = identifier !== undefined && count === 1 && isSelected(selection, identifier);
+    setReselect(selected ? { filter: filterKey(next), identifier } : null);
+    actions.forgetAnchor();
+    keepPhoto(next, identifier);
+  };
+  // Once the new view is in place: until then there is no item at the cursor, or the old one.
+  if (reselect && reselect.filter === filterKey(filter) && cursor?.identifier) {
+    const found = items.itemAt(cursor.index);
+    if (cursor.identifier !== reselect.identifier) {
+      setReselect(null);
+    } else if (found?.identifier === reselect.identifier) {
+      setReselect(null);
+      setSelection(selectOnly([found]));
+    }
+  }
   /** A new view, as the left panel starts one. */
   const show = (next: LibraryFilter) => {
     setDrawer(null);
-    if (filterKey(next) !== filterKey(filter)) {
-      setCursor(null);
-      actions.forgetAnchor();
-    }
+    if (filterKey(next) !== filterKey(filter)) keepInView(next);
     void navigation.setFilter(next);
   };
   /** A step added or removed: the photo in view stays so, if the new view has it. */
   const step = (next: LibraryFilter, replace = false) => {
     setDrawer(null);
     annotations.close();
-    if (filterKey(next) !== filterKey(filter)) {
-      actions.forgetAnchor();
-      keepPhoto(next, cursor?.identifier);
-    }
+    if (filterKey(next) !== filterKey(filter)) keepInView(next);
     void navigation.setFilter(next, replace);
   };
   const refNavigation: RefNavigation = {

@@ -515,8 +515,8 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Arrows | Previous, next photo; in the grid, also up and down |
 | Shift + arrows | Extend the selection |
 | `G` | Grid |
-| Enter | Full page |
-| Space | Full screen, and back |
+| Enter or Space | Full page |
+| `F` | Full screen, and back |
 | Tab | Show or hide the panels |
 | Escape | One step back: full screen, full page, grid, empty selection |
 | Command or Control + `A` | Select all |
@@ -542,6 +542,8 @@ Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an
 Photos are shown newest or oldest first, grouped by month, by day or not at all. Each ref type has a default (albums: oldest first; others: newest first; by month) and each ref can depart from it. In a trail, the last ref decides. This is stored on the server, so that a shared album is seen as its author arranged it. For the library and dates, it is a preference of the device. Undated photos always come last.
 
 Regrouping keeps the photos in sight where they are; changing the order follows the current photo.
+
+**On the grid**, admins see on each thumbnail a sign for every type of ref the photo carries, cameras and lenses apart; the listing of a month gives those types. **Choosing another view in the left panel** keeps the photo in view, and its selection, when the new view holds it.
 
 ### 11.6 Guest and mobile
 

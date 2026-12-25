@@ -61,7 +61,8 @@ export async function invalidateAnnotations(queryClient: QueryClient): Promise<v
     queryClient.invalidateQueries({
       predicate: ({ queryKey }) =>
         (queryKey[0] === 'timeline' && filtersByRef(queryKey[1])) ||
-        (queryKey[0] === 'timeline-month' && filtersByRef(queryKey[2])),
+        // The months also tell which types of refs each photo carries.
+        queryKey[0] === 'timeline-month',
     }),
   ]);
 }

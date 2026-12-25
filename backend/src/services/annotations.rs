@@ -1,5 +1,6 @@
 //! Captions, the refs of items, operations on a selection, and filtering by ref.
 
+use std::collections::HashMap;
 use std::collections::HashSet;
 
 use jiff::{SignedDuration, Timestamp};
@@ -279,6 +280,31 @@ impl Annotations {
             .database
             .list_filtered(&mut transaction, range.as_ref(), &filter, order)
             .await?)
+    }
+
+    /// The types of the refs each of these items carries, for those that carry any.
+    pub async fn ref_types_of(
+        &self,
+        items: &[MediaSummary],
+    ) -> Result<HashMap<String, Vec<String>>, AnnotationError> {
+        let identifiers: Vec<String> = items.iter().map(|one| one.identifier.to_string()).collect();
+        let identifiers = serde_json::Value::from(identifiers).to_string();
+        let mut transaction = self.database.read().await?;
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT DISTINCT carried.media_item, ref_nodes.ref_type
+             FROM media_refs AS carried
+             JOIN ref_nodes ON ref_nodes.number = carried.ref_node
+             WHERE carried.media_item IN (SELECT value FROM json_each(?))",
+        )
+        .bind(identifiers)
+        .fetch_all(&mut *transaction)
+        .await
+        .map_err(StorageError::from)?;
+        let mut types: HashMap<String, Vec<String>> = HashMap::new();
+        for (item, ref_type) in rows {
+            types.entry(item).or_default().push(ref_type);
+        }
+        Ok(types)
     }
 
     /// How many items carry a ref, inside a filter and everywhere.
