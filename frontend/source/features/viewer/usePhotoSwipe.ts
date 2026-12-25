@@ -1,5 +1,5 @@
 // PhotoSwipe 5 inside an element of the page. It brings the gestures (swipe, pinch, double tap,
-// wheel, drag); the keyboard, the buttons and the history stay with the application.
+// wheel, drag), but for the double click of a mouse; the keyboard, the buttons and the history stay with the application.
 
 import PhotoSwipe from 'photoswipe';
 import 'photoswipe/style.css';
@@ -58,7 +58,7 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       bgOpacity: 1,
       showHideAnimationType: 'none',
       bgClickAction: false,
-      imageClickAction: 'zoom',
+      imageClickAction: false,
       tapAction: () => {
         latest.current.onTap();
       },
@@ -142,10 +142,21 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
     pswp.element?.setAttribute('role', 'presentation');
     instance.current = pswp;
 
-    const refreshOffset = () => {
+    let pointer = '';
+    const refreshOffset = (event: PointerEvent) => {
+      pointer = event.pointerType;
       pswp.setScrollOffset(0, 0);
     };
     stage.addEventListener('pointerdown', refreshOffset, true);
+    // PhotoSwipe only takes clicks on images of its own. A finger's double tap is its business.
+    const zoomThere = (event: MouseEvent) => {
+      if (pointer !== 'mouse') return;
+      pswp.currSlide?.toggleZoom({
+        x: event.pageX - pswp.offset.x,
+        y: event.pageY - pswp.offset.y,
+      });
+    };
+    stage.addEventListener('dblclick', zoomThere);
     // Nothing scrolls here, yet Chromium may count a quick swipe as momentum, and then takes the next
     // tap, wherever it lands, as the one that stops it. A movement we consume leaves no momentum.
     const consumeMovement = (event: TouchEvent) => {
@@ -164,6 +175,7 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       window.clearTimeout(fullSizeTimer);
       observer?.disconnect();
       stage.removeEventListener('pointerdown', refreshOffset, true);
+      stage.removeEventListener('dblclick', zoomThere);
       stage.removeEventListener('touchmove', consumeMovement);
       instance.current = null;
       remembered.clear();

@@ -134,8 +134,20 @@ test('thumbnail first, then preview, and the full size only when zooming', async
     backend.requests.some((request) => request.includes(`${identifierOf(1)}/images/preview`)),
   ).toBe(true);
 
-  await page.getByRole('button', { name: 'Zoomer' }).click();
+  // A double click zooms where it lands: what was under the pointer stays there.
+  const shown = viewer(page).locator(`[data-identifier="${identifierOf(0)}"]`);
+  const before = await shown.boundingBox();
+  if (!before) throw new Error('no photo');
+  const point = { x: before.x + before.width * 0.25, y: before.y + before.height * 0.25 };
+  await page.mouse.dblclick(point.x, point.y);
   await expect.poll(() => asked('full')).toBe(true);
+  await expect
+    .poll(async () => {
+      const after = await shown.boundingBox();
+      if (!after || after.width < before.width * 1.5) return false;
+      return Math.abs((point.x - after.x) / after.width - 0.25) < 0.05;
+    })
+    .toBe(true);
 
   // Dragging moves the zoomed photo rather than changing photo.
   await page.mouse.move(600, 400);
