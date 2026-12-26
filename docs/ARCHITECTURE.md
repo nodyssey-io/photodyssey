@@ -28,6 +28,7 @@ Status: tenth draft, 2026-12-23. Phases 0, 1a, 2 and 3a (section 13) are impleme
 - D20. Refs form a tree: at most one parent each, of any type, and a parent includes the photos of its descendants. A photo can carry any number of refs.
 - D21. Following a ref stays in the current context by default; the whole library is one gesture away.
 - D22. In the left panel, every ref is found under the section of its own type, even when it is nested in a ref of another type.
+- D23. Admins can also browse by directory, from the left panel. Guests cannot: paths are never sent to them.
 - D23. No Obsidian integration and no export. An MCP server may come later.
 
 **Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
@@ -469,7 +470,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 +--------------+---------------------------------+--------------+
 ```
 
-- **Left panel, navigation**: `Year / Month / Day` tree, then one section per ref type, each expandable, with counts (section 11.2). Choosing an entry filters the grid. Section 11.1 describes how views combine.
+- **Left panel, navigation**: the directory tree (admins only), the `Year / Month / Day` tree, then one section per ref type, each expandable, with counts (section 11.2). Every section is folded at first. Choosing an entry filters the grid. Section 11.1 describes how views combine.
 - **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid.
 - **Right panel, editing**: applies to the whole selection. For several photos it distinguishes refs carried by all from those carried by some. Hidden tags are listed here.
 - Both panels and the film strip fold; their state is remembered.
@@ -478,7 +479,9 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 
 The current view is a list of steps, shown as a trail above the grid and kept in the URL:
 
-`Library > Album/Japan 2026 > Person/Alice > City/Tokyo` shows the photos that match all of them.
+`Library > Album/Japan 2026 > Person/Alice > City/Tokyo` shows the photos that match all of them. A directory or a date is a step too, at most one of each, before the refs.
+
+**Directories** are those of the source directories that hold indexed photos, shown under the name of each source, not its full path. A directory holds the photos that have a file present in it or below it; a photo with copies in two places is in both. In the address and the API the step is `folder={source directory}/{path}`, read by admin routes only: a filtered selection carries it too, so that "select all" acts on what is shown.
 
 - **Deeper, the default**: clicking a ref in a caption or beside a photo adds a step. Same behaviour as for a guest.
 - **Sideways**: hovering over a ref (long press on a phone) shows both choices with their counts: "Here: 12" and "Whole library: 340". Alt + click goes straight to the whole library.

@@ -3,7 +3,14 @@
 
 import { keepPreviousData } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
-import type { ContentNode, MediaSummary, DateTree, SortOrder, Timeline } from '../../generated';
+import type {
+  ContentNode,
+  FolderNode,
+  MediaSummary,
+  DateTree,
+  SortOrder,
+  Timeline,
+} from '../../generated';
 import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
 
 /** A view with the order its photos are listed in, which gives each of them its position. */
@@ -131,6 +138,12 @@ export function libraryQueries<TFetchers extends LibraryFetchers>(fetch: TFetche
 
 export interface LibrarySource {
   queries: ReturnType<typeof libraryQueries<LibraryFetchers>>;
+  /** The directories photos can be browsed by; null for guests, who are never told paths. */
+  folders: {
+    queryKey: readonly unknown[];
+    queryFn: (context: { signal: AbortSignal }) => Promise<{ folders: FolderNode[] }>;
+    staleTime: number;
+  } | null;
   imageAddress: (item: { identifier: string; imageVersion: string }, size: ImageSize) => string;
   originalAddress: (identifier: string) => string;
   /** The name of what the trail starts from and cannot leave; null for the whole library. */

@@ -11,53 +11,51 @@ import {
 import { useIntl } from 'react-intl';
 import { useLocalization } from '../../localization/context';
 import { useStepModifier } from '../navigationTrail/useStepModifier';
-import { ancestorKeys, type DateNode } from './dateTree';
-import styles from './DateTreeView.module.css';
 import { matchesMedia } from './useMediaQuery';
+import styles from './ViewTree.module.css';
 
-interface DateTreeViewProps {
-  nodes: DateNode[];
+export interface ViewNode {
+  /** The value of the filter, unique in the tree. */
+  key: string;
+  label: string;
+  count: number;
+  children: ViewNode[];
+}
+
+interface ViewTreeProps {
+  name: string;
+  nodes: ViewNode[];
   chosen: string | undefined;
-  /** `add` when the date is to join the view instead of replacing it. */
+  /** The entries unfolded when the tree appears. */
+  initiallyExpanded: readonly string[];
+  /** `add` when the entry is to join the view instead of replacing it. */
   onChoose: (key: string, add: boolean) => void;
   /** As tall as its rows, up to a limit, for what comes below to be seen. */
   bounded: boolean;
+  /** Labels written by the interface start with a capital, names of the user stay as is. */
+  capitalised?: boolean;
 }
 
 const layoutOptions = { rowHeight: 32 };
 const touchLayoutOptions = { rowHeight: 44 };
 
-/** Year, month and day, with counts. Only the rows in view exist in the page. */
-export function DateTreeView({ nodes, chosen, onChoose, bounded }: DateTreeViewProps) {
+/** Entries with counts. Only the rows in view exist in the page. */
+export function ViewTree(properties: ViewTreeProps) {
+  const { name, nodes, chosen, initiallyExpanded, onChoose, bounded, capitalised } = properties;
   const intl = useIntl();
-  const { dates, numbers } = useLocalization();
-  const [expanded, setExpanded] = useState<Set<Key>>(
-    () => new Set<Key>(chosen ? ancestorKeys(chosen) : nodes.slice(0, 1).map((node) => node.key)),
-  );
+  const { numbers } = useLocalization();
+  const [expanded, setExpanded] = useState<Set<Key>>(() => new Set<Key>(initiallyExpanded));
   const coarse = matchesMedia('(pointer: coarse)');
   const modifier = useStepModifier();
   const options = coarse ? touchLayoutOptions : layoutOptions;
-  const rows = (list: readonly DateNode[]): number =>
+  const rows = (list: readonly ViewNode[]): number =>
     list.reduce((sum, node) => sum + 1 + (expanded.has(node.key) ? rows(node.children) : 0), 0);
 
-  const label = (node: DateNode) => {
-    switch (node.label.kind) {
-      case 'year':
-        return dates.partialDate({ year: node.label.year });
-      case 'month':
-        return dates.monthName(node.label.month);
-      case 'day':
-        return dates.dayOfMonth(node.label);
-      case 'undated':
-        return intl.formatMessage({ id: 'library.undated' });
-    }
-  };
-
-  const item = (node: DateNode) => (
+  const item = (node: ViewNode) => (
     <TreeItem
       key={node.key}
       id={node.key}
-      textValue={label(node)}
+      textValue={node.label}
       className={`${styles.item ?? ''} ${node.key === chosen ? (styles.chosen ?? '') : ''}`}
       data-chosen={node.key === chosen || undefined}
     >
@@ -71,7 +69,9 @@ export function DateTreeView({ nodes, chosen, onChoose, bounded }: DateTreeViewP
             ) : (
               <span className={styles.chevron} />
             )}
-            <span className={styles.label}>{label(node)}</span>
+            <span className={`${styles.label ?? ''} ${capitalised ? (styles.capital ?? '') : ''}`}>
+              {node.label}
+            </span>
             {node.key === chosen && (
               <span className="visually-hidden">
                 {intl.formatMessage({ id: 'library.filterInEffect' })}
@@ -93,7 +93,7 @@ export function DateTreeView({ nodes, chosen, onChoose, bounded }: DateTreeViewP
     >
       <Virtualizer layout={ListLayout} layoutOptions={options}>
         <Tree
-          aria-label={intl.formatMessage({ id: 'library.dates' })}
+          aria-label={name}
           className={styles.tree ?? ''}
           selectionMode="none"
           expandedKeys={expanded}

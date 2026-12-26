@@ -41,6 +41,7 @@ export function guestSource(
     imageAddress: (item, size) =>
       `${media}/${item.identifier}/images/${size}?version=${encodeURIComponent(item.imageVersion)}`,
     originalAddress: (identifier) => `${media}/${identifier}/original`,
+    folders: null,
     rootName: shareName,
     rootIdentifier: shareRef,
     refCounts: null,

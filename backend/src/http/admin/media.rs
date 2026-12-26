@@ -15,7 +15,7 @@ use utoipa::{IntoParams, ToSchema};
 use super::super::{ApplicationState, Problem, ProblemCode};
 use super::refs::ref_identifier;
 use super::shapes::{AnnotatedText, MediaRefEntry, RefLabel, SortOrder};
-use crate::domain::{self, DateFilter, MediaIdentifier, MediaKind, MonthKey};
+use crate::domain::{self, DateFilter, Folder, MediaIdentifier, MediaKind, MonthKey};
 use crate::imaging::ImageSize;
 use crate::services;
 
@@ -56,6 +56,59 @@ pub(super) struct DateTree {
     total_count: u64,
     undated_count: u64,
     years: Vec<YearNode>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct FolderNode {
+    /// The value of the folder filter.
+    key: String,
+    name: String,
+    count: u64,
+    #[schema(no_recursion)]
+    children: Vec<FolderNode>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct FolderTree {
+    /// One for each source directory that has items.
+    folders: Vec<FolderNode>,
+}
+
+fn folder_node(key: String, name: String, node: services::FolderNode) -> FolderNode {
+    FolderNode {
+        children: node
+            .children
+            .into_iter()
+            .map(|(name, child)| folder_node(format!("{key}/{name}"), name, child))
+            .collect(),
+        key,
+        name,
+        count: node.count,
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/folders",
+    operation_id = "getFolderTree",
+    responses(
+        (status = OK, body = FolderTree),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_folder_tree(
+    State(state): State<ApplicationState>,
+) -> Result<Json<FolderTree>, Problem> {
+    let folders = state.library.folders().await?;
+    Ok(Json(FolderTree {
+        folders: folders
+            .into_iter()
+            .map(|source| folder_node(source.identifier, source.name, source.folder))
+            .collect(),
+    }))
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -269,12 +322,37 @@ pub(in crate::http) fn filter(
     }
     Ok(services::Filter {
         date,
+        // Guests share this reading of the address: folders are for admins to add.
+        folder: None,
         refs: refs
             .into_iter()
             .map(ref_identifier)
             .collect::<Result<_, _>>()?,
         direct: query.direct.unwrap_or(false),
     })
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(super) struct FolderQuery {
+    /// A source directory identifier, followed or not by `/` and a path inside it: items
+    /// with a file there.
+    folder: Option<String>,
+}
+
+pub(super) fn folder(text: Option<&str>) -> Result<Option<Folder>, Problem> {
+    text.map(|text| Folder::parse(text).ok_or_else(|| ProblemCode::MalformedRequest.into()))
+        .transpose()
+}
+
+/// The filter of an admin, which may also name a folder.
+pub(super) fn admin_filter(
+    query: Result<Query<DateQuery>, QueryRejection>,
+    folder_query: Result<Query<FolderQuery>, QueryRejection>,
+) -> Result<services::Filter, Problem> {
+    let mut filter = filter(query)?;
+    filter.folder = folder(accepted(folder_query)?.folder.as_deref())?;
+    Ok(filter)
 }
 
 pub(in crate::http) fn accepted<T>(query: Result<Query<T>, QueryRejection>) -> Result<T, Problem> {
@@ -354,7 +432,7 @@ pub(super) async fn get_date_tree(
     get,
     path = "/api/admin/timeline",
     operation_id = "getTimeline",
-    params(DateQuery, OrderQuery, DaysQuery),
+    params(DateQuery, FolderQuery, OrderQuery, DaysQuery),
     responses(
         (status = OK, body = Timeline),
         (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
@@ -365,13 +443,14 @@ pub(super) async fn get_date_tree(
 pub(super) async fn get_timeline(
     State(state): State<ApplicationState>,
     query: Result<Query<DateQuery>, QueryRejection>,
+    folder_query: Result<Query<FolderQuery>, QueryRejection>,
     order_query: Result<Query<OrderQuery>, QueryRejection>,
     days_query: Result<Query<DaysQuery>, QueryRejection>,
 ) -> Result<Json<Timeline>, Problem> {
-    let filter = filter(query)?;
+    let filter = admin_filter(query, folder_query)?;
     let order = order(order_query)?;
     let with_days = accepted(days_query)?.days.unwrap_or(false);
-    let timeline = if filter.refs.is_empty() {
+    let timeline = if filter.refs.is_empty() && filter.folder.is_none() {
         state.library.timeline(&filter.date).await?
     } else {
         state.annotations.timeline(&filter).await?
@@ -407,6 +486,7 @@ pub(super) async fn get_timeline(
     params(
         ("month" = String, Path, description = "`2026-07` or `undated`"),
         DateQuery,
+        FolderQuery,
         OrderQuery,
     ),
     responses(
@@ -420,13 +500,14 @@ pub(super) async fn get_timeline_month(
     State(state): State<ApplicationState>,
     Path(month): Path<String>,
     query: Result<Query<DateQuery>, QueryRejection>,
+    folder_query: Result<Query<FolderQuery>, QueryRejection>,
     order_query: Result<Query<OrderQuery>, QueryRejection>,
 ) -> Result<Json<TimelineMonth>, Problem> {
     let month =
         MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
-    let filter = filter(query)?;
+    let filter = admin_filter(query, folder_query)?;
     let order = order(order_query)?;
-    let items = if filter.refs.is_empty() {
+    let items = if filter.refs.is_empty() && filter.folder.is_none() {
         state
             .library
             .timeline_month(month, &filter.date, order)

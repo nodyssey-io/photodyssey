@@ -48,6 +48,7 @@ pub(super) enum MediaSelection {
     Filter {
         #[schema(required = true)]
         date: Option<String>,
+        folder: Option<String>,
         #[schema(value_type = Vec<uuid::Uuid>)]
         refs: Vec<String>,
         direct: bool,
@@ -148,6 +149,7 @@ impl MediaSelection {
             }
             Self::Filter {
                 date,
+                folder,
                 refs,
                 direct,
                 excluded,
@@ -155,6 +157,7 @@ impl MediaSelection {
                 filter: services::Filter {
                     date: DateFilter::parse(date.as_deref())
                         .ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?,
+                    folder: super::media::folder(folder.as_deref())?,
                     refs: ref_identifiers(refs)?,
                     direct: *direct,
                 },

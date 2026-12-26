@@ -228,6 +228,24 @@ impl Database {
             .collect())
     }
 
+    /// The place of every file present of an item: source directory, path inside it, item.
+    /// The files of one item of one source follow each other.
+    pub async fn list_item_places(&self) -> Result<Vec<(String, Vec<u8>, String)>, StorageError> {
+        let rows = sqlx::query!(
+            r#"SELECT source_directory AS "source!", path_key AS "path!: Vec<u8>",
+                   media_item AS "item!"
+               FROM media_files
+               WHERE media_item IS NOT NULL AND missing = 0
+               ORDER BY source_directory, media_item"#
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| (row.source, row.path, row.item))
+            .collect())
+    }
+
     pub async fn count_undated(&self) -> Result<u64, StorageError> {
         let count = sqlx::query_scalar!(
             r#"SELECT COUNT(*) AS "count!: i64" FROM media_items WHERE capture_day IS NULL"#

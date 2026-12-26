@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT source_directory AS \"source!\", path_key AS \"path!: Vec<u8>\",\n                   media_item AS \"item!\"\n               FROM media_files\n               WHERE media_item IS NOT NULL AND missing = 0\n               ORDER BY source_directory, media_item",
+  "describe": {
+    "columns": [
+      {
+        "name": "source!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "source_directory"
+          }
+        }
+      },
+      {
+        "name": "path!: Vec<u8>",
+        "ordinal": 1,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "path_key"
+          }
+        }
+      },
+      {
+        "name": "item!",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "media_files",
+            "name": "media_item"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "79c4c2bfb0a69b827b191a8b724c1bdb24ec04d646890447d4aefbd022fded52"
+}

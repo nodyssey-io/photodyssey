@@ -23,7 +23,10 @@ export function useLibrarySelection(filter: LibraryFilter, total: number, known:
   });
   const selection = selected.filter === key ? selected.selection : EMPTY_SELECTION;
   if (known && (selected.filter !== key || selected.total !== total)) {
-    const lost = selected.filter === key && total < selected.total && filter.refs.length > 0;
+    const lost =
+      selected.filter === key &&
+      total < selected.total &&
+      (filter.refs.length > 0 || filter.folder !== undefined);
     setSelected({ filter: key, total, selection: lost ? EMPTY_SELECTION : selection });
   }
   const setSelection = (next: Selection) => {

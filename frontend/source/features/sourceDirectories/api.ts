@@ -72,7 +72,7 @@ export function useRefreshWhileIndexing(): IndexingStatus | undefined {
     const before = previous.current;
     previous.current = signature;
     if (before === null || before === signature) return;
-    for (const key of ['dates', 'timeline', 'timeline-month', 'source-directories']) {
+    for (const key of ['dates', 'folders', 'timeline', 'timeline-month', 'source-directories']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
     void queryClient.invalidateQueries({ queryKey: indexingFailuresQuery.queryKey });

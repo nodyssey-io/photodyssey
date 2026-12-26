@@ -1,17 +1,18 @@
 // The view as steps: the library, a date, then refs. Each can be removed.
 
-import { useQueries } from '@tanstack/react-query';
+import { skipToken, useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { parseDateFilter } from '../library/filter';
+import { folderPath } from '../library/folders';
 import { useLibrarySource } from '../library/source';
 import { RefIcon } from '../refs/RefIcon';
 import { fullPathName } from '../refs/refLabels';
 import { useShownRefTypes } from '../refs/useShownRefTypes';
-import { removeRefStep, WHOLE_LIBRARY, type LibraryFilter } from './libraryFilter';
+import { isFiltered, removeRefStep, WHOLE_LIBRARY, type LibraryFilter } from './libraryFilter';
 import styles from './NavigationTrail.module.css';
 
 interface NavigationTrailProps {
@@ -23,7 +24,10 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
   const intl = useIntl();
   const { dates } = useLocalization();
   const { find } = useShownRefTypes();
-  const { queries, rootName } = useLibrarySource();
+  const { queries, rootName, folders } = useLibrarySource();
+  const tree = useQuery(
+    folders && filter.folder ? folders : { queryKey: ['folders'], queryFn: skipToken },
+  );
   const refs = useQueries({
     queries: filter.refs.map((identifier) => queries.ref(identifier)),
     combine: (results) => results.map((result) => ({ data: result.data, error: result.isError })),
@@ -36,7 +40,8 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
       : date.kind === 'undated'
         ? intl.formatMessage({ id: 'library.undated' })
         : dates.partialDate(date);
-  const filtered = dateLabel !== null || filter.refs.length > 0;
+  const filtered = dateLabel !== null || isFiltered(filter);
+  const path = filter.folder ? folderPath(tree.data?.folders ?? [], filter.folder) : [];
   const last = filter.refs.at(-1);
   const lastRef = refs.at(-1)?.data;
   // The last step stays in sight when the line is too short for all of them.
@@ -51,6 +56,7 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
     next: LibraryFilter,
     current: boolean,
     sign?: string,
+    title?: string,
   ) => {
     const type = sign ? find(sign) : undefined;
     return (
@@ -65,7 +71,9 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
           }}
         >
           {type && <RefIcon icon={type.icon} color={type.color} />}
-          <span className={styles.label}>{label}</span>
+          <span className={styles.label} title={title}>
+            {label}
+          </span>
           <span className={styles.remove}>
             <Icon name="cross" />
           </span>
@@ -98,6 +106,15 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
             </span>
           )}
         </li>
+        {filter.folder !== undefined &&
+          step(
+            'folder',
+            path.at(-1) ?? '…',
+            { ...filter, folder: undefined },
+            dateLabel === null && filter.refs.length === 0,
+            undefined,
+            path.join(' / '),
+          )}
         {dateLabel !== null &&
           step('date', dateLabel, { ...filter, date: undefined }, filter.refs.length === 0)}
         {filter.refs.map((identifier, position) => {

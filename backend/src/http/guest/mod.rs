@@ -150,6 +150,7 @@ pub(super) async fn get_guest_date_tree(
 ) -> Result<Json<GuestDateTree>, Problem> {
     let everything = services::Filter {
         date: DateFilter::All,
+        folder: None,
         refs: Vec::new(),
         direct: false,
     };

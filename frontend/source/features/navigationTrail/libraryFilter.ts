@@ -1,8 +1,10 @@
-// The view as a list of steps: at most one date, then refs that must all match (section 11.1).
+// The view as a list of steps: at most one folder and one date, then refs that must all match (section 11.1).
 
 export const MAXIMUM_REF_STEPS = 10;
 
 export interface LibraryFilter {
+  /** A source directory, followed or not by a path inside it. Admins only. */
+  folder?: string | undefined;
   date: string | undefined;
   /** Identifiers of the refs, in the order of the trail. */
   refs: readonly string[];
@@ -13,8 +15,9 @@ export interface LibraryFilter {
 export const WHOLE_LIBRARY: LibraryFilter = { date: undefined, refs: [], direct: false };
 
 /** The same view always gives the same key. */
-export function filterKey({ date, refs, direct }: LibraryFilter): string {
-  return `${date ?? ''}|${refs.join(',')}|${direct ? 'direct' : ''}`;
+export function filterKey({ folder, date, refs, direct }: LibraryFilter): string {
+  // The folder comes last: the refs are read back from their place.
+  return `${date ?? ''}|${refs.join(',')}|${direct ? 'direct' : ''}|${folder ?? ''}`;
 }
 
 const IDENTIFIER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,16 +30,23 @@ export function parseRefs(value: unknown): string[] {
 }
 
 export function libraryFilter(search: {
+  folder?: string | undefined;
   date?: string | undefined;
   refs?: string | undefined;
   direct?: string | undefined;
 }): LibraryFilter {
   const refs = parseRefs(search.refs);
-  return { date: search.date, refs, direct: refs.length > 0 && search.direct === 'true' };
+  return {
+    folder: search.folder,
+    date: search.date,
+    refs,
+    direct: refs.length > 0 && search.direct === 'true',
+  };
 }
 
-export function filterSearch({ date, refs, direct }: LibraryFilter) {
+export function filterSearch({ folder, date, refs, direct }: LibraryFilter) {
   return {
+    folder,
     date,
     refs: refs.length > 0 ? refs.join(',') : undefined,
     direct: direct && refs.length > 0 ? 'true' : undefined,
@@ -44,8 +54,9 @@ export function filterSearch({ date, refs, direct }: LibraryFilter) {
 }
 
 /** The query parameters of the timeline and of the counts of a ref. */
-export function filterQuery({ date, refs, direct }: LibraryFilter) {
+export function filterQuery({ folder, date, refs, direct }: LibraryFilter) {
   return {
+    ...(folder ? { folder } : {}),
     ...(date ? { date } : {}),
     ...(refs.length > 0 ? { refs: refs.join(',') } : {}),
     ...(direct && refs.length > 0 ? { direct: true } : {}),
@@ -56,14 +67,14 @@ export function filterQuery({ date, refs, direct }: LibraryFilter) {
 export function addRefStep(filter: LibraryFilter, identifier: string): LibraryFilter {
   const others = filter.refs.filter((each) => each !== identifier);
   const refs = [...others.slice(0, MAXIMUM_REF_STEPS - 1), identifier];
-  return { date: filter.date, refs, direct: false };
+  return { ...filter, refs, direct: false };
 }
 
 export function removeRefStep(filter: LibraryFilter, identifier: string): LibraryFilter {
   const refs = filter.refs.filter((each) => each !== identifier);
   // "This level only" speaks of the last step: it goes with it.
   const direct = filter.direct && filter.refs.at(-1) !== identifier && refs.length > 0;
-  return { date: filter.date, refs, direct };
+  return { ...filter, refs, direct };
 }
 
 /** A ref merged into another: the target takes its place in the trail. */
@@ -72,6 +83,10 @@ export function replaceRefStep(filter: LibraryFilter, from: string, to: string):
   const refs = [...new Set(filter.refs.map((each) => (each === from ? to : each)))];
   return { ...filter, refs };
 }
+
+/** Whether anything narrows the library. */
+export const isFiltered = ({ folder, date, refs }: LibraryFilter) =>
+  folder !== undefined || date !== undefined || refs.length > 0;
 
 export const onlyRef = (identifier: string): LibraryFilter => ({
   date: undefined,

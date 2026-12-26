@@ -192,6 +192,7 @@ test('a long press starts a selection, the panels are a drawer and a sheet', asy
 
   await page.getByRole('button', { name: 'Navigation' }).tap();
   const drawer = page.getByRole('dialog', { name: 'Navigation' });
+  await drawer.getByRole('button', { name: 'Dates', exact: true }).tap();
   await drawer.getByRole('row', { name: /2026/ }).tap();
   await expect(drawer).toBeHidden();
   await expect(page).toHaveURL(/date=2026$/);

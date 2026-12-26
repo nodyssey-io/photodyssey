@@ -14,6 +14,7 @@ test.describe('desktop, dark, French', () => {
   test('grid, full page and settings', async ({ page, backend }) => {
     await page.goto('/');
     await expect(cell(page, 0)).toBeVisible();
+    await page.getByRole('button', { name: 'Dates', exact: true }).click();
     await page.getByRole('treegrid').getByRole('row', { name: /2026/ }).focus();
     await cell(page, 2).click();
     await cell(page, 4).click({ modifiers: ['Shift'] });

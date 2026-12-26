@@ -15,6 +15,9 @@ test.beforeEach(({ backend }) => {
 test('the date tree filters the grid, and the address remembers it', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'juillet 2026' })).toBeVisible();
+  // Folded at first.
+  await expect(page.getByRole('treegrid', { name: 'Dates' })).toBeHidden();
+  await page.getByRole('button', { name: 'Dates', exact: true }).click();
   const tree = page.getByRole('treegrid', { name: 'Dates' });
   await tree.getByRole('row', { name: /2025/ }).getByRole('button').click();
   await tree.getByRole('row', { name: /août/ }).click();
@@ -36,6 +39,16 @@ test('the date tree filters the grid, and the address remembers it', async ({ pa
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\?date=2026$/);
   await page.getByRole('button', { name: 'Retirer le filtre : 2026' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('a folder filters the grid, and stays a step of the trail', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Dossiers', exact: true }).click();
+  const folders = page.getByRole('treegrid', { name: 'Dossiers' });
+  await folders.getByRole('row', { name: /trip/ }).click();
+  await expect(page).toHaveURL(/\?folder=source(%2F|\/)trip$/);
+  await page.getByRole('button', { name: 'Retirer le filtre : trip' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

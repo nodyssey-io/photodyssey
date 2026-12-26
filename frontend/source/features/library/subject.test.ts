@@ -43,6 +43,7 @@ describe('what annotations apply to', () => {
         selection: {
           kind: 'filter',
           date: '2026',
+          folder: null,
           refs: ['r'],
           direct: true,
           excluded: [],

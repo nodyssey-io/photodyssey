@@ -2,6 +2,7 @@
 
 mod accounts;
 mod annotations;
+mod folders;
 mod library;
 mod refs;
 mod restructure;
@@ -14,6 +15,7 @@ pub use annotations::{
     MAXIMUM_FILTER_REFS, MAXIMUM_SELECTION, MediaAnnotations, OperationResult, RefCounts,
     SelectionSummary, SummaryRef, UndoResult,
 };
+pub use folders::{FolderNode, SourceFolder};
 pub use library::{
     DateTree, DirectoryEntry, DirectoryListing, Failure, ImageFile, IndexingState, IndexingStatus,
     Library, LibraryError, MediaPlace, MonthCount, OriginalFile, SourceDirectory, Timeline,

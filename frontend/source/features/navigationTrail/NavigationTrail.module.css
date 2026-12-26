@@ -66,6 +66,11 @@
   text-transform: uppercase;
 }
 
+/* A name of the user stays as is. */
+.label[title]::first-letter {
+  text-transform: none;
+}
+
 .direct {
   display: flex;
   align-items: center;

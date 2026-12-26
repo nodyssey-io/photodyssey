@@ -9,8 +9,8 @@ use super::library::Timeline;
 use super::refs::number_of;
 use super::texts::{self, Annotated, Label, analyse, label, materialise};
 use crate::domain::{
-    Catalog, Clock, DateFilter, InvalidText, MAXIMUM_TEXT_LENGTH, MediaIdentifier, MediaSummary,
-    MonthKey, OperationIdentifier, RefIdentifier, RefNumber, SortOrder, typed_text,
+    Catalog, Clock, DateFilter, Folder, InvalidText, MAXIMUM_TEXT_LENGTH, MediaIdentifier,
+    MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber, SortOrder, typed_text,
 };
 use crate::storage::annotations::{
     attach, attached_items, caption_overview, detach, find_operation, insert_operation,
@@ -73,10 +73,11 @@ impl From<InvalidText> for AnnotationError {
     }
 }
 
-/// Items by date and refs, as asked from outside.
+/// Items by date, folder and refs, as asked from outside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Filter {
     pub date: DateFilter,
+    pub folder: Option<Folder>,
     pub refs: Vec<RefIdentifier>,
     /// The last ref only matches items that carry it itself.
     pub direct: bool,
@@ -183,6 +184,7 @@ fn filter_of(catalog: &Catalog, filter: &Filter) -> Result<MediaFilter, Annotati
     }
     Ok(MediaFilter {
         date: filter.date.clone(),
+        folder: filter.folder.clone(),
         refs: filter
             .refs
             .iter()
@@ -239,7 +241,7 @@ impl Annotations {
         Ok(self.database.delete_old_operations(before).await?)
     }
 
-    /// The month counts of a filter that has refs.
+    /// The month counts of a filter that has refs or a folder.
     pub async fn timeline(&self, filter: &Filter) -> Result<Timeline, AnnotationError> {
         let mut transaction = self.database.read().await?;
         let catalog = self.database.catalog(&mut transaction).await?;
@@ -255,7 +257,7 @@ impl Annotations {
         Ok(timeline)
     }
 
-    /// The items of one month of a filter that has refs.
+    /// The items of one month of a filter that has refs or a folder.
     pub async fn timeline_month(
         &self,
         month: MonthKey,
@@ -321,7 +323,10 @@ impl Annotations {
             .await?
             .get(&number)
             .map_or(0, |found| found.0);
-        let here = if filter.refs.is_empty() && filter.date == DateFilter::All {
+        let here = if filter.refs.is_empty()
+            && filter.folder.is_none()
+            && filter.date == DateFilter::All
+        {
             library
         } else {
             self.database

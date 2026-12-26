@@ -1,6 +1,6 @@
 // What the shared components are given in the admin's application.
 
-import { getRefCounts } from '../../generated';
+import { getFolderTree, getRefCounts } from '../../generated';
 import { callApi } from '../account/api';
 import { filterKey, filterQuery } from '../navigationTrail/libraryFilter';
 import { adminQueries, imageAddress, originalAddress } from './api';
@@ -11,6 +11,11 @@ export const adminSource: LibrarySource = {
   imageAddress,
   originalAddress,
   rootName: null,
+  folders: {
+    queryKey: ['folders'],
+    queryFn: ({ signal }) => callApi(getFolderTree({ signal })),
+    staleTime: 30_000,
+  },
   refCounts: (identifier, filter) => ({
     queryKey: ['ref-counts', identifier, filterKey(filter)],
     queryFn: ({ signal }) =>

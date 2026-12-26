@@ -15,7 +15,6 @@ import { matchesFilter } from './refLabels';
 import type { RefMenus } from './refMenus';
 import styles from './RefSections.module.css';
 import { RefTree } from './RefTree';
-import { useOpenSections } from './sections';
 import { useShownRefTypes } from './useShownRefTypes';
 
 /** Above this many entries, a section can be filtered. */
@@ -28,18 +27,27 @@ interface RefSectionsProps {
   menus: RefMenus | undefined;
 }
 
-export function RefSections(properties: RefSectionsProps) {
+interface FoldingProps {
+  /** The keys of the unfolded sections of the panel. */
+  openSections: readonly string[];
+  onToggleSection: (key: string) => void;
+}
+
+export function RefSections({
+  openSections,
+  onToggleSection,
+  ...properties
+}: RefSectionsProps & FoldingProps) {
   const { refTypes } = useShownRefTypes();
-  const [open, toggle] = useOpenSections();
   return refTypes
     .filter((type) => type.refCount > 0)
     .map((type) => (
       <Section
         key={type.key}
         refType={type}
-        open={open.includes(type.key)}
+        open={openSections.includes(type.key)}
         onToggle={() => {
-          toggle(type.key);
+          onToggleSection(type.key);
         }}
         {...properties}
       />

@@ -10,6 +10,7 @@ export function mediaSelection(selection: Selection, filter: LibraryFilter): Med
   return {
     kind: 'filter',
     date: filter.date ?? null,
+    folder: filter.folder ?? null,
     refs: [...filter.refs],
     direct: filter.direct,
     excluded: [...selection.excluded],

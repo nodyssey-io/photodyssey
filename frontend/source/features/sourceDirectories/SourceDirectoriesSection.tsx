@@ -165,6 +165,7 @@ function Removal({ directory, onClose }: { directory: SourceDirectory; onClose: 
         'source-directories',
         'indexing-status',
         'dates',
+        'folders',
         'timeline',
         'timeline-month',
       ]) {

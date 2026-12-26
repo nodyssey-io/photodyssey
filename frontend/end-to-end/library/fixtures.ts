@@ -124,6 +124,10 @@ export class MockBackend {
       });
     }
     if (path === '/dates') return json(this.library.dates());
+    if (path === '/folders') {
+      const trip = { key: 'source/trip', name: 'trip', count: 2, children: [] };
+      return json({ folders: [{ key: 'source', name: 'photos', count: 3, children: [trip] }] });
+    }
     const keep = this.refs.filter(url.searchParams);
     if (keep === 'unknown') {
       return json({ type: 'about:blank', title: 'not_found', status: 404, code: 'not_found' }, 404);

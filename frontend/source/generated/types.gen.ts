@@ -98,6 +98,23 @@ export type DirectoryListing = {
     path: string | null;
 };
 
+export type FolderNode = {
+    children: Array<FolderNode>;
+    count: number;
+    /**
+     * The value of the folder filter.
+     */
+    key: string;
+    name: string;
+};
+
+export type FolderTree = {
+    /**
+     * One for each source directory that has items.
+     */
+    folders: Array<FolderNode>;
+};
+
 /**
  * What photos are gathered under.
  */
@@ -432,6 +449,7 @@ export type MediaSelection = {
     date: string | null;
     direct: boolean;
     excluded: Array<string>;
+    folder?: string | null;
     kind: 'filter';
     refs: Array<string>;
 };
@@ -940,6 +958,26 @@ export type ListDirectoryEntriesResponses = {
 };
 
 export type ListDirectoryEntriesResponse = ListDirectoryEntriesResponses[keyof ListDirectoryEntriesResponses];
+
+export type GetFolderTreeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/folders';
+};
+
+export type GetFolderTreeErrors = {
+    401: Problem;
+    500: Problem;
+};
+
+export type GetFolderTreeError = GetFolderTreeErrors[keyof GetFolderTreeErrors];
+
+export type GetFolderTreeResponses = {
+    200: FolderTree;
+};
+
+export type GetFolderTreeResponse = GetFolderTreeResponses[keyof GetFolderTreeResponses];
 
 export type ListIdentityProvidersData = {
     body?: never;
@@ -1502,6 +1540,11 @@ export type GetRefCountsData = {
          * The last ref only matches items that carry it itself.
          */
         direct?: boolean;
+        /**
+         * A source directory identifier, followed or not by `/` and a path inside it: items
+         * with a file there.
+         */
+        folder?: string;
     };
     url: '/api/admin/refs/{identifier}/counts';
 };
@@ -1953,6 +1996,11 @@ export type GetTimelineData = {
          */
         direct?: boolean;
         /**
+         * A source directory identifier, followed or not by `/` and a path inside it: items
+         * with a file there.
+         */
+        folder?: string;
+        /**
          * Newest first without it. Items without a date come last in both orders.
          */
         order?: SortOrder;
@@ -2000,6 +2048,11 @@ export type GetTimelineMonthData = {
          * The last ref only matches items that carry it itself.
          */
         direct?: boolean;
+        /**
+         * A source directory identifier, followed or not by `/` and a path inside it: items
+         * with a file there.
+         */
+        folder?: string;
         /**
          * Newest first without it. Items without a date come last in both orders.
          */

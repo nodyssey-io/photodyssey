@@ -3,6 +3,8 @@
 import { filterSearch, libraryFilter } from '../navigationTrail/libraryFilter';
 
 export interface LibrarySearch {
+  /** A source directory identifier, followed or not by a path; absent for everything. */
+  folder?: string | undefined;
   /** "2026", "2026-07", "2026-07-14" or "undated"; absent for everything. */
   date?: string | undefined;
   /** Identifiers of refs, separated by commas. */
@@ -71,6 +73,7 @@ export function validateLibrarySearch(search: Record<string, unknown>): LibraryS
       : undefined;
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   const filter = libraryFilter({
+    folder: text(search.folder) || undefined,
     date: dateFilterValue(parseDateFilter(date)),
     refs: text(search.refs),
     direct: text(search.direct),

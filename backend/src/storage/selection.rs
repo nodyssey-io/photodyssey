@@ -11,7 +11,7 @@ use sqlx::{AssertSqlSafe, Row as _, SqliteConnection};
 use super::refs::ref_uses;
 use super::{Database, StorageError};
 use crate::domain::{
-    DateFilter, DateRange, MediaIdentifier, MediaKind, MediaSummary, RefNumber, SortOrder,
+    DateFilter, DateRange, Folder, MediaIdentifier, MediaKind, MediaSummary, RefNumber, SortOrder,
     image_version,
 };
 
@@ -19,6 +19,8 @@ use crate::domain::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaFilter {
     pub date: DateFilter,
+    /// Only the items that have a file in this directory or below it.
+    pub folder: Option<Folder>,
     /// All must be carried, by the ref itself or by a descendant.
     pub refs: Vec<RefNumber>,
     /// The last ref only matches items that carry it itself.
@@ -66,6 +68,38 @@ impl Condition {
         self.and(&format!("{column} >= ? AND {column} < ?"));
         self.values.push(range.lower.clone());
         self.values.push(range.upper.clone());
+    }
+
+    /// The files of a folder, and of those below it.
+    fn files_of(&mut self, folder: &Folder) -> String {
+        self.values.push(folder.source.to_string());
+        if folder.path.is_empty() {
+            return "files.source_directory = ? AND files.missing = 0".to_owned();
+        }
+        // Everything between `path/` and the next character after the separator.
+        self.values.push(format!("{}/", folder.path));
+        self.values.push(format!("{}0", folder.path));
+        "files.source_directory = ? AND files.missing = 0
+             AND files.path_key >= CAST(? AS BLOB) AND files.path_key < CAST(? AS BLOB)"
+            .to_owned()
+    }
+
+    /// Probes the files of one item.
+    fn in_folder(&mut self, folder: &Folder) {
+        let files = self.files_of(folder);
+        self.and(&format!(
+            "EXISTS (SELECT 1 FROM media_files AS files
+                 WHERE files.media_item = media_items.identifier AND {files})"
+        ));
+    }
+
+    /// Starts from the files of the folder.
+    fn among_folder(&mut self, folder: &Folder) {
+        let files = self.files_of(folder);
+        self.and(&format!(
+            "media_items.identifier IN
+                 (SELECT files.media_item FROM media_files AS files WHERE {files})"
+        ));
     }
 
     fn sql(&self) -> &str {
@@ -147,6 +181,13 @@ async fn over_library(
         "media_items.capture_day"
     };
     condition.date(column, &filter.date);
+    if let Some(folder) = &filter.folder {
+        if driver.is_none() && !narrow(&filter.date) {
+            condition.among_folder(folder);
+        } else {
+            condition.in_folder(folder);
+        }
+    }
     for (index, &(number, direct)) in refs.iter().enumerate() {
         condition.and(&if driver == Some(index) {
             among_items_of(number, direct)
@@ -219,6 +260,9 @@ impl Database {
         match range {
             Some(range) => condition.range("captured_at_local", range),
             None => condition.and("captured_at_local IS NULL"),
+        }
+        if let Some(folder) = &filter.folder {
+            condition.in_folder(folder);
         }
         for (index, &number) in filter.refs.iter().enumerate() {
             let direct = filter.direct && index + 1 == filter.refs.len();

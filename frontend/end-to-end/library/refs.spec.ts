@@ -130,6 +130,7 @@ test('"select all" under a filter acts on the filter, but for what is excluded',
   expect(backend.refs.applied.at(-1)?.selection).toEqual({
     kind: 'filter',
     date: '2026-07',
+    folder: null,
     refs: [refIdentifier(9)],
     direct: false,
     // An album is shown oldest first.

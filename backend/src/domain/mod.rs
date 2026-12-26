@@ -4,6 +4,7 @@ mod account;
 mod camera;
 mod capture_date;
 mod display;
+mod folder;
 mod media;
 mod names;
 mod preferences;
@@ -21,6 +22,7 @@ pub use account::{
 pub use camera::camera_name;
 pub use capture_date::{VideoDateSources, photo_capture_date, video_capture_date};
 pub use display::{Grouping, SortOrder};
+pub use folder::Folder;
 pub use media::{
     CaptureDate, DateFilter, DateRange, Exposure, FailureReason, MediaDetail, MediaIdentifier,
     MediaKind, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber,

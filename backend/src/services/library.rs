@@ -157,7 +157,7 @@ pub struct OriginalFile {
 
 #[derive(Debug, Clone)]
 pub struct Library {
-    database: Database,
+    pub(super) database: Database,
     indexer: Indexer,
     settings: Arc<LibrarySettings>,
     clock: PrintableClock,

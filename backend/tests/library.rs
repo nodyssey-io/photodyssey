@@ -505,3 +505,61 @@ async fn every_library_route_needs_a_session() {
         .await
         .assert_problem(403, "origin_not_allowed");
 }
+
+#[tokio::test]
+async fn photos_are_browsed_by_folder() {
+    let fixture = Fixture::new().await;
+    for (name, shade) in [
+        ("trip/a.jpg", 40),
+        ("trip/day/b.jpg", 120),
+        ("trip2/c.jpg", 200),
+    ] {
+        let path = fixture.root.path().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        image(&path, 64, 48, shade);
+        age(&path, 3600);
+    }
+    let added = fixture
+        .call(
+            Method::POST,
+            "/source-directories",
+            Some(&json!({ "path": fixture.path("") })),
+        )
+        .await;
+    assert_eq!(added.status, StatusCode::CREATED, "{}", added.text);
+    fixture.settle().await;
+
+    let tree = fixture.ok("/folders").await;
+    let source = &tree["folders"][0];
+    assert_eq!(source["count"], 3);
+    let trip = &source["children"][0];
+    assert_eq!(trip["name"], "trip");
+    assert_eq!(trip["count"], 2);
+    assert_eq!(trip["children"][0]["count"], 1);
+
+    let folder = trip["key"].as_str().unwrap();
+    // `trip2` is not inside `trip`.
+    let timeline = fixture.ok(&format!("/timeline?folder={folder}")).await;
+    assert_eq!(timeline["totalCount"], 2);
+    let month = timeline["months"][0]["month"].as_str().unwrap();
+    let items = fixture
+        .ok(&format!("/timeline/{month}?folder={folder}/day"))
+        .await;
+    assert_eq!(items["items"].as_array().unwrap().len(), 1);
+
+    // Acting on everything shown acts on the folder only.
+    let summary = fixture
+        .call(
+            Method::POST,
+            "/selection-summaries",
+            Some(&json!({ "selection": {
+                "kind": "filter", "date": null, "folder": folder,
+                "refs": [], "direct": false, "excluded": [],
+            } })),
+        )
+        .await;
+    assert_eq!(summary.json()["itemCount"], 2, "{}", summary.text);
+
+    let refused = fixture.get(&format!("/timeline?folder={folder}/..")).await;
+    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+}

@@ -379,6 +379,7 @@ fn the_openapi_document_names_the_operations_of_the_contract() {
             "deleteRefType",
             "getAdminSession",
             "getDateTree",
+            "getFolderTree",
             "getGuestDateTree",
             "getGuestMediaImage",
             "getGuestMediaItem",

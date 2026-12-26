@@ -19,6 +19,7 @@ import { captionKey } from '../captions/saveCaption';
 import {
   addRefStep,
   filterKey,
+  isFiltered,
   onlyRef,
   removeRefStep,
   replaceRefStep,
@@ -255,7 +256,7 @@ export function LibraryScreen() {
 
   // What a viewer over the whole window hides is out of reach too.
   const covered = view === 'screen' || (narrow && view === 'photo');
-  const emptyLibrary = timeline.data?.totalCount === 0 && !filter.date && filter.refs.length === 0;
+  const emptyLibrary = timeline.data?.totalCount === 0 && !isFiltered(filter);
   const lastRef = filter.refs.at(-1);
   const current = index === null ? undefined : items.itemAt(index);
   const selectedPhoto = current
@@ -276,7 +277,7 @@ export function LibraryScreen() {
       }}
     />
   );
-  const filtered = filter.date !== undefined || filter.refs.length > 0;
+  const filtered = isFiltered(filter);
   const information = (
     <InformationPanel
       subject={subject}

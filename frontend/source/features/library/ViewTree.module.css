@@ -83,7 +83,7 @@
   white-space: nowrap;
 }
 
-.label::first-letter {
+.capital::first-letter {
   text-transform: uppercase;
 }
 

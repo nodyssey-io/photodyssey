@@ -48,6 +48,7 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         ))
         .routes(routes!(sources::list_indexing_failures))
         .routes(routes!(media::get_date_tree))
+        .routes(routes!(media::get_folder_tree))
         .routes(routes!(media::get_timeline))
         .routes(routes!(media::get_timeline_month))
         .routes(routes!(media::get_media_item))
