@@ -290,6 +290,35 @@ impl Database {
             .collect()
     }
 
+    /// For each type of ref, how many items of a filter carry one of its refs, themselves
+    /// or through a descendant.
+    pub(crate) async fn count_filtered_types(
+        &self,
+        connection: &mut SqliteConnection,
+        filter: &MediaFilter,
+    ) -> Result<Vec<(String, u64)>, StorageError> {
+        let condition = over_library(connection, filter, None).await?;
+        let sql = format!(
+            "SELECT above.ref_type, COUNT(DISTINCT carried.media_item)
+             FROM media_refs AS carried
+             JOIN ref_closure AS path ON path.descendant = carried.ref_node
+             JOIN ref_nodes AS above ON above.number = path.ancestor
+             WHERE carried.media_item IN (SELECT identifier FROM media_items WHERE {})
+             GROUP BY above.ref_type ORDER BY above.ref_type",
+            condition.sql()
+        );
+        let mut query = sqlx::query_as::<_, (String, i64)>(AssertSqlSafe(sql));
+        for value in condition.values {
+            query = query.bind(value);
+        }
+        Ok(query
+            .fetch_all(connection)
+            .await?
+            .into_iter()
+            .map(|(ref_type, count)| (ref_type, count.unsigned_abs()))
+            .collect())
+    }
+
     /// The number of items of a filter that also carry a ref or one of its descendants.
     pub(crate) async fn count_carrying(
         &self,

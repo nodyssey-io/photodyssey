@@ -812,6 +812,10 @@ export type TextPreviewRequest = {
 };
 
 export type Timeline = {
+    /**
+     * The types of ref that nearly every item of the view has.
+     */
+    expectedRefTypes: Array<string>;
     months: Array<TimelineMonthCount>;
     totalCount: number;
 };
@@ -825,6 +829,10 @@ export type TimelineDayCount = {
 };
 
 export type TimelineItem = MediaSummary & {
+    /**
+     * The types that only the parents of its refs have.
+     */
+    inheritedRefTypes: Array<string>;
     /**
      * The types of the refs it carries.
      */

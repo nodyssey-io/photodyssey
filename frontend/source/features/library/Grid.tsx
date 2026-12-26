@@ -69,6 +69,8 @@ interface GridProps {
   months: readonly MonthCount[];
   filter: ListedFilter;
   grouping: Grouping;
+  /** Items lacking one of these types of ref are pointed out. */
+  expectedRefTypes?: readonly string[] | undefined;
   selection: Selection;
   cursor: number | null;
   narrow: boolean;
@@ -507,6 +509,7 @@ export const Grid = memo(function Grid(properties: GridProps) {
                     index={index}
                     total={layout.totalCount}
                     item={item}
+                    expectedRefTypes={properties.expectedRefTypes}
                     size={layout.cellSize}
                     selected={item ? isSelected(selection, item.identifier) : false}
                     current={index === cursor}

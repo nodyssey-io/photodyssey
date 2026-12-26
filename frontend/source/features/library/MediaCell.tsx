@@ -71,6 +71,21 @@ function RefMarks({ carried }: { carried: readonly string[] }) {
   );
 }
 
+/** The expected types an item lacks, cameras and lenses apart. */
+function useMissingTypes(item: MediaCellProps['item'], expected: readonly string[] | undefined) {
+  const { refTypes, nameOf } = useShownRefTypes();
+  if (!item?.refTypes || !expected?.length) return [];
+  const carried = [...item.refTypes, ...(item.inheritedRefTypes ?? [])];
+  return refTypes
+    .filter(
+      (type) =>
+        expected.includes(type.key) &&
+        !carried.includes(type.key) &&
+        !TECHNICAL_REF_TYPES.includes(type.key),
+    )
+    .map((type) => nameOf(type.key));
+}
+
 /**
  * The placeholder, then the thumbnail over it: never a blank square. While `deferred`, only the
  * placeholder: images flying past are not worth requesting and decoding.
@@ -107,7 +122,9 @@ interface MediaCellProps {
   index: number;
   total: number;
   /** Admins are also told the types of its refs. */
-  item: (MediaSummary & { refTypes?: string[] }) | undefined;
+  item: (MediaSummary & { refTypes?: string[]; inheritedRefTypes?: string[] }) | undefined;
+  /** The types that nearly every item of the view has. */
+  expectedRefTypes?: readonly string[] | undefined;
   size: number;
   selected: boolean;
   current: boolean;
@@ -126,6 +143,12 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
   const { onPress, onOpen } = properties;
   const intl = useIntl();
   const label = useMediaLabel();
+  const missing = useMissingTypes(item, properties.expectedRefTypes);
+  const warning =
+    missing.length > 0
+      ? intl.formatMessage({ id: 'media.missingRefTypes' }, { types: intl.formatList(missing) })
+      : null;
+  const description = item ? label(item) : intl.formatMessage({ id: 'common.loading' });
   return (
     // The keyboard is handled by the list, which names the current cell.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events
@@ -137,7 +160,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
       aria-selected={selected}
       aria-posinset={index + 1}
       aria-setsize={total}
-      aria-label={item ? label(item) : intl.formatMessage({ id: 'common.loading' })}
+      aria-label={warning ? [description, warning].join('. ') : description}
       className={[styles.cell, selected && styles.selected, current && styles.current]
         .filter(Boolean)
         .join(' ')}
@@ -156,6 +179,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
           <Thumbnail item={item} deferred={deferred} />
           <MediaMarks item={item} />
           {item.refTypes && <RefMarks carried={item.refTypes} />}
+          {warning && <span className={styles.warning} title={warning} aria-hidden="true" />}
         </>
       )}
     </div>

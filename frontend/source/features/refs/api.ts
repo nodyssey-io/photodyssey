@@ -37,12 +37,9 @@ export const selectionSummaryQuery = (selection: MediaSelection) =>
     gcTime: 30_000,
   });
 
-/** Whether the timeline kept under this key depends on what photos carry. */
-const filtersByRef = (key: unknown) => typeof key === 'string' && key.split('|')[1] !== '';
-
 /**
- * After what photos carry, or a ref, has changed: what shows it is asked again, and the timelines
- * that depend on it. The dates and the months of views without refs stay as they are.
+ * After what photos carry, or a ref, has changed: what shows it is asked again, timelines
+ * included: they tell which types of refs each photo carries and which the view expects.
  */
 export async function invalidateAnnotations(queryClient: QueryClient): Promise<void> {
   const roots = [
@@ -55,14 +52,8 @@ export async function invalidateAnnotations(queryClient: QueryClient): Promise<v
     'ref-counts',
     'ref-suggestions',
     'share-links',
+    'timeline',
+    'timeline-month',
   ];
-  await Promise.all([
-    ...roots.map((root) => queryClient.invalidateQueries({ queryKey: [root] })),
-    queryClient.invalidateQueries({
-      predicate: ({ queryKey }) =>
-        (queryKey[0] === 'timeline' && filtersByRef(queryKey[1])) ||
-        // The months also tell which types of refs each photo carries.
-        queryKey[0] === 'timeline-month',
-    }),
-  ]);
+  await Promise.all(roots.map((root) => queryClient.invalidateQueries({ queryKey: [root] })));
 }

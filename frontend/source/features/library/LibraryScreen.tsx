@@ -408,6 +408,7 @@ export function LibraryScreen() {
                     months={months}
                     filter={listed}
                     grouping={grouping ?? 'month'}
+                    expectedRefTypes={timeline.data?.expectedRefTypes}
                     selection={selection}
                     cursor={index}
                     narrow={narrow}

@@ -546,7 +546,9 @@ Photos are shown newest or oldest first, grouped by month, by day or not at all.
 
 Regrouping keeps the photos in sight where they are; changing the order follows the current photo.
 
-**On the grid**, admins see on each thumbnail a sign for every type of ref the photo carries, cameras and lenses apart; the listing of a month gives those types. **Choosing another view in the left panel** keeps the photo in view, and its selection, when the new view holds it.
+**On the grid**, admins see on each thumbnail a sign for every type of ref the photo carries, cameras and lenses apart; the listing of a month gives those types. **Missing annotations**: when at least 80 % of a view of five photos or more have a ref of some type (cameras and lenses apart), the others carry a warning sign at their top right, naming what they lack. A parent counts for its type: a photo of a city has its country. The server computes the expected types over the whole view and returns them with the timeline; guests get none.
+
+**Choosing another view in the left panel** keeps the photo in view, and its selection, when the new view holds it.
 
 ### 11.6 Guest and mobile
 

@@ -103,6 +103,36 @@
   display: flex;
 }
 
+/* A triangle with an exclamation mark, over the top right corner. */
+.warning {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  width: 1.35rem;
+  height: 1.2rem;
+  place-items: end center;
+  color: #000;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+  isolation: isolate;
+}
+
+.warning::after {
+  content: '!';
+}
+
+.warning::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #ffc53d;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  content: '';
+}
+
 .play {
   border-block: 0.28rem solid transparent;
   border-inline-start: 0.45rem solid currentcolor;

@@ -64,9 +64,12 @@ export interface ShownMediaDetail {
   refs?: (ShownRefLabel | { refNode: ShownRefLabel })[];
 }
 
+/** Admins are also told the types of refs that nearly every item of the view has. */
+export type ShownTimeline = Omit<Timeline, 'expectedRefTypes'> & { expectedRefTypes?: string[] };
+
 export interface LibraryFetchers {
   dateTree: (signal: AbortSignal) => Promise<DateTree>;
-  timeline: (query: TimelineQuery, signal: AbortSignal) => Promise<Timeline>;
+  timeline: (query: TimelineQuery, signal: AbortSignal) => Promise<ShownTimeline>;
   timelineMonth: (
     month: string,
     query: TimelineQuery,

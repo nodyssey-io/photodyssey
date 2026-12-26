@@ -162,6 +162,8 @@ pub(super) struct TimelineEntry {
 pub(super) struct Timeline {
     total_count: u64,
     months: Vec<TimelineEntry>,
+    /// The types of ref that nearly every item of the view has.
+    expected_ref_types: Vec<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -228,6 +230,8 @@ pub(super) struct TimelineItem {
     summary: MediaSummary,
     /// The types of the refs it carries.
     ref_types: Vec<String>,
+    /// The types that only the parents of its refs have.
+    inherited_ref_types: Vec<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -456,8 +460,14 @@ pub(super) async fn get_timeline(
         state.annotations.timeline(&filter).await?
     }
     .in_order(order);
+    let total_count = timeline.months.iter().map(|month| month.count).sum();
+    let expected_ref_types = state
+        .annotations
+        .expected_ref_types(&filter, total_count)
+        .await?;
     Ok(Json(Timeline {
-        total_count: timeline.months.iter().map(|month| month.count).sum(),
+        total_count,
+        expected_ref_types,
         months: timeline
             .months
             .into_iter()
@@ -523,11 +533,15 @@ pub(super) async fn get_timeline_month(
         month: month.to_string(),
         items: items
             .into_iter()
-            .map(|item| TimelineItem {
-                ref_types: types
+            .map(|item| {
+                let carried = types
                     .remove(&item.identifier.to_string())
-                    .unwrap_or_default(),
-                summary: item.into(),
+                    .unwrap_or_default();
+                TimelineItem {
+                    ref_types: carried.own,
+                    inherited_ref_types: carried.inherited,
+                    summary: item.into(),
+                }
             })
             .collect(),
     }))

@@ -1537,6 +1537,43 @@ async fn filters_summaries_and_counts() {
 }
 
 #[tokio::test]
+async fn a_view_expects_the_types_nearly_all_its_items_have() {
+    let fixture = Fixture::new(&[
+        ("a.jpg", Some(7), &[]),
+        ("b.jpg", Some(7), &[]),
+        ("c.jpg", Some(7), &[]),
+        ("d.jpg", Some(7), &[]),
+        ("e.jpg", Some(7), &[]),
+    ])
+    .await;
+    let japan = fixture.create("Country", "Japan", None).await;
+    let tokyo = fixture.create("City", "Tokyo", Some(&japan)).await;
+    let ann = fixture.create("Person", "Ann", None).await;
+    fixture
+        .apply(&[0, 1, 2, 3], json!({ "kind": "attach", "refs": [tokyo] }))
+        .await;
+    fixture
+        .apply(&[0, 1, 2], json!({ "kind": "attach", "refs": [ann] }))
+        .await;
+
+    // Four of five have a city, and so a country; three of five have a person.
+    let timeline = fixture.get("/timeline").await;
+    assert_eq!(timeline["expectedRefTypes"], json!(["City", "Country"]));
+    let month = fixture.get("/timeline/2026-07").await;
+    let first = month["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["identifier"] == fixture.photos[0].as_str())
+        .unwrap();
+    assert_eq!(first["inheritedRefTypes"], json!(["Country"]));
+
+    // Too few items to say what they usually have.
+    let narrowed = fixture.get(&format!("/timeline?refs={ann}")).await;
+    assert_eq!(narrowed["expectedRefTypes"], json!([]));
+}
+
+#[tokio::test]
 async fn suggestions_find_names_aliases_parents_and_types() {
     let fixture = Fixture::three().await;
     let japan = fixture.create("Country", "Japan", None).await;

@@ -250,7 +250,7 @@ async fn dates_and_timeline() {
     );
     assert_eq!(
         fixture.ok("/timeline").await,
-        json!({ "totalCount": 4, "months": [
+        json!({ "totalCount": 4, "expectedRefTypes": [], "months": [
             { "month": "2026-07", "count": 2, "days": null },
             { "month": "2025-12", "count": 1, "days": null },
             { "month": "undated", "count": 1, "days": null },
@@ -283,6 +283,7 @@ async fn dates_and_timeline() {
             "highDynamicRange",
             "identifier",
             "imageVersion",
+            "inheritedRefTypes",
             "mediaKind",
             "placeholder",
             "refTypes",
@@ -324,13 +325,13 @@ async fn the_timeline_in_either_order_and_by_day() {
     let undated = json!({ "month": "undated", "count": 1, "days": null });
     assert_eq!(
         fixture.ok("/timeline?days=true").await,
-        json!({ "totalCount": 4, "months": [
+        json!({ "totalCount": 4, "expectedRefTypes": [], "months": [
             july(json!([day("2026-07-14"), day("2026-07-02")])), december, undated,
         ] })
     );
     assert_eq!(
         fixture.ok("/timeline?order=ascending&days=true").await,
-        json!({ "totalCount": 4, "months": [
+        json!({ "totalCount": 4, "expectedRefTypes": [], "months": [
             december, july(json!([day("2026-07-02"), day("2026-07-14")])), undated,
         ] })
     );
@@ -342,7 +343,7 @@ async fn the_timeline_in_either_order_and_by_day() {
         fixture
             .ok("/timeline?date=undated&order=ascending&days=true")
             .await,
-        json!({ "totalCount": 1, "months": [undated] })
+        json!({ "totalCount": 1, "expectedRefTypes": [], "months": [undated] })
     );
 
     let newest_first = fixture.ok("/timeline/2026-07").await;

@@ -73,6 +73,19 @@ impl From<InvalidText> for AnnotationError {
     }
 }
 
+/// Below this, a view is too small to say what its items usually have.
+const FEWEST_ITEMS_TO_EXPECT: u64 = 5;
+/// The share of a view that must have a type for it to be expected of the rest.
+const EXPECTED_PERCENTAGE: u64 = 80;
+
+/// The types of the refs of one item.
+#[derive(Debug, Default)]
+pub struct CarriedTypes {
+    pub own: Vec<String>,
+    /// Those that only the parents of its refs have.
+    pub inherited: Vec<String>,
+}
+
 /// Items by date, folder and refs, as asked from outside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Filter {
@@ -284,27 +297,59 @@ impl Annotations {
             .await?)
     }
 
-    /// The types of the refs each of these items carries, for those that carry any.
+    /// The types that nearly every item of a view has: an item without one of them is
+    /// probably missing an annotation.
+    pub async fn expected_ref_types(
+        &self,
+        filter: &Filter,
+        total: u64,
+    ) -> Result<Vec<String>, AnnotationError> {
+        if total < FEWEST_ITEMS_TO_EXPECT {
+            return Ok(Vec::new());
+        }
+        let mut transaction = self.database.read().await?;
+        let catalog = self.database.catalog(&mut transaction).await?;
+        let filter = filter_of(&catalog, filter)?;
+        let counts = self
+            .database
+            .count_filtered_types(&mut transaction, &filter)
+            .await?;
+        Ok(counts
+            .into_iter()
+            .filter(|&(_, count)| count * 100 >= total * EXPECTED_PERCENTAGE)
+            .map(|(ref_type, _)| ref_type)
+            .collect())
+    }
+
+    /// The types of the refs each of these items carries, for those that carry any: first
+    /// those of the refs themselves, then those only their parents have.
     pub async fn ref_types_of(
         &self,
         items: &[MediaSummary],
-    ) -> Result<HashMap<String, Vec<String>>, AnnotationError> {
+    ) -> Result<HashMap<String, CarriedTypes>, AnnotationError> {
         let identifiers: Vec<String> = items.iter().map(|one| one.identifier.to_string()).collect();
         let identifiers = serde_json::Value::from(identifiers).to_string();
         let mut transaction = self.database.read().await?;
-        let rows: Vec<(String, String)> = sqlx::query_as(
-            "SELECT DISTINCT carried.media_item, ref_nodes.ref_type
+        let rows: Vec<(String, String, bool)> = sqlx::query_as(
+            "SELECT carried.media_item, above.ref_type, MIN(path.depth) = 0
              FROM media_refs AS carried
-             JOIN ref_nodes ON ref_nodes.number = carried.ref_node
-             WHERE carried.media_item IN (SELECT value FROM json_each(?))",
+             JOIN ref_closure AS path ON path.descendant = carried.ref_node
+             JOIN ref_nodes AS above ON above.number = path.ancestor
+             WHERE carried.media_item IN (SELECT value FROM json_each(?))
+             GROUP BY carried.media_item, above.ref_type",
         )
         .bind(identifiers)
         .fetch_all(&mut *transaction)
         .await
         .map_err(StorageError::from)?;
-        let mut types: HashMap<String, Vec<String>> = HashMap::new();
-        for (item, ref_type) in rows {
-            types.entry(item).or_default().push(ref_type);
+        let mut types: HashMap<String, CarriedTypes> = HashMap::new();
+        for (item, ref_type, own) in rows {
+            let carried = types.entry(item).or_default();
+            if own {
+                carried.own.push(ref_type);
+            } else {
+                carried.inherited.push(ref_type);
+            }
         }
         Ok(types)
     }

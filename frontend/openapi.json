@@ -7280,9 +7280,17 @@
         "type": "object",
         "required": [
           "totalCount",
-          "months"
+          "months",
+          "expectedRefTypes"
         ],
         "properties": {
+          "expectedRefTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The types of ref that nearly every item of the view has."
+          },
           "months": {
             "type": "array",
             "items": {
@@ -7322,9 +7330,17 @@
           {
             "type": "object",
             "required": [
-              "refTypes"
+              "refTypes",
+              "inheritedRefTypes"
             ],
             "properties": {
+              "inheritedRefTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The types that only the parents of its refs have."
+              },
               "refTypes": {
                 "type": "array",
                 "items": {
