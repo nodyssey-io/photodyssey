@@ -6601,7 +6601,9 @@
           "keyword",
           "tag",
           "star",
-          "heart"
+          "heart",
+          "food",
+          "box"
         ]
       },
       "RefLabel": {

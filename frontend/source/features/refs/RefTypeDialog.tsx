@@ -56,6 +56,8 @@ const iconNames: Record<IconName, MessageDescriptor> = defineMessages({
   tag: { id: 'icon.tag' },
   star: { id: 'icon.star' },
   heart: { id: 'icon.heart' },
+  food: { id: 'icon.food' },
+  box: { id: 'icon.box' },
 });
 
 interface RefTypeDialogProps {

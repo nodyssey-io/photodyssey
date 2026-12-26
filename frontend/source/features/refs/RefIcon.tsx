@@ -30,6 +30,10 @@ const SHAPES: Record<string, ReactNode> = {
   heart: (
     <path d="M12 20S3 14.500 3 8.500C3 3.500 10 3 12 7.500 14 3 21 3.500 21 8.500 21 14.500 12 20 12 20z" />
   ),
+  food: (
+    <path d="M12 8c-1-1-2.500-1.500-4-1-3 1-4 4-3 8s3 6 5 6c1 0 1-.5 2-.5s1 .5 2 .5c2 0 4-2 5-6s0-7-3-8c-1.500-.5-3 0-4 1zM12 8c0-3 1-5 4-5" />
+  ),
+  box: <path d="M4 11v7l8 3 8-3v-7M4 11l8-3 8 3-8 3zM12 14v7M4 11L2 7l8-3 2 4 2-4 8 3-2 4" />,
 };
 
 export const REF_ICONS = Object.keys(SHAPES);

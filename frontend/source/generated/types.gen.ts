@@ -595,7 +595,7 @@ export type RefEntry = RefLabel & {
     shared: boolean;
 };
 
-export type RefIcon = 'album' | 'country' | 'region' | 'city' | 'place' | 'person' | 'animal' | 'event' | 'activity' | 'camera' | 'lens' | 'photographer' | 'keyword' | 'tag' | 'star' | 'heart';
+export type RefIcon = 'album' | 'country' | 'region' | 'city' | 'place' | 'person' | 'animal' | 'event' | 'activity' | 'camera' | 'lens' | 'photographer' | 'keyword' | 'tag' | 'star' | 'heart' | 'food' | 'box';
 
 export type RefLabel = {
     /**

@@ -60,6 +60,8 @@ pub(in crate::http) enum RefIcon {
     Tag,
     Star,
     Heart,
+    Food,
+    Box,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
