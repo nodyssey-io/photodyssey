@@ -4,8 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnnotatedTextView } from '../captions/AnnotatedTextView';
 import { useLibrarySource } from '../library/source';
 import { RefIcon } from '../refs/RefIcon';
-import { RefLinkButton } from '../refs/RefLinkButton';
-import { RefTextMark } from '../refs/RefTextMark';
+import { RefWithText } from '../refs/RefTextMark';
 import { useShownRefTypes } from '../refs/useShownRefTypes';
 import { deepestRefs } from './captionRefs';
 import styles from './Viewer.module.css';
@@ -40,7 +39,7 @@ export function PhotoCaption({
         {content.length > 0 && (
           <AnnotatedTextView
             text={{ content, tags: [] }}
-            afterRef={(refNode) => <RefTextMark refNode={refNode} />}
+            renderRef={(refNode, label) => <RefWithText refNode={refNode}>{label}</RefWithText>}
           />
         )}
         {refs.length > 0 && (
@@ -54,8 +53,7 @@ export function PhotoCaption({
               return (
                 <li key={refNode.identifier}>
                   <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />
-                  <RefLinkButton refNode={refNode} />
-                  <RefTextMark refNode={refNode} />
+                  <RefWithText refNode={refNode} />
                   {parents && <span className={styles.parents}>{parents}</span>}
                 </li>
               );

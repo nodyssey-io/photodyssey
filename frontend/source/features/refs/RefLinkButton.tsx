@@ -21,9 +21,11 @@ interface RefLinkButtonProps {
   className?: string | undefined;
   /** What is shown; the name of the ref by default. */
   children?: ReactNode;
+  /** The text of the ref, shown with what hovering it opens. */
+  hoverText?: ReactNode;
 }
 
-export function RefLinkButton({ refNode, className, children }: RefLinkButtonProps) {
+export function RefLinkButton({ refNode, className, children, hoverText }: RefLinkButtonProps) {
   const intl = useIntl();
   const navigation = useRefNavigation();
   const { refCounts } = useLibrarySource();
@@ -59,8 +61,8 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
     ? intl.formatMessage({ id: 'refs.linkDescription' }, path)
     : intl.formatMessage({ id: 'refs.linkDescriptionHere' }, path);
   const link = [styles.link, className].filter(Boolean).join(' ');
-  // With nowhere else to go, the link only goes deeper: holding it does nothing.
-  if (!refCounts) {
+  // With nowhere else to go and nothing to read, holding the link does nothing.
+  if (!refCounts && !hoverText) {
     return (
       <AriaButton
         className={link}
@@ -137,12 +139,15 @@ export function RefLinkButton({ refNode, className, children }: RefLinkButtonPro
         >
           {/* Staying over the choices keeps them. */}
           <div onPointerEnter={cancel} onPointerLeave={leave}>
-            <Choices
-              refNode={refNode}
-              counts={refCounts}
-              focus={open === 'chosen'}
-              onChosen={close}
-            />
+            {hoverText && <div className={styles.text}>{hoverText}</div>}
+            {refCounts && (
+              <Choices
+                refNode={refNode}
+                counts={refCounts}
+                focus={open === 'chosen'}
+                onChosen={close}
+              />
+            )}
           </div>
         </Popover>
       )}

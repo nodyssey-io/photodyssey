@@ -1,13 +1,15 @@
-// Beside a ref, the sign that it has a text: hovering or pressing it shows the text.
+// A ref with its text: hovering the ref shows it, and so does the sign that follows a ref that
+// has one.
 
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Dialog, Popover } from 'react-aria-components';
 import { useIntl } from 'react-intl';
 import { Icon } from '../../components/Icon';
 import type { ContentNode } from '../../generated';
 import { AnnotatedTextView } from '../captions/AnnotatedTextView';
 import { useLibrarySource, type ShownRefLabel } from '../library/source';
+import { RefLinkButton } from './RefLinkButton';
 import styles from './RefTextMark.module.css';
 
 const HOVER_MILLISECONDS = 200;
@@ -19,12 +21,30 @@ interface Described {
   text?: { content: ContentNode[] } | null;
 }
 
-export function RefTextMark({ refNode }: { refNode: ShownRefLabel }) {
-  const intl = useIntl();
+export function RefWithText({
+  refNode,
+  children,
+}: {
+  refNode: ShownRefLabel;
+  children?: ReactNode;
+}) {
   const { queries } = useLibrarySource();
   const { data } = useQuery(queries.ref(refNode.identifier));
   const described = data as Described | undefined;
   const content = (described?.description ?? described?.text)?.content ?? [];
+  const text = content.length > 0 ? <AnnotatedTextView text={{ content, tags: [] }} /> : undefined;
+  return (
+    <>
+      <RefLinkButton refNode={refNode} hoverText={text}>
+        {children}
+      </RefLinkButton>
+      {text && <RefTextMark name={refNode.name}>{text}</RefTextMark>}
+    </>
+  );
+}
+
+function RefTextMark({ name, children }: { name: string; children: ReactNode }) {
+  const intl = useIntl();
   const trigger = useRef<HTMLButtonElement>(null);
   /** "hover" leaves the focus where it is; "chosen" moves it into the text. */
   const [open, setOpen] = useState<'hover' | 'chosen' | null>(null);
@@ -47,9 +67,7 @@ export function RefTextMark({ refNode }: { refNode: ShownRefLabel }) {
     }
   };
 
-  if (content.length === 0) return null;
-  const label = intl.formatMessage({ id: 'refs.text' }, { name: refNode.name });
-  const text = <AnnotatedTextView text={{ content, tags: [] }} />;
+  const label = intl.formatMessage({ id: 'refs.text' }, { name });
   return (
     <>
       {/* The pointer events only reveal what pressing the button reaches too. */}
@@ -92,10 +110,10 @@ export function RefTextMark({ refNode }: { refNode: ShownRefLabel }) {
             {/* A dialog takes the focus: only when the text was asked for. */}
             {open === 'chosen' ? (
               <Dialog aria-label={label} className={styles.text ?? ''}>
-                {text}
+                {children}
               </Dialog>
             ) : (
-              <div className={styles.text}>{text}</div>
+              <div className={styles.text}>{children}</div>
             )}
           </div>
         </Popover>

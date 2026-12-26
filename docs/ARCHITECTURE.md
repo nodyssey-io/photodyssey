@@ -471,7 +471,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 ```
 
 - **Left panel, navigation**: the directory tree (admins only), the `Year / Month / Day` tree, then one section per ref type, each expandable, with counts (section 11.2). Every section is folded at first. Choosing an entry filters the grid. Section 11.1 describes how views combine.
-- **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid. On a photo shown large, a ref that has a text, in the caption or listed under it, is followed by a speech bubble sign: hovering or pressing it shows the text.
+- **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid. On a photo shown large, a ref that has a text, in the caption or listed under it, is followed by a speech bubble sign: hovering the ref or this sign shows the text (for an admin, above the two choices of section 11.1).
 - **Right panel, editing**: applies to the whole selection. For several photos it distinguishes refs carried by all from those carried by some. Hidden tags are listed here.
 - Both panels and the film strip fold; their state is remembered.
 

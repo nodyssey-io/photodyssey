@@ -10,15 +10,17 @@ import styles from './AnnotatedTextView.module.css';
 /** Only addresses that cannot run anything become links. */
 const SAFE_ADDRESS = /^(https?:|mailto:)/i;
 
-/** What follows each ref linked in the text; nothing unless asked for. */
-const AfterRef = createContext<((refNode: ShownRefLabel) => ReactNode) | undefined>(undefined);
+type RenderRef = (refNode: ShownRefLabel, label: string | undefined) => ReactNode;
+
+/** How each ref linked in the text is shown, when not as a plain link. */
+const RefRenderer = createContext<RenderRef | undefined>(undefined);
 
 function nodes(list: readonly ContentNode[]): ReactNode {
   return list.map((node, position) => <Node key={position} node={node} />);
 }
 
 function Node({ node }: { node: ContentNode }): ReactNode {
-  const afterRef = useContext(AfterRef);
+  const renderRef = useContext(RefRenderer);
   switch (node.kind) {
     case 'paragraph':
       return <p>{nodes(node.children)}</p>;
@@ -44,10 +46,9 @@ function Node({ node }: { node: ContentNode }): ReactNode {
       );
     case 'refLink':
       return (
-        <>
+        renderRef?.(node.refNode, node.label ?? undefined) ?? (
           <RefLinkButton refNode={node.refNode}>{node.label ?? undefined}</RefLinkButton>
-          {afterRef?.(node.refNode)}
-        </>
+        )
       );
   }
 }
@@ -55,15 +56,15 @@ function Node({ node }: { node: ContentNode }): ReactNode {
 /** The content, then the tags, which the content leaves out. */
 export function AnnotatedTextView({
   text,
-  afterRef,
+  renderRef,
 }: {
   /** Guests are told of no issues. */
   text: { content: readonly ContentNode[]; tags: readonly ShownRefLabel[]; issues?: unknown[] };
-  afterRef?: (refNode: ShownRefLabel) => ReactNode;
+  renderRef?: RenderRef;
 }) {
   return (
     <div className={styles.text}>
-      <AfterRef.Provider value={afterRef}>{nodes(text.content)}</AfterRef.Provider>
+      <RefRenderer.Provider value={renderRef}>{nodes(text.content)}</RefRenderer.Provider>
       {text.tags.length > 0 && (
         <ul className={styles.tags}>
           {text.tags.map((tag) => (
