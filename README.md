@@ -31,3 +31,19 @@ The server reads `PHOTODYSSEY_*` environment variables, and a `.env` file found 
 Share links are made with `PHOTODYSSEY_ADMIN_BASE_URL`, or with `PHOTODYSSEY_SHARE_BASE_URL` when guests come through another host name, which then never serves the admin side. Guests can only open a link if that address reaches the server from where they are.
 
 The database, which holds all annotations, is in `.development-data/` unless `PHOTODYSSEY_DATA_DIRECTORY` says otherwise.
+
+## Deploy with Docker
+
+The [Dockerfile](Dockerfile) builds one image holding the server, the built frontend and the media tools. [deploy/compose.yaml](deploy/compose.yaml) is an example deployment:
+
+```
+cd deploy
+cp .env.example .env        # then set PHOTOS_DIRECTORY and ADMIN_BASE_URL
+docker compose build
+docker compose run --rm photodyssey account create --username alice --display-name "Alice"
+docker compose up -d
+```
+
+The server listens on http://127.0.0.1:8080 of the host: put a reverse proxy or a tunnel in front of it for HTTPS, keeping the `Host` header. Then add `/photos`, or a directory inside it, as a source in the settings.
+
+The `data` volume holds the database, with all the annotations: back it up. The container runs as user 1000, which must be able to read the photos.

@@ -1,0 +1,40 @@
+# Example deployment. Copy `.env.example` to `.env` next to this file and adapt it, then, from
+# this directory:
+#
+#   docker compose build
+#   docker compose run --rm photodyssey account create --username alice --display-name "Alice"
+#   docker compose up -d
+
+name: photodyssey
+
+services:
+  photodyssey:
+    build:
+      context: ..
+    image: photodyssey:latest
+    restart: unless-stopped
+    ports:
+      # Local interface only: put a reverse proxy or a tunnel in front, for HTTPS.
+      - "127.0.0.1:${PUBLISHED_PORT:-8080}:8080"
+    environment:
+      PHOTODYSSEY_ADMIN_BASE_URL: ${ADMIN_BASE_URL:?set ADMIN_BASE_URL in .env}
+      # Empty values count as unset.
+      PHOTODYSSEY_SHARE_BASE_URL: ${SHARE_BASE_URL:-}
+      PHOTODYSSEY_CLIENT_ADDRESS_HEADER: ${CLIENT_ADDRESS_HEADER:-}
+      PHOTODYSSEY_INSECURE_COOKIES: ${INSECURE_COOKIES:-false}
+    volumes:
+      # Originals, read-only: the application never changes them.
+      - ${PHOTOS_DIRECTORY:?set PHOTOS_DIRECTORY in .env}:/photos:ro
+      # Database (your annotations: back it up) and generated images.
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+
+volumes:
+  data:
