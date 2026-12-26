@@ -1,0 +1,9 @@
+.toggle[data-selected] {
+  background: var(--color-hover);
+  color: var(--color-accent);
+}
+
+.sensitivity {
+  width: 5rem;
+  accent-color: var(--color-accent);
+}

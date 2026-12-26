@@ -113,3 +113,29 @@
   bottom: 1px;
   rotate: 225deg;
 }
+
+/* A triangle and its exclamation mark, the latter cut out of it. */
+.warning {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.95rem;
+  background: currentcolor;
+  clip-path: polygon(
+    evenodd,
+    50% 0,
+    100% 100%,
+    0 100%,
+    50% 0,
+    44% 35%,
+    56% 35%,
+    56% 65%,
+    44% 65%,
+    44% 35%,
+    44% 74%,
+    56% 74%,
+    56% 88%,
+    44% 88%,
+    44% 74%
+  );
+  vertical-align: middle;
+}

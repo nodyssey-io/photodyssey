@@ -6795,6 +6795,24 @@
           }
         }
       },
+      "RefTypeCoverage": {
+        "type": "object",
+        "required": [
+          "refType",
+          "percentage"
+        ],
+        "properties": {
+          "percentage": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of the items of the view, rounded down.",
+            "minimum": 0
+          },
+          "refType": {
+            "type": "string"
+          }
+        }
+      },
       "RefTypeList": {
         "type": "object",
         "required": [
@@ -7283,21 +7301,21 @@
         "required": [
           "totalCount",
           "months",
-          "expectedRefTypes"
+          "refTypeCoverage"
         ],
         "properties": {
-          "expectedRefTypes": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The types of ref that nearly every item of the view has."
-          },
           "months": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TimelineMonthCount"
             }
+          },
+          "refTypeCoverage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefTypeCoverage"
+            },
+            "description": "Of the types of ref the view has; empty for a view too small to say anything."
           },
           "totalCount": {
             "type": "integer",

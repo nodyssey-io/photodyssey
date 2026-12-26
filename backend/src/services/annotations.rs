@@ -75,8 +75,14 @@ impl From<InvalidText> for AnnotationError {
 
 /// Below this, a view is too small to say what its items usually have.
 const FEWEST_ITEMS_TO_EXPECT: u64 = 5;
-/// The share of a view that must have a type for it to be expected of the rest.
-const EXPECTED_PERCENTAGE: u64 = 80;
+
+/// How much of a view has one type of ref.
+#[derive(Debug)]
+pub struct TypeCoverage {
+    pub ref_type: String,
+    /// Rounded down.
+    pub percentage: u64,
+}
 
 /// The types of the refs of one item.
 #[derive(Debug, Default)]
@@ -297,13 +303,13 @@ impl Annotations {
             .await?)
     }
 
-    /// The types that nearly every item of a view has: an item without one of them is
-    /// probably missing an annotation.
-    pub async fn expected_ref_types(
+    /// The share of a view that has each type: an item without a type that nearly all have
+    /// is probably missing an annotation.
+    pub async fn ref_type_coverage(
         &self,
         filter: &Filter,
         total: u64,
-    ) -> Result<Vec<String>, AnnotationError> {
+    ) -> Result<Vec<TypeCoverage>, AnnotationError> {
         if total < FEWEST_ITEMS_TO_EXPECT {
             return Ok(Vec::new());
         }
@@ -316,8 +322,10 @@ impl Annotations {
             .await?;
         Ok(counts
             .into_iter()
-            .filter(|&(_, count)| count * 100 >= total * EXPECTED_PERCENTAGE)
-            .map(|(ref_type, _)| ref_type)
+            .map(|(ref_type, count)| TypeCoverage {
+                ref_type,
+                percentage: count * 100 / total,
+            })
             .collect())
     }
 

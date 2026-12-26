@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
-  lazy,
   Suspense,
+  lazy,
+  type KeyboardEvent as ReactKeyboardEvent,
   useEffect,
+  useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
@@ -42,6 +43,7 @@ import { useLayoutPreferences } from './layoutPreferences';
 import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
 import { AdminNavigationPanel } from './AdminNavigationPanel';
+import { AnomalyControls } from './AnomalyControls';
 import { EMPTY_SELECTION, isSelected, selectOnly } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
@@ -69,6 +71,16 @@ export function LibraryScreen() {
     changePreferences,
   );
   const months = timeline.data?.months;
+  const coverage = timeline.data?.refTypeCoverage;
+  const { anomalies, anomalyThreshold } = preferences;
+  // Kept between renderings, so that the cells are not rendered again.
+  const expectedRefTypes = useMemo(
+    () =>
+      anomalies
+        ? coverage?.filter((one) => one.percentage >= anomalyThreshold).map((one) => one.refType)
+        : undefined,
+    [coverage, anomalies, anomalyThreshold],
+  );
   const total = months?.reduce((sum, month) => sum + month.count, 0) ?? 0;
   const cursorState = useCursor(months, navigation, listed);
   const { cursor, setCursor, items, locate } = cursorState;
@@ -314,11 +326,19 @@ export function LibraryScreen() {
                 narrow={narrow}
                 display={
                   display && (
-                    <DisplayControls
-                      display={display}
-                      onChange={change}
-                      onFollowType={followType}
-                    />
+                    <>
+                      <DisplayControls
+                        display={display}
+                        onChange={change}
+                        onFollowType={followType}
+                      />
+                      <AnomalyControls
+                        enabled={anomalies}
+                        threshold={anomalyThreshold}
+                        narrow={narrow}
+                        onChange={changePreferences}
+                      />
+                    </>
                   )
                 }
                 total={total}
@@ -408,7 +428,7 @@ export function LibraryScreen() {
                     months={months}
                     filter={listed}
                     grouping={grouping ?? 'month'}
-                    expectedRefTypes={timeline.data?.expectedRefTypes}
+                    expectedRefTypes={expectedRefTypes}
                     selection={selection}
                     cursor={index}
                     narrow={narrow}

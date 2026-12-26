@@ -656,6 +656,14 @@ export type RefTypeChange = {
     visibleToGuests: boolean;
 };
 
+export type RefTypeCoverage = {
+    /**
+     * Of the items of the view, rounded down.
+     */
+    percentage: number;
+    refType: string;
+};
+
 export type RefTypeList = {
     refTypes: Array<RefType>;
 };
@@ -812,11 +820,11 @@ export type TextPreviewRequest = {
 };
 
 export type Timeline = {
-    /**
-     * The types of ref that nearly every item of the view has.
-     */
-    expectedRefTypes: Array<string>;
     months: Array<TimelineMonthCount>;
+    /**
+     * Of the types of ref the view has; empty for a view too small to say anything.
+     */
+    refTypeCoverage: Array<RefTypeCoverage>;
     totalCount: number;
 };
 

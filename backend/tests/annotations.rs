@@ -1558,7 +1558,14 @@ async fn a_view_expects_the_types_nearly_all_its_items_have() {
 
     // Four of five have a city, and so a country; three of five have a person.
     let timeline = fixture.get("/timeline").await;
-    assert_eq!(timeline["expectedRefTypes"], json!(["City", "Country"]));
+    assert_eq!(
+        timeline["refTypeCoverage"],
+        json!([
+            { "refType": "City", "percentage": 80 },
+            { "refType": "Country", "percentage": 80 },
+            { "refType": "Person", "percentage": 60 },
+        ])
+    );
     let month = fixture.get("/timeline/2026-07").await;
     let first = month["items"]
         .as_array()
@@ -1570,7 +1577,7 @@ async fn a_view_expects_the_types_nearly_all_its_items_have() {
 
     // Too few items to say what they usually have.
     let narrowed = fixture.get(&format!("/timeline?refs={ann}")).await;
-    assert_eq!(narrowed["expectedRefTypes"], json!([]));
+    assert_eq!(narrowed["refTypeCoverage"], json!([]));
 }
 
 #[tokio::test]

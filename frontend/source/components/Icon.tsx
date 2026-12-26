@@ -15,7 +15,8 @@ export type IconName =
   | 'next'
   | 'zoom'
   | 'fullPage'
-  | 'fullScreen';
+  | 'fullScreen'
+  | 'warning';
 
 /** A decorative sign; the button that holds it names itself. */
 export function Icon({ name }: { name: IconName }) {

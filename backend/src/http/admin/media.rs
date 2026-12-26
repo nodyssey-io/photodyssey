@@ -162,8 +162,16 @@ pub(super) struct TimelineEntry {
 pub(super) struct Timeline {
     total_count: u64,
     months: Vec<TimelineEntry>,
-    /// The types of ref that nearly every item of the view has.
-    expected_ref_types: Vec<String>,
+    /// Of the types of ref the view has; empty for a view too small to say anything.
+    ref_type_coverage: Vec<RefTypeCoverage>,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct RefTypeCoverage {
+    ref_type: String,
+    /// Of the items of the view, rounded down.
+    percentage: u64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -461,13 +469,19 @@ pub(super) async fn get_timeline(
     }
     .in_order(order);
     let total_count = timeline.months.iter().map(|month| month.count).sum();
-    let expected_ref_types = state
+    let ref_type_coverage = state
         .annotations
-        .expected_ref_types(&filter, total_count)
-        .await?;
+        .ref_type_coverage(&filter, total_count)
+        .await?
+        .into_iter()
+        .map(|one| RefTypeCoverage {
+            ref_type: one.ref_type,
+            percentage: one.percentage,
+        })
+        .collect();
     Ok(Json(Timeline {
         total_count,
-        expected_ref_types,
+        ref_type_coverage,
         months: timeline
             .months
             .into_iter()

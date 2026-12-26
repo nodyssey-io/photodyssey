@@ -64,8 +64,10 @@ export interface ShownMediaDetail {
   refs?: (ShownRefLabel | { refNode: ShownRefLabel })[];
 }
 
-/** Admins are also told the types of refs that nearly every item of the view has. */
-export type ShownTimeline = Omit<Timeline, 'expectedRefTypes'> & { expectedRefTypes?: string[] };
+/** Admins are also told how much of the view has each type of ref. */
+export type ShownTimeline = Omit<Timeline, 'refTypeCoverage'> & {
+  refTypeCoverage?: Timeline['refTypeCoverage'];
+};
 
 export interface LibraryFetchers {
   dateTree: (signal: AbortSignal) => Promise<DateTree>;
