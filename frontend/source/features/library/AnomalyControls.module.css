@@ -1,5 +1,4 @@
 .toggle[data-selected] {
-  background: var(--color-hover);
   color: var(--color-accent);
 }
 
