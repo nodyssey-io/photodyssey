@@ -241,6 +241,7 @@
   "refs.attachToAll": "Attacher {name} à tous",
   "refs.detach": "Détacher {name}",
   "refs.here": "Ici : {count}",
+  "refs.text": "Texte de {name}",
   "refs.linkDescription": "{path}. Activer pour approfondir, Alt et activer pour toute la photothèque, flèche bas pour les deux.",
   "refs.linkDescriptionHere": "{path}. Appuyer pour voir ses photos ici.",
   "refs.more": "{count, plural, one {Et # autre.} other {Et {formattedCount} autres.}}",

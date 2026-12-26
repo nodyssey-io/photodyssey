@@ -241,6 +241,7 @@
   "refs.attachToAll": "Attach {name} to all",
   "refs.detach": "Detach {name}",
   "refs.here": "Here: {count}",
+  "refs.text": "Text of {name}",
   "refs.linkDescription": "{path}. Press to go deeper, Alt and press for the whole library, down arrow for both.",
   "refs.linkDescriptionHere": "{path}. Press to see its photos here.",
   "refs.more": "{count, plural, one {And # more.} other {And {formattedCount} more.}}",

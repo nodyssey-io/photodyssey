@@ -1,0 +1,40 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 0.6;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.mark[data-hovered] {
+  opacity: 1;
+}
+
+.mark[data-focus-visible] {
+  outline: 2px solid var(--color-focus);
+  opacity: 1;
+}
+
+.popover {
+  z-index: 40;
+  max-width: min(22rem, 90vw);
+  overflow: auto;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow);
+}
+
+.text {
+  padding: var(--space-2) var(--space-3) 0;
+  outline: none;
+  font-size: 0.85rem;
+  text-align: start;
+}

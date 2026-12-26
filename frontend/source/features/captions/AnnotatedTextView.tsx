@@ -1,6 +1,6 @@
 // A text of the API, rendered from its tree: never as HTML.
 
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import type { ContentNode } from '../../generated';
 import type { ShownRefLabel } from '../library/source';
@@ -10,11 +10,15 @@ import styles from './AnnotatedTextView.module.css';
 /** Only addresses that cannot run anything become links. */
 const SAFE_ADDRESS = /^(https?:|mailto:)/i;
 
+/** What follows each ref linked in the text; nothing unless asked for. */
+const AfterRef = createContext<((refNode: ShownRefLabel) => ReactNode) | undefined>(undefined);
+
 function nodes(list: readonly ContentNode[]): ReactNode {
   return list.map((node, position) => <Node key={position} node={node} />);
 }
 
 function Node({ node }: { node: ContentNode }): ReactNode {
+  const afterRef = useContext(AfterRef);
   switch (node.kind) {
     case 'paragraph':
       return <p>{nodes(node.children)}</p>;
@@ -39,20 +43,27 @@ function Node({ node }: { node: ContentNode }): ReactNode {
         nodes(node.children)
       );
     case 'refLink':
-      return <RefLinkButton refNode={node.refNode}>{node.label ?? undefined}</RefLinkButton>;
+      return (
+        <>
+          <RefLinkButton refNode={node.refNode}>{node.label ?? undefined}</RefLinkButton>
+          {afterRef?.(node.refNode)}
+        </>
+      );
   }
 }
 
 /** The content, then the tags, which the content leaves out. */
 export function AnnotatedTextView({
   text,
+  afterRef,
 }: {
   /** Guests are told of no issues. */
   text: { content: readonly ContentNode[]; tags: readonly ShownRefLabel[]; issues?: unknown[] };
+  afterRef?: (refNode: ShownRefLabel) => ReactNode;
 }) {
   return (
     <div className={styles.text}>
-      {nodes(text.content)}
+      <AfterRef.Provider value={afterRef}>{nodes(text.content)}</AfterRef.Provider>
       {text.tags.length > 0 && (
         <ul className={styles.tags}>
           {text.tags.map((tag) => (

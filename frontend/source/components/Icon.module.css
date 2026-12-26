@@ -139,3 +139,12 @@
   );
   vertical-align: middle;
 }
+
+/* A speech bubble and its tail. */
+.comment {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.75em;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 45% 75%, 20% 100%, 20% 75%, 0 75%);
+}

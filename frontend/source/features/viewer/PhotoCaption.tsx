@@ -5,6 +5,7 @@ import { AnnotatedTextView } from '../captions/AnnotatedTextView';
 import { useLibrarySource } from '../library/source';
 import { RefIcon } from '../refs/RefIcon';
 import { RefLinkButton } from '../refs/RefLinkButton';
+import { RefTextMark } from '../refs/RefTextMark';
 import { useShownRefTypes } from '../refs/useShownRefTypes';
 import { deepestRefs } from './captionRefs';
 import styles from './Viewer.module.css';
@@ -36,7 +37,12 @@ export function PhotoCaption({
     <div className={styles.caption} data-no-shortcuts>
       {/* A new element for each photo, which fades in. */}
       <div key={data?.identifier} className={styles.said}>
-        {content.length > 0 && <AnnotatedTextView text={{ content, tags: [] }} />}
+        {content.length > 0 && (
+          <AnnotatedTextView
+            text={{ content, tags: [] }}
+            afterRef={(refNode) => <RefTextMark refNode={refNode} />}
+          />
+        )}
         {refs.length > 0 && (
           <ul className={styles.refs}>
             {refs.map((refNode) => {
@@ -49,6 +55,7 @@ export function PhotoCaption({
                 <li key={refNode.identifier}>
                   <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />
                   <RefLinkButton refNode={refNode} />
+                  <RefTextMark refNode={refNode} />
                   {parents && <span className={styles.parents}>{parents}</span>}
                 </li>
               );
