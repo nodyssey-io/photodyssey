@@ -34,16 +34,18 @@ The database, which holds all annotations, is in `.development-data/` unless `PH
 
 ## Deploy with Docker
 
-The [Dockerfile](Dockerfile) builds one image holding the server, the built frontend and the media tools. [deploy/compose.yaml](deploy/compose.yaml) is an example deployment:
+One image holds the server, the built frontend and the media tools. It is published for amd64 and arm64 as `ghcr.io/nodyssey-io/photodyssey`: `latest` follows `main`, and `v*` tags give numbered versions. [deploy/compose.yaml](deploy/compose.yaml) is an example deployment:
 
 ```
 cd deploy
 cp .env.example .env        # then set PHOTOS_DIRECTORY and ADMIN_BASE_URL
-docker compose build
+docker compose pull
 docker compose run --rm photodyssey account create --username alice --display-name "Alice"
 docker compose up -d
 ```
 
 The server listens on http://127.0.0.1:8080 of the host: put a reverse proxy or a tunnel in front of it for HTTPS, keeping the `Host` header. Then add `/photos`, or a directory inside it, as a source in the settings.
+
+To build the image from the sources instead: `docker build -t ghcr.io/nodyssey-io/photodyssey:latest .`, from the root of the repository.
 
 The `data` volume holds the database, with all the annotations: back it up. The container runs as user 1000, which must be able to read the photos.

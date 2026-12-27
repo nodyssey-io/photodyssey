@@ -177,7 +177,7 @@ Versions are the latest stable ones on 2026-12-23. Section 14 states what was ve
 | Settings | Environment variables, `dotenvy` 0.15 for an optional `.env` file | Suits containers and development alike; the environment wins | A configuration file |
 | Logs | `tracing` | Structured | |
 
-D15 makes native libraries unavoidable, so the server is delivered as a **container image** that includes them (`Dockerfile`, with an example in `deploy/`). It is based on Debian, with the media tools taken from conda-forge as in continuous integration, because Debian's `libvips` is too old for HDR. It runs as an unprivileged user, serves the built frontend itself, and reads the originals from a read-only mount. Decoding runs in **separate worker processes** with memory and time limits: a damaged file can stop a worker, never the server.
+D15 makes native libraries unavoidable, so the server is delivered as a **container image** that includes them (`Dockerfile`, published on `ghcr.io` for amd64 and arm64 by GitHub Actions, with a deployment example in `deploy/`). It is based on Debian, with the media tools taken from conda-forge as in continuous integration, because Debian's `libvips` is too old for HDR. It runs as an unprivileged user, serves the built frontend itself, and reads the originals from a read-only mount. Decoding runs in **separate worker processes** with memory and time limits: a damaged file can stop a worker, never the server.
 
 SQLite must be on a local disk, never on a network share. Do not add `rusqlite` next to `sqlx`: both link the native library, with conflicting version ranges.
 
