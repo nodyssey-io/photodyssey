@@ -186,11 +186,12 @@
 }
 
 @media (pointer: coarse) {
-  /* The lines are as close as with a mouse: the area of a ref overflows them. */
+  /* Further from the caption than the lines of refs are from each other. */
   .refs:not(:first-child) {
-    margin-top: var(--space-1);
+    margin-top: var(--space-3);
   }
 
+  /* The lines are as close as with a mouse: the area of a ref overflows them. */
   .refs button {
     min-width: 0;
     min-height: 0;
