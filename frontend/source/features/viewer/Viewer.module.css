@@ -124,6 +124,17 @@
   translate: -50% -50%;
 }
 
+.button.play {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+/* A triangle looks centred when its points, not its box, are as far from the circle. */
+.play > span {
+  translate: 0.14em;
+}
+
 .video {
   position: absolute;
   inset: 0;
