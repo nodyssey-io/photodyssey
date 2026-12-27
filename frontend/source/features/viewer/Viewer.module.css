@@ -193,6 +193,17 @@
 }
 
 @media (pointer: coarse) {
+  /* The lines are as close as with a mouse: the area of a ref overflows them. */
+  .refs:not(:first-child) {
+    margin-top: var(--space-1);
+  }
+
+  .refs button[aria-description] {
+    min-height: 0;
+    margin-block: calc(-1 * var(--space-1));
+    padding-block: var(--space-1);
+  }
+
   .arrow {
     /* Swiping does it; the buttons stay for those who cannot swipe. */
     opacity: 0;
