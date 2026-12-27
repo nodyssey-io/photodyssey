@@ -453,6 +453,10 @@ async fn a_guest_sees_the_share_as_a_small_library() {
         format!("/media/{}/images/thumbnail", library.id(OUTSIDE_PHOTO)),
         format!("/media/{}/images/preview", library.id(NEVER_SHARED_PHOTO)),
         format!("/media/{}/original", library.id(ALBUM_PHOTO)),
+        format!("/media/{}/video", library.id(OUTSIDE_PHOTO)),
+        format!("/media/{}/video/status", library.id(OUTSIDE_PHOTO)),
+        // Shared, but not a video.
+        format!("/media/{}/video/status", library.id(ALBUM_PHOTO)),
         format!("/refs/{parent}"),
         format!("/refs/{private}"),
         format!("/refs/{private}/children"),

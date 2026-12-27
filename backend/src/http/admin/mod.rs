@@ -19,7 +19,7 @@ use utoipa_axum::routes;
 use super::ApplicationState;
 pub(super) use media::{
     CapturePrecision, DateQuery, DaysQuery, ImageSizeName, LASTING, MediaKindName, OrderQuery,
-    PASSING, accepted, attachment, filter,
+    PASSING, VideoStatus, accepted, attachment, filter, undated_file, video_response,
 };
 pub(super) use refs::{RefColor, RefIcon, named};
 pub(super) use shapes::{Grouping, SortOrder};
@@ -54,6 +54,8 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         .routes(routes!(media::get_media_item))
         .routes(routes!(media::get_media_image))
         .routes(routes!(media::get_media_original))
+        .routes(routes!(media::get_media_video_status))
+        .routes(routes!(media::get_media_video))
         .routes(routes!(refs::list_ref_types, refs::create_ref_type))
         .routes(routes!(refs::update_ref_type, refs::delete_ref_type))
         .routes(routes!(refs::list_refs, refs::create_ref))

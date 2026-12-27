@@ -23,6 +23,7 @@ pub const SCAN_INTERVAL_MINUTES: &str = "PHOTODYSSEY_SCAN_INTERVAL_MINUTES";
 pub const SETTLE_DELAY_SECONDS: &str = "PHOTODYSSEY_SETTLE_DELAY_SECONDS";
 pub const INDEXING_WORKERS: &str = "PHOTODYSSEY_INDEXING_WORKERS";
 pub const FULL_IMAGE_CACHE_MEGABYTES: &str = "PHOTODYSSEY_FULL_IMAGE_CACHE_MEGABYTES";
+pub const VIDEO_CACHE_MEGABYTES: &str = "PHOTODYSSEY_VIDEO_CACHE_MEGABYTES";
 pub const TOOL_TIMEOUT_SECONDS: &str = "PHOTODYSSEY_TOOL_TIMEOUT_SECONDS";
 pub const TOOL_MEMORY_MEGABYTES: &str = "PHOTODYSSEY_TOOL_MEMORY_MEGABYTES";
 pub const VIPS_PATH: &str = "PHOTODYSSEY_VIPS_PATH";
@@ -74,6 +75,7 @@ pub struct LibrarySettings {
     pub scan_interval: Duration,
     pub workers: usize,
     pub full_cache_limit_bytes: u64,
+    pub video_cache_limit_bytes: u64,
     /// A file modified more recently than this may still be being written.
     pub settle_delay: Duration,
     /// Attempts for a file whose failure is technical.
@@ -93,6 +95,7 @@ impl LibrarySettings {
             scan_interval: Duration::from_hours(1),
             workers: cores.saturating_sub(2).max(1),
             full_cache_limit_bytes: 20 * 1024 * MEGABYTE,
+            video_cache_limit_bytes: 50 * 1024 * MEGABYTE,
             settle_delay: Duration::from_secs(10),
             maximum_attempts: 3,
             retry_delay: Duration::from_mins(1),
@@ -141,6 +144,11 @@ impl LibrarySettings {
         settings.full_cache_limit_bytes = number(
             FULL_IMAGE_CACHE_MEGABYTES,
             settings.full_cache_limit_bytes / MEGABYTE,
+        )?
+        .saturating_mul(MEGABYTE);
+        settings.video_cache_limit_bytes = number(
+            VIDEO_CACHE_MEGABYTES,
+            settings.video_cache_limit_bytes / MEGABYTE,
         )?
         .saturating_mul(MEGABYTE);
         let tools = &mut settings.tools;

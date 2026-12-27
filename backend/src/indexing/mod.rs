@@ -5,6 +5,7 @@ mod locks;
 mod metadata;
 mod process;
 mod scan;
+mod videos;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -18,6 +19,7 @@ use tokio::task::JoinSet;
 pub use format::Format;
 pub use process::original_path;
 pub use scan::path_from_bytes;
+pub use videos::VideoState;
 
 use crate::configuration::LibrarySettings;
 use crate::domain::{Clock, SourceDirectoryIdentifier};
@@ -47,6 +49,7 @@ struct Inner {
     exiftool: ExifTool,
     locks: ContentLocks,
     full_images: tokio::sync::Semaphore,
+    videos: videos::Videos,
     /// Source directories being scanned, and whether to scan them again afterwards.
     scanning: Mutex<HashMap<SourceDirectoryIdentifier, bool>>,
     scan_finished: Notify,
@@ -98,7 +101,11 @@ impl Indexer {
         let tools = Tools::new(settings.tools.clone());
         Self {
             inner: Arc::new(Inner {
-                store: ImageStore::new(&settings.data_directory, settings.full_cache_limit_bytes),
+                store: ImageStore::new(
+                    &settings.data_directory,
+                    settings.full_cache_limit_bytes,
+                    settings.video_cache_limit_bytes,
+                ),
                 renderer: Renderer::new(tools.clone()),
                 exiftool: ExifTool::new(tools),
                 database,
@@ -106,6 +113,7 @@ impl Indexer {
                 clock,
                 locks: ContentLocks::default(),
                 full_images: tokio::sync::Semaphore::new(FULL_IMAGES_AT_ONCE),
+                videos: videos::Videos::default(),
                 scanning: Mutex::default(),
                 scan_finished: Notify::new(),
                 settling: Mutex::default(),
@@ -472,18 +480,7 @@ impl Indexer {
             return Ok(target);
         }
         let _permit = self.inner.full_images.acquire().await;
-        // The file may have changed since it was indexed: never cache another picture under
-        // this content.
-        let hashed = original.to_path_buf();
-        let content = tokio::task::spawn_blocking(move || process::read_content(&hashed)).await;
-        let unchanged =
-            content.is_ok_and(|content| content.is_ok_and(|content| content.hash == content_hash));
-        if !unchanged {
-            return Err(ToolError::Failed {
-                tool: "storage",
-                message: "the original changed since it was indexed".to_owned(),
-            });
-        }
+        process::require_unchanged(original, content_hash).await?;
         let broken = |error: std::io::Error| ToolError::Broken {
             tool: "storage",
             message: error.to_string(),

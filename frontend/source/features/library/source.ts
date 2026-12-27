@@ -10,6 +10,7 @@ import type {
   DateTree,
   SortOrder,
   Timeline,
+  VideoStatus,
 } from '../../generated';
 import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
 
@@ -78,6 +79,8 @@ export interface LibraryFetchers {
     signal: AbortSignal,
   ) => Promise<ShownTimelineMonth>;
   mediaItem: (identifier: string, signal: AbortSignal) => Promise<ShownMediaDetail>;
+  /** Asking starts the conversion of a video that cannot be played yet. */
+  videoStatus: (identifier: string, signal: AbortSignal) => Promise<VideoStatus>;
   refTypes: (signal: AbortSignal) => Promise<{ refTypes: ShownRefType[] }>;
   refsOfType: (refType: string, signal: AbortSignal) => Promise<{ refs: ShownRef[] }>;
   refChildren: (identifier: string, signal: AbortSignal) => Promise<{ refs: ShownRef[] }>;
@@ -127,6 +130,14 @@ export function libraryQueries<TFetchers extends LibraryFetchers>(fetch: TFetche
       query(['media', identifier], (signal) =>
         answer<'mediaItem'>(fetch.mediaItem(identifier, signal)),
       ),
+    videoStatus: (identifier: string) => ({
+      ...query(
+        ['video-status', identifier],
+        (signal) => answer<'videoStatus'>(fetch.videoStatus(identifier, signal)),
+        0,
+      ),
+      gcTime: 0,
+    }),
     refTypes: () => query(['ref-types'], (signal) => answer<'refTypes'>(fetch.refTypes(signal))),
     refsOfType: (refType: string) =>
       query(['refs', 'type', refType], (signal) =>
@@ -150,6 +161,7 @@ export interface LibrarySource {
     staleTime: number;
   } | null;
   imageAddress: (item: { identifier: string; imageVersion: string }, size: ImageSize) => string;
+  videoAddress: (item: { identifier: string; imageVersion: string }) => string;
   originalAddress: (identifier: string) => string;
   /** The name of what the trail starts from and cannot leave; null for the whole library. */
   rootName: string | null;

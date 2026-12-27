@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-use tokio::io::AsyncReadExt as _;
+use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, BufReader};
 use tokio::process::{Child, Command};
 
 /// How much of an error output is kept.
@@ -137,6 +137,25 @@ async fn wait(mut child: Child) -> std::io::Result<(std::process::ExitStatus, Ve
     Ok((status?, output_bytes, error_bytes))
 }
 
+/// What the end of a tool means.
+fn outcome(
+    tool: &'static str,
+    status: std::process::ExitStatus,
+    errors: &[u8],
+) -> Result<(), ToolError> {
+    if status.success() {
+        return Ok(());
+    }
+    let start = errors.len().saturating_sub(ERROR_OUTPUT_BYTES);
+    let message = String::from_utf8_lossy(&errors[start..]).trim().to_owned();
+    // Without an exit code, a signal ended it.
+    if status.code().is_none() {
+        Err(broken(tool, format!("was killed: {message}")))
+    } else {
+        Err(ToolError::Failed { tool, message })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Tools {
     pub(super) settings: ToolSettings,
@@ -168,17 +187,48 @@ impl Tools {
                 return Err(broken(tool, "used too much memory"));
             }
         };
-        if status.success() {
-            return Ok(output);
-        }
-        let start = errors.len().saturating_sub(ERROR_OUTPUT_BYTES);
-        let message = String::from_utf8_lossy(&errors[start..]).trim().to_owned();
-        // Without an exit code, a signal ended it.
-        if status.code().is_none() {
-            Err(broken(tool, format!("was killed: {message}")))
-        } else {
-            Err(ToolError::Failed { tool, message })
-        }
+        outcome(tool, status, &errors)?;
+        Ok(output)
+    }
+
+    /// Runs a tool that may work for long, as long as it keeps writing lines: the time limit
+    /// is on its silence.
+    pub(super) async fn run_watched(
+        &self,
+        tool: &'static str,
+        program: &Path,
+        directory: &Path,
+        arguments: &[OsString],
+        on_line: &(dyn Fn(&str) + Send + Sync),
+    ) -> Result<(), ToolError> {
+        let mut command = command(program);
+        command.args(arguments).current_dir(directory);
+        let mut child = command.spawn().map_err(|error| broken(tool, error))?;
+        let identifier = child.id();
+        let output = child.stdout.take();
+        let watch = async {
+            let Some(output) = output else {
+                return Ok(());
+            };
+            let mut lines = BufReader::new(output).lines();
+            loop {
+                match tokio::time::timeout(self.settings.timeout, lines.next_line()).await {
+                    Err(_) => return Err(ToolError::Timeout(tool)),
+                    Ok(Err(error)) => return Err(broken(tool, error)),
+                    Ok(Ok(None)) => return Ok(()),
+                    Ok(Ok(Some(line))) => on_line(&line),
+                }
+            }
+        };
+        // Errors are read meanwhile: a tool that has many to tell would otherwise be stuck.
+        let finish = async { wait(child).await.map_err(|error| broken(tool, error)) };
+        let (status, _, errors) = tokio::select! {
+            result = async { tokio::try_join!(watch, finish) } => result?.1,
+            () = exceeds_memory(identifier, self.settings.memory_limit_bytes) => {
+                return Err(broken(tool, "used too much memory"));
+            }
+        };
+        outcome(tool, status, &errors)
     }
 
     /// Checks that every tool exists, is recent enough and can read and write what is needed.
@@ -303,5 +353,32 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(error, ToolError::Timeout(_)), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_watched_tool_may_say_much_but_not_be_silent() {
+        let tools = Tools::new(ToolSettings {
+            timeout: Duration::from_secs(2),
+            ..ToolSettings::default()
+        });
+        let run = async |script: &str| {
+            let lines = std::sync::Mutex::new(Vec::new());
+            let result = tools
+                .run_watched(
+                    "sh",
+                    Path::new("sh"),
+                    Path::new("/"),
+                    &["-c".into(), script.into()],
+                    &|line| lines.lock().unwrap().push(line.to_owned()),
+                )
+                .await;
+            (result, lines.into_inner().unwrap())
+        };
+        let (result, lines) =
+            run("echo one; head -c 300000 /dev/zero | tr '\\0' x >&2; echo two").await;
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(lines, ["one", "two"]);
+        let (result, _) = run("sleep 20").await;
+        assert!(matches!(result, Err(ToolError::Timeout(_))), "{result:?}");
     }
 }

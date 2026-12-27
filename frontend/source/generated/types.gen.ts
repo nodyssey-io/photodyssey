@@ -893,6 +893,16 @@ export type UpdateIndexingStatusRequest = {
     paused: boolean;
 };
 
+export type VideoState = 'preparing' | 'ready' | 'failed';
+
+export type VideoStatus = {
+    /**
+     * How far the conversion is.
+     */
+    percentage: number;
+    state: VideoState;
+};
+
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 export type YearCount = {
@@ -1267,6 +1277,58 @@ export type GetMediaOriginalResponses = {
 };
 
 export type GetMediaOriginalResponse = GetMediaOriginalResponses[keyof GetMediaOriginalResponses];
+
+export type GetMediaVideoData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: {
+        /**
+         * The `imageVersion` of the item, which makes the address change with the content.
+         */
+        version?: string;
+    };
+    url: '/api/admin/media/{identifier}/video';
+};
+
+export type GetMediaVideoErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetMediaVideoError = GetMediaVideoErrors[keyof GetMediaVideoErrors];
+
+export type GetMediaVideoResponses = {
+    200: Array<number>;
+    206: Array<number>;
+};
+
+export type GetMediaVideoResponse = GetMediaVideoResponses[keyof GetMediaVideoResponses];
+
+export type GetMediaVideoStatusData = {
+    body?: never;
+    path: {
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/admin/media/{identifier}/video/status';
+};
+
+export type GetMediaVideoStatusErrors = {
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetMediaVideoStatusError = GetMediaVideoStatusErrors[keyof GetMediaVideoStatusErrors];
+
+export type GetMediaVideoStatusResponses = {
+    200: VideoStatus;
+};
+
+export type GetMediaVideoStatusResponse = GetMediaVideoStatusResponses[keyof GetMediaVideoStatusResponses];
 
 export type SuggestRefsData = {
     body?: never;
@@ -2252,6 +2314,62 @@ export type GetGuestMediaOriginalResponses = {
 };
 
 export type GetGuestMediaOriginalResponse = GetGuestMediaOriginalResponses[keyof GetGuestMediaOriginalResponses];
+
+export type GetGuestMediaVideoData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: {
+        /**
+         * The `imageVersion` of the item, which makes the address change with the content.
+         */
+        version?: string;
+    };
+    url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/video';
+};
+
+export type GetGuestMediaVideoErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestMediaVideoError = GetGuestMediaVideoErrors[keyof GetGuestMediaVideoErrors];
+
+export type GetGuestMediaVideoResponses = {
+    200: Array<number>;
+    206: Array<number>;
+};
+
+export type GetGuestMediaVideoResponse = GetGuestMediaVideoResponses[keyof GetGuestMediaVideoResponses];
+
+export type GetGuestMediaVideoStatusData = {
+    body?: never;
+    path: {
+        shareLinkIdentifier: string;
+        identifier: string;
+    };
+    query?: never;
+    url: '/api/guest/{shareLinkIdentifier}/media/{identifier}/video/status';
+};
+
+export type GetGuestMediaVideoStatusErrors = {
+    400: Problem;
+    401: Problem;
+    404: Problem;
+    500: Problem;
+};
+
+export type GetGuestMediaVideoStatusError = GetGuestMediaVideoStatusErrors[keyof GetGuestMediaVideoStatusErrors];
+
+export type GetGuestMediaVideoStatusResponses = {
+    200: VideoStatus;
+};
+
+export type GetGuestMediaVideoStatusResponse = GetGuestMediaVideoStatusResponses[keyof GetGuestMediaVideoStatusResponses];
 
 export type ListGuestRefTypesData = {
     body?: never;

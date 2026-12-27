@@ -13,6 +13,7 @@ export type IconName =
   | 'reset'
   | 'previous'
   | 'next'
+  | 'play'
   | 'zoom'
   | 'fullPage'
   | 'fullScreen'

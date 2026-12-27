@@ -7,7 +7,6 @@ mod shapes;
 
 use std::collections::HashMap;
 
-use axum::body::Body;
 use axum::extract::rejection::QueryRejection;
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderValue, header};
@@ -15,14 +14,13 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use serde::Deserialize;
-use tower_http::services::ServeFile;
 use utoipa::IntoParams;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use super::admin::{
     CapturePrecision, DateQuery, DaysQuery, ImageSizeName, LASTING, MediaKindName, OrderQuery,
-    PASSING, accepted, attachment, filter, named,
+    PASSING, VideoStatus, accepted, attachment, filter, named, undated_file, video_response,
 };
 use super::problem::JsonBody;
 use super::{ApplicationState, Problem, ProblemCode};
@@ -311,6 +309,55 @@ pub(super) async fn get_guest_media_image(
         .into_response())
 }
 
+/// Starts the conversion of the video if needed: ask again until it is over.
+#[utoipa::path(
+    get,
+    path = "/api/guest/{shareLinkIdentifier}/media/{identifier}/video/status",
+    operation_id = "getGuestMediaVideoStatus",
+    params(("shareLinkIdentifier" = uuid::Uuid, Path), ("identifier" = uuid::Uuid, Path)),
+    responses(
+        (status = OK, body = VideoStatus),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_guest_media_video_status(
+    State(state): State<ApplicationState>,
+    Extension(scope): Extension<GuestScope>,
+    Path((_link, identifier)): Path<(String, String)>,
+) -> Result<Json<VideoStatus>, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    state.guests.require_shared(&scope, identifier).await?;
+    Ok(Json(state.library.video_state(identifier).await?.into()))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/guest/{shareLinkIdentifier}/media/{identifier}/video",
+    operation_id = "getGuestMediaVideo",
+    params(("shareLinkIdentifier" = uuid::Uuid, Path), ("identifier" = uuid::Uuid, Path), GuestImageQuery),
+    responses(
+        (status = OK, body = Vec<u8>, content_type = "video/mp4"),
+        (status = PARTIAL_CONTENT, body = Vec<u8>, content_type = "video/mp4"),
+        (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_guest_media_video(
+    State(state): State<ApplicationState>,
+    Extension(scope): Extension<GuestScope>,
+    Path((_link, identifier)): Path<(String, String)>,
+    request: Request,
+) -> Result<Response, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    state.guests.require_shared(&scope, identifier).await?;
+    video_response(&state.library.video(identifier).await?, request).await
+}
+
 #[utoipa::path(
     get,
     path = "/api/guest/{shareLinkIdentifier}/media/{identifier}/original",
@@ -329,7 +376,7 @@ pub(super) async fn get_guest_media_original(
     State(state): State<ApplicationState>,
     Extension(scope): Extension<GuestScope>,
     Path((_link, identifier)): Path<(String, String)>,
-    mut request: Request,
+    request: Request,
 ) -> Result<Response, Problem> {
     let identifier = media_identifier(&identifier)?;
     if !scope.options().allow_original_download {
@@ -345,23 +392,8 @@ pub(super) async fn get_guest_media_original(
             other => other.into(),
         })?;
     // The date of the file says when the photo was taken: it is neither sent nor compared.
-    for name in [
-        header::IF_MODIFIED_SINCE,
-        header::IF_UNMODIFIED_SINCE,
-        header::IF_MATCH,
-        header::IF_NONE_MATCH,
-        header::IF_RANGE,
-    ] {
-        request.headers_mut().remove(name);
-    }
-    let mut response = ServeFile::new(&original.path)
-        .try_call(request)
-        .await
-        .map_err(|_| Problem::new(ProblemCode::NotFound))?
-        .map(Body::new);
+    let mut response = undated_file(&original.path, request).await?;
     let headers = response.headers_mut();
-    headers.remove(header::LAST_MODIFIED);
-    headers.remove(header::ETAG);
     headers.insert(
         header::CONTENT_DISPOSITION,
         attachment(&download_name(identifier, &original.name)),
@@ -761,6 +793,8 @@ fn signed_in_routes() -> OpenApiRouter<ApplicationState> {
         .routes(routes!(get_guest_media_item))
         .routes(routes!(get_guest_media_image))
         .routes(routes!(get_guest_media_original))
+        .routes(routes!(get_guest_media_video_status))
+        .routes(routes!(get_guest_media_video))
         .routes(routes!(list_guest_ref_types))
         .routes(routes!(list_guest_refs))
         .routes(routes!(get_guest_ref))

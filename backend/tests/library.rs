@@ -4,7 +4,7 @@ mod common;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
-use common::media::{age, image, tag};
+use common::media::{age, image, run, tag, video};
 use common::{Call, ORIGIN, TestApplication};
 use http_body_util::BodyExt as _;
 use serde_json::{Value, json};
@@ -607,4 +607,88 @@ async fn photos_without_their_original_are_marked_and_filtered() {
         )
         .await;
     assert_eq!(summary.json()["itemCount"], 1, "{}", summary.text);
+}
+
+#[tokio::test]
+async fn a_video_is_converted_when_asked_for_then_served_in_parts() {
+    let fixture = Fixture::new().await;
+    let photos = fixture.root.path().join("photos");
+    std::fs::create_dir(&photos).unwrap();
+    video(
+        &photos.join("clip.mp4"),
+        "320x240",
+        "2",
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=2",
+            "-vf",
+            "setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc",
+            "-metadata",
+            "creation_time=2026-11-16T11:21:42Z",
+            "-metadata",
+            "location=+48.1234+012.5678/",
+            "-metadata",
+            "title=SECRETWORD",
+        ],
+    );
+    let body = json!({ "path": fixture.path("photos") });
+    fixture
+        .call(Method::POST, "/source-directories", Some(&body))
+        .await;
+    fixture.settle().await;
+    let month = fixture.ok("/timeline/2026-11").await;
+    let identifier = month["items"][0]["identifier"].as_str().unwrap().to_owned();
+    let address = format!("/media/{identifier}/video");
+
+    fixture.get(&address).await.assert_problem(404, "not_found");
+    let status = format!("{address}/status");
+    assert_eq!(fixture.ok(&status).await["state"], "preparing");
+    let mut state = Value::Null;
+    for _ in 0..300 {
+        state = fixture.ok(&status).await;
+        if state["state"] != "preparing" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(state, json!({ "state": "ready", "percentage": 100 }));
+
+    let (status, headers, whole) = fixture.file(&address, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "video/mp4");
+    assert!(!headers.contains_key(header::LAST_MODIFIED));
+    let (status, headers, part) = fixture.file(&address, Some("bytes=10-19")).await;
+    assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(
+        headers[header::CONTENT_RANGE],
+        format!("bytes 10-19/{}", whole.len())
+    );
+    assert_eq!(part, whole[10..20]);
+
+    let copy = fixture.root.path().join("converted.mp4");
+    std::fs::write(&copy, &whole).unwrap();
+    let probe = run(
+        "ffprobe",
+        [
+            "-v",
+            "error",
+            "-show_streams",
+            "-show_format",
+            copy.to_str().unwrap(),
+        ],
+    );
+    for expected in [
+        "codec_name=h264",
+        "codec_name=aac",
+        "pix_fmt=yuv420p",
+        "color_transfer=bt709",
+        "width=320",
+    ] {
+        assert!(probe.contains(expected), "{expected} in {probe}");
+    }
+    for private in ["SECRETWORD", "2026-11", "48.1234"] {
+        assert!(!probe.contains(private), "{private} in {probe}");
+    }
 }

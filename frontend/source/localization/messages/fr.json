@@ -371,6 +371,7 @@
   "shortcuts.note": "Ces touches agissent quand le focus est sur les photos.",
   "shortcuts.open": "Pleine page",
   "shortcuts.panels": "Afficher ou masquer les volets",
+  "shortcuts.playVideo": "Sur une vidéo en pleine page : la lire",
   "shortcuts.screen": "Plein écran, et retour",
   "shortcuts.selectAll": "Tout sélectionner",
   "shortcuts.shiftArrows": "Maj + flèches",
@@ -437,9 +438,11 @@
   "viewer.hideFilmStrip": "Masquer le bandeau",
   "viewer.leaveScreen": "Quitter le plein écran",
   "viewer.next": "Suivante",
+  "viewer.playVideo": "Lire la vidéo",
   "viewer.position": "{position} sur {total}",
   "viewer.previous": "Précédente",
   "viewer.showFilmStrip": "Afficher le bandeau",
-  "viewer.videoLater": "La lecture des vidéos viendra plus tard.",
+  "viewer.videoFailed": "Cette vidéo ne peut pas être lue.",
+  "viewer.videoPreparing": "Préparation de la vidéo… {percentage}",
   "viewer.zoom": "Zoomer"
 }

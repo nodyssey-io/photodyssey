@@ -170,10 +170,35 @@ test('thumbnail first, then preview, and the full size only when zooming', async
   await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(0));
 });
 
-test('a video shows its poster and says that playback comes later', async ({ page }) => {
+test('a video shows its poster, is prepared, then plays', async ({ page }) => {
+  const video = `/api/admin/media/${identifierOf(6)}/video`;
+  let asked = 0;
+  await page.route(`**${video}/status`, (route) => {
+    asked += 1;
+    return route.fulfill({
+      json:
+        asked === 1 ? { state: 'preparing', percentage: 42 } : { state: 'ready', percentage: 100 },
+    });
+  });
+  // Never answered: the browser of the tests cannot decode H.264.
+  await page.route(`**${video}?version=*`, () => undefined);
   await page.goto(`/?photo=${identifierOf(6)}`);
-  await expect(page.getByText('La lecture des vidéos viendra plus tard.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Zoomer' })).toBeHidden();
+  const play = page.getByRole('button', { name: 'Lire la vidéo' });
+  await play.click();
+  await expect(page.getByText(/Préparation de la vidéo… 42/)).toBeVisible();
+  const player = page.locator('video');
+  await expect(player).toBeFocused();
+  await expect(player).toHaveAttribute('src', new RegExp(`${video}\\?version=`));
+
+  // Leaving it stops it, and the space bar starts it again.
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer(page)).toHaveAttribute('data-identifier', identifierOf(7));
+  await expect(player).toHaveCount(0);
+  await page.getByRole('button', { name: 'Précédente' }).click();
+  await expect(play).toBeVisible();
+  await page.locator('[data-photo-surface="viewer"]').press(' ');
+  await expect(player).toBeVisible();
 });
 
 test('keys keep their usual role outside the photos, F6 moves between areas', async ({ page }) => {

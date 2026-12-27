@@ -6,6 +6,7 @@ mod profile;
 mod render;
 mod store;
 mod tools;
+mod video;
 
 /// The version of the rules that produce generated images. Raise it when a change makes them
 /// differ: items rendered with an earlier one are rendered again in the background.

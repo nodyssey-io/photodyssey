@@ -166,3 +166,11 @@
   );
   vertical-align: middle;
 }
+
+.play {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.95em;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}

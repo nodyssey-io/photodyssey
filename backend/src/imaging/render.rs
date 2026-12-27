@@ -2,8 +2,10 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde_json::Value;
+use tokio::sync::OnceCell;
 
 use super::gain_map;
 use super::profile::OutputProfile;
@@ -15,6 +17,22 @@ const PLACEHOLDER_PIXELS: u32 = 100;
 /// H.273 transfer characteristics that carry high dynamic range.
 const PERCEPTUAL_QUANTIZER: u32 = 16;
 const HYBRID_LOG_GAMMA: u32 = 18;
+
+/// How a video in a high dynamic range encodes light.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Transfer {
+    PerceptualQuantizer,
+    HybridLogGamma,
+}
+
+impl Transfer {
+    fn name(self) -> &'static str {
+        match self {
+            Self::PerceptualQuantizer => "pq",
+            Self::HybridLogGamma => "hlg",
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Encoding {
@@ -53,7 +71,7 @@ pub struct VideoFacts {
     pub width: u32,
     pub height: u32,
     pub duration_seconds: Option<f64>,
-    transfer: Option<u32>,
+    pub(super) transfer: Option<Transfer>,
     primaries: &'static str,
 }
 
@@ -147,8 +165,8 @@ fn parse_probe(probe: &Value) -> Option<VideoFacts> {
         .and_then(|text| text.parse::<f64>().ok())
         .filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
     let transfer = match stream["color_transfer"].as_str() {
-        Some("smpte2084") => Some(PERCEPTUAL_QUANTIZER),
-        Some("arib-std-b67") => Some(HYBRID_LOG_GAMMA),
+        Some("smpte2084") => Some(Transfer::PerceptualQuantizer),
+        Some("arib-std-b67") => Some(Transfer::HybridLogGamma),
         _ => None,
     };
     let primaries = match stream["color_primaries"].as_str() {
@@ -167,17 +185,19 @@ fn parse_probe(probe: &Value) -> Option<VideoFacts> {
 
 #[derive(Debug, Clone)]
 pub struct Renderer {
-    tools: Tools,
+    pub(super) tools: Tools,
+    /// The video encoder of this machine, once known.
+    pub(super) encoder: Arc<OnceCell<&'static str>>,
 }
 
-fn arguments<const N: usize>(values: [&dyn AsRef<std::ffi::OsStr>; N]) -> Vec<OsString> {
+pub(super) fn arguments<const N: usize>(values: [&dyn AsRef<std::ffi::OsStr>; N]) -> Vec<OsString> {
     values
         .iter()
         .map(|value| value.as_ref().to_os_string())
         .collect()
 }
 
-fn unusable(tool: &'static str, message: &str) -> ToolError {
+pub(super) fn unusable(tool: &'static str, message: &str) -> ToolError {
     ToolError::Failed {
         tool,
         message: message.to_owned(),
@@ -187,7 +207,10 @@ fn unusable(tool: &'static str, message: &str) -> ToolError {
 impl Renderer {
     #[must_use]
     pub fn new(tools: Tools) -> Self {
-        Self { tools }
+        Self {
+            tools,
+            encoder: Arc::default(),
+        }
     }
 
     async fn vips(&self, workspace: &Workspace, arguments: &[OsString]) -> Result<(), ToolError> {
@@ -330,7 +353,7 @@ impl Renderer {
             return Err(unusable("ffmpeg", "no frame could be read"));
         }
         let mut picture = self.open(workspace, poster).await?;
-        if let Some(transfer) = facts.transfer.and_then(transfer_name) {
+        if let Some(transfer) = facts.transfer.map(Transfer::name) {
             picture.encoding = Encoding::Transfer {
                 primaries: facts.primaries,
                 transfer,

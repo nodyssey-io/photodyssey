@@ -1,5 +1,5 @@
 //! Where generated images live. They are addressed by content, written under a temporary
-//! name and then renamed. Full size images form a cache with a size limit.
+//! name and then renamed. Full size images and videos form two caches with a size limit.
 
 use std::fs::{self, File};
 use std::io;
@@ -31,6 +31,8 @@ pub struct ImageStore {
     full_cache: PathBuf,
     work: PathBuf,
     full_cache_limit_bytes: u64,
+    video_cache: PathBuf,
+    video_cache_limit_bytes: u64,
 }
 
 /// A temporary directory for one rendering, removed when dropped.
@@ -69,9 +71,39 @@ fn name(content_hash: &[u8]) -> String {
     data_encoding::HEXLOWER.encode(content_hash)
 }
 
+/// Removes the least recently used files of a cache beyond the limit, but never `kept`.
+fn evict(cache: &Path, limit_bytes: u64, kept: &Path) -> io::Result<()> {
+    let mut files = Vec::new();
+    let mut total = 0;
+    for entry in fs::read_dir(cache)? {
+        let entry = entry?;
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        total += metadata.len();
+        files.push((metadata.modified()?, metadata.len(), entry.path()));
+    }
+    files.sort();
+    for (_, size, path) in files {
+        if total <= limit_bytes {
+            break;
+        }
+        if path != kept {
+            // Someone else may have removed it.
+            let _ = fs::remove_file(path);
+            total -= size;
+        }
+    }
+    Ok(())
+}
+
 impl ImageStore {
     #[must_use]
-    pub fn new(data_directory: &Path, full_cache_limit_bytes: u64) -> Self {
+    pub fn new(
+        data_directory: &Path,
+        full_cache_limit_bytes: u64,
+        video_cache_limit_bytes: u64,
+    ) -> Self {
         let data_directory =
             std::path::absolute(data_directory).unwrap_or_else(|_| data_directory.to_path_buf());
         Self {
@@ -79,6 +111,8 @@ impl ImageStore {
             full_cache: data_directory.join("cache").join("full"),
             work: data_directory.join("work"),
             full_cache_limit_bytes,
+            video_cache: data_directory.join("cache").join("video"),
+            video_cache_limit_bytes,
         }
     }
 
@@ -127,42 +161,30 @@ impl ImageStore {
         }
         fs::rename(file, &target)?;
         if size == ImageSize::Full {
-            self.evict(&target)?;
+            evict(&self.full_cache, self.full_cache_limit_bytes, &target)?;
         }
         Ok(())
     }
 
-    /// Marks a full image as used, which the eviction looks at.
+    /// The path of a converted video, there or not.
+    #[must_use]
+    pub fn video_path(&self, content_hash: &[u8]) -> PathBuf {
+        self.video_cache.join(format!("{}.mp4", name(content_hash)))
+    }
+
+    /// Moves a converted video into the cache.
+    pub fn publish_video(&self, file: &Path, content_hash: &[u8]) -> io::Result<()> {
+        let target = self.video_path(content_hash);
+        fs::create_dir_all(&self.video_cache)?;
+        fs::rename(file, &target)?;
+        evict(&self.video_cache, self.video_cache_limit_bytes, &target)
+    }
+
+    /// Marks a cached file as used, which the eviction looks at.
     pub fn touch(&self, path: &Path) {
         if let Ok(file) = File::options().write(true).open(path) {
             let _ = file.set_modified(SystemTime::now());
         }
-    }
-
-    /// Removes the least recently used full images beyond the limit, but never `kept`.
-    fn evict(&self, kept: &Path) -> io::Result<()> {
-        let mut files = Vec::new();
-        let mut total = 0;
-        for entry in fs::read_dir(&self.full_cache)? {
-            let entry = entry?;
-            let Ok(metadata) = entry.metadata() else {
-                continue;
-            };
-            total += metadata.len();
-            files.push((metadata.modified()?, metadata.len(), entry.path()));
-        }
-        files.sort();
-        for (_, size, path) in files {
-            if total <= self.full_cache_limit_bytes {
-                break;
-            }
-            if path != kept {
-                // Someone else may have removed it.
-                let _ = fs::remove_file(path);
-                total -= size;
-            }
-        }
-        Ok(())
     }
 
     /// Removes the cached full size image, if any.
@@ -170,9 +192,10 @@ impl ImageStore {
         let _ = fs::remove_file(self.path(content_hash, ImageSize::Full));
     }
 
-    /// Removes every image of a content that left the library.
+    /// Removes every image and the video of a content that left the library.
     pub fn remove(&self, content_hash: &[u8]) {
         self.remove_full(content_hash);
+        let _ = fs::remove_file(self.video_path(content_hash));
         let _ = fs::remove_dir_all(self.directory(content_hash));
     }
 }
@@ -186,7 +209,7 @@ mod tests {
     #[test]
     fn the_least_recently_used_full_images_are_evicted() {
         let data = tempfile::TempDir::new().unwrap();
-        let store = ImageStore::new(data.path(), 250);
+        let store = ImageStore::new(data.path(), 250, 250);
         let workspace = store.workspace().unwrap();
         let publish = |hash: u8, age: u64| {
             let file = workspace.file("image.jpg");

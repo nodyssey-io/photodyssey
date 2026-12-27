@@ -17,6 +17,7 @@ use super::refs::ref_identifier;
 use super::shapes::{AnnotatedText, MediaRefEntry, RefLabel, SortOrder};
 use crate::domain::{self, DateFilter, Folder, MediaIdentifier, MediaKind, MonthKey};
 use crate::imaging::ImageSize;
+use crate::indexing::VideoState;
 use crate::services;
 
 /// An image address changes with its content, so what it returns never does.
@@ -678,6 +679,113 @@ pub(super) async fn get_media_image(
         bytes,
     )
         .into_response())
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[schema(as = VideoState)]
+pub(in crate::http) enum VideoStateName {
+    Preparing,
+    Ready,
+    Failed,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(in crate::http) struct VideoStatus {
+    state: VideoStateName,
+    /// How far the conversion is.
+    percentage: u8,
+}
+
+impl From<VideoState> for VideoStatus {
+    fn from(state: VideoState) -> Self {
+        let (state, percentage) = match state {
+            VideoState::Preparing { percentage } => (VideoStateName::Preparing, percentage),
+            VideoState::Ready => (VideoStateName::Ready, 100),
+            VideoState::Failed => (VideoStateName::Failed, 0),
+        };
+        Self { state, percentage }
+    }
+}
+
+/// Serves a file without its date, which only says when it was last watched.
+pub(in crate::http) async fn undated_file(
+    path: &std::path::Path,
+    mut request: Request,
+) -> Result<Response, Problem> {
+    for name in [
+        header::IF_MODIFIED_SINCE,
+        header::IF_UNMODIFIED_SINCE,
+        header::IF_MATCH,
+        header::IF_NONE_MATCH,
+        header::IF_RANGE,
+    ] {
+        request.headers_mut().remove(name);
+    }
+    let mut response = ServeFile::new(path)
+        .try_call(request)
+        .await
+        .map_err(|_| Problem::new(ProblemCode::NotFound))?
+        .map(Body::new);
+    let headers = response.headers_mut();
+    headers.remove(header::LAST_MODIFIED);
+    headers.remove(header::ETAG);
+    Ok(response)
+}
+
+pub(in crate::http) async fn video_response(
+    path: &std::path::Path,
+    request: Request,
+) -> Result<Response, Problem> {
+    let mut response = undated_file(path, request).await?;
+    let headers = response.headers_mut();
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("video/mp4"));
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(LASTING));
+    Ok(response)
+}
+
+/// Starts the conversion of the video if needed: ask again until it is over.
+#[utoipa::path(
+    get,
+    path = "/api/admin/media/{identifier}/video/status",
+    operation_id = "getMediaVideoStatus",
+    params(("identifier" = uuid::Uuid, Path)),
+    responses(
+        (status = OK, body = VideoStatus),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_media_video_status(
+    State(state): State<ApplicationState>,
+    Path(identifier): Path<String>,
+) -> Result<Json<VideoStatus>, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    Ok(Json(state.library.video_state(identifier).await?.into()))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/media/{identifier}/video",
+    operation_id = "getMediaVideo",
+    params(("identifier" = uuid::Uuid, Path), ImageQuery),
+    responses(
+        (status = OK, body = Vec<u8>, content_type = "video/mp4"),
+        (status = PARTIAL_CONTENT, body = Vec<u8>, content_type = "video/mp4"),
+        (status = UNAUTHORIZED, body = Problem, content_type = "application/problem+json"),
+        (status = NOT_FOUND, body = Problem, content_type = "application/problem+json"),
+        (status = INTERNAL_SERVER_ERROR, body = Problem, content_type = "application/problem+json"),
+    )
+)]
+pub(super) async fn get_media_video(
+    State(state): State<ApplicationState>,
+    Path(identifier): Path<String>,
+    request: Request,
+) -> Result<Response, Problem> {
+    let identifier = media_identifier(&identifier)?;
+    video_response(&state.library.video(identifier).await?, request).await
 }
 
 /// `attachment` with the name of the file, in the two forms of RFC 6266.

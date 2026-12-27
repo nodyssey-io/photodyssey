@@ -371,6 +371,7 @@
   "shortcuts.note": "These keys act when the focus is on the photos.",
   "shortcuts.open": "Full page",
   "shortcuts.panels": "Show or hide the panels",
+  "shortcuts.playVideo": "On a video in full page: play it",
   "shortcuts.screen": "Full screen, and back",
   "shortcuts.selectAll": "Select all",
   "shortcuts.shiftArrows": "Shift + arrows",
@@ -437,9 +438,11 @@
   "viewer.hideFilmStrip": "Hide film strip",
   "viewer.leaveScreen": "Leave full screen",
   "viewer.next": "Next",
+  "viewer.playVideo": "Play the video",
   "viewer.position": "{position} of {total}",
   "viewer.previous": "Previous",
   "viewer.showFilmStrip": "Show film strip",
-  "viewer.videoLater": "Video playback comes later.",
+  "viewer.videoFailed": "This video cannot be played.",
+  "viewer.videoPreparing": "Preparing the video… {percentage}",
   "viewer.zoom": "Zoom"
 }

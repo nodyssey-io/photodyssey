@@ -18,6 +18,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     [text.shift, intl.formatMessage({ id: 'shortcuts.extend' })],
     ['G', intl.formatMessage({ id: 'shortcuts.grid' })],
     [`${text.enter}, ${text.space}`, intl.formatMessage({ id: 'shortcuts.open' })],
+    [text.space, intl.formatMessage({ id: 'shortcuts.playVideo' })],
     ['F', intl.formatMessage({ id: 'shortcuts.screen' })],
     ['Tab', intl.formatMessage({ id: 'shortcuts.panels' })],
     [text.escape, intl.formatMessage({ id: 'shortcuts.back' })],
@@ -33,7 +34,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     <Dialog title={intl.formatMessage({ id: 'shortcuts.title' })} isOpen={isOpen} onClose={onClose}>
       <dl className={styles.list}>
         {shortcuts.map(([key, action]) => (
-          <div key={key}>
+          <div key={action}>
             <dt>
               <kbd>{key}</kbd>
             </dt>

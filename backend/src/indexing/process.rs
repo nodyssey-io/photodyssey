@@ -77,6 +77,23 @@ pub(super) fn read_content(path: &Path) -> io::Result<Content> {
     })
 }
 
+/// The file may have changed since it was indexed: another picture must never be cached under
+/// this content.
+pub(super) async fn require_unchanged(
+    original: &Path,
+    content_hash: &[u8],
+) -> Result<(), ToolError> {
+    let hashed = original.to_path_buf();
+    let content = tokio::task::spawn_blocking(move || read_content(&hashed)).await;
+    if content.is_ok_and(|content| content.is_ok_and(|content| content.hash == content_hash)) {
+        return Ok(());
+    }
+    Err(ToolError::Failed {
+        tool: "storage",
+        message: "the original changed since it was indexed".to_owned(),
+    })
+}
+
 /// Offset of the clip appended to a motion photo, if one really is there.
 fn motion_clip(path: &Path, size: u64, length: u64) -> Option<(u64, u64)> {
     let offset = size.checked_sub(length)?;

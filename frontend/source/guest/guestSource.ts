@@ -3,6 +3,7 @@
 import {
   getGuestDateTree,
   getGuestMediaItem,
+  getGuestMediaVideoStatus,
   getGuestRef,
   getGuestTimeline,
   getGuestTimelineMonth,
@@ -22,6 +23,8 @@ export function guestQueries(shareLinkIdentifier: string) {
       callApi(getGuestTimelineMonth({ path: { ...path, month }, query, signal })),
     mediaItem: (identifier, signal) =>
       callApi(getGuestMediaItem({ path: { ...path, identifier }, signal })),
+    videoStatus: (identifier, signal) =>
+      callApi(getGuestMediaVideoStatus({ path: { ...path, identifier }, signal })),
     refTypes: (signal) => callApi(listGuestRefTypes({ path, signal })),
     refsOfType: (type, signal) => callApi(listGuestRefs({ path, query: { type }, signal })),
     refChildren: (identifier, signal) =>
@@ -40,6 +43,8 @@ export function guestSource(
     queries: guestQueries(shareLinkIdentifier),
     imageAddress: (item, size) =>
       `${media}/${item.identifier}/images/${size}?version=${encodeURIComponent(item.imageVersion)}`,
+    videoAddress: (item) =>
+      `${media}/${item.identifier}/video?version=${encodeURIComponent(item.imageVersion)}`,
     originalAddress: (identifier) => `${media}/${identifier}/original`,
     folders: null,
     rootName: shareName,

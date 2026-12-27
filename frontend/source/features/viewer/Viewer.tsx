@@ -14,6 +14,7 @@ import { useLibrarySource } from '../library/source';
 import { useTimelineItems } from '../library/useTimelineItems';
 import { PhotoCaption } from './PhotoCaption';
 import { usePhotoSwipe } from './usePhotoSwipe';
+import { VideoPlayer } from './VideoPlayer';
 import styles from './Viewer.module.css';
 
 export interface ViewerHandle {
@@ -47,6 +48,11 @@ export default function Viewer(properties: ViewerProps) {
   const [controls, setControls] = useState(true);
   const items = useTimelineItems(months, filter, [{ start: index - 2, end: index + 2 }]);
   const item = items.itemAt(index);
+  const [playing, setPlaying] = useState<string | null>(null);
+  // Leaving a video stops it: coming back shows its poster again.
+  if (playing !== null && item?.identifier !== playing) setPlaying(null);
+  const video = item?.mediaKind === 'video' ? item : null;
+  const played = video?.identifier === playing ? video : null;
 
   const { toggleZoom } = usePhotoSwipe({
     stage,
@@ -79,6 +85,7 @@ export default function Viewer(properties: ViewerProps) {
       data-identifier={item?.identifier}
     >
       <div className={styles.frame}>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
         <div
           ref={setSurface}
           className={styles.surface}
@@ -87,17 +94,33 @@ export default function Viewer(properties: ViewerProps) {
           aria-label={description}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- takes the shortcuts
           tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key !== ' ' || event.shiftKey || !video) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setPlaying(video.identifier);
+          }}
         >
           <div ref={setStage} className={styles.stage} />
         </div>
-        <div className={styles.bottom}>
-          {item?.mediaKind === 'video' && (
-            <p className={styles.notice}>
-              <FormattedMessage id="viewer.videoLater" />
-            </p>
-          )}
-          <PhotoCaption identifier={item?.identifier} filtered={filter.refs} />
-        </div>
+        {played ? (
+          <VideoPlayer key={played.identifier} item={played} />
+        ) : (
+          <div className={styles.bottom}>
+            <PhotoCaption identifier={item?.identifier} filtered={filter.refs} />
+          </div>
+        )}
+        {video && !played && (
+          <Button
+            className={`${styles.button ?? ''} ${styles.play ?? ''}`}
+            onPress={() => {
+              setPlaying(video.identifier);
+            }}
+            aria-label={intl.formatMessage({ id: 'viewer.playVideo' })}
+          >
+            <Icon name="play" />
+          </Button>
+        )}
         <div className={controls ? styles.controls : styles.hiddenControls}>
           <Button
             className={styles.button}

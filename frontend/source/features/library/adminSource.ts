@@ -3,12 +3,13 @@
 import { getFolderTree, getRefCounts } from '../../generated';
 import { callApi } from '../account/api';
 import { filterKey, filterQuery } from '../navigationTrail/libraryFilter';
-import { adminQueries, imageAddress, originalAddress } from './api';
+import { adminQueries, imageAddress, originalAddress, videoAddress } from './api';
 import type { LibrarySource } from './source';
 
 export const adminSource: LibrarySource = {
   queries: adminQueries,
   imageAddress,
+  videoAddress,
   originalAddress,
   rootName: null,
   folders: {

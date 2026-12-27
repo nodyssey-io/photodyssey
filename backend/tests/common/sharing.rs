@@ -521,6 +521,16 @@ impl Library {
                 "/media/{identifier}/original" => {
                     addresses.extend(photos.iter().map(|one| format!("/media/{one}/original")));
                 }
+                "/media/{identifier}/video" => {
+                    addresses.extend(photos.iter().map(|one| format!("/media/{one}/video")));
+                }
+                "/media/{identifier}/video/status" => {
+                    addresses.extend(
+                        photos
+                            .iter()
+                            .map(|one| format!("/media/{one}/video/status")),
+                    );
+                }
                 "/refs" => addresses.extend(types.iter().map(|key| format!("/refs?type={key}"))),
                 "/refs/{identifier}" => {
                     addresses.extend(refs.iter().map(|one| format!("/refs/{one}")));

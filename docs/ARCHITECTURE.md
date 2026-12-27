@@ -228,7 +228,7 @@ JSON under `/api`, described by the generated OpenAPI document.
 | --- | --- |
 | `/session`, `/account/identities`, `/accounts` | Sign in and out, own sign-in methods, admins |
 | `/timeline`, `/timeline/{month}` | Photo count per month for a filter, then the photos of one month |
-| `/media/{mediaIdentifier}`, `.../images/{size}`, `.../original`, `.../video` | Detail and editing, files (partial requests supported, needed to seek in a video) |
+| `/media/{mediaIdentifier}`, `.../images/{size}`, `.../original`, `.../video`, `.../video/status` | Detail and editing, files (partial requests supported, needed to seek in a video) |
 | `/media-operations`, `.../{operationIdentifier}/undo` | Mass operations on a selection |
 | `/dates` | Year, month and day tree with counts |
 | `/ref-types`, `/refs`, `/refs/{refIdentifier}`, `.../children`, `.../backlinks`, `.../counts`, `.../merge` | Ref tree, text, organisation |
@@ -314,7 +314,8 @@ JPEG first. `libvips` also writes lossy WebP and AVIF, which would save bandwidt
 - **HEIC and JPEG XL**: most browsers cannot display them, so everyone sees the generated images. The original stays downloadable.
 - **HDR output is always a JPEG with a *gain map*** (Ultra HDR, ISO 21496-1): a normal image plus a brightness map that HDR screens apply. A screen or browser without HDR shows the normal image, so one file serves everyone. The 1920 and 3840 sizes keep the map, 400-pixel thumbnails do not.
 - **HDR input** is recognised by its content, not its extension: a gain map in a JPEG, or a PQ or HLG transfer function in a JPEG XL. PQ images must be converted explicitly (`CICP2scRGB` with the primaries and transfer function of the file) before resizing. The default conversion of `libvips` treats them as ordinary images and **silently loses the highlights**.
-- **Video always gets a 1080p H.264 version with AAC sound** at a moderate rate. Even files that browsers can play are too heavy to stream from home: 26 Mbit/s for the phone samples, 107 Mbit/s for the camera, whose sound is not playable in browsers either. It is produced in the background at low priority, or first when someone asks for it, and kept in a cache with a size limit. Hardware encoding is used if available, detected at start-up, with software conversion otherwise. The poster image is generated at import.
+- **Video always gets a 1080p H.264 version with AAC sound**, at about 6 Mbit/s and 60 frames a second at most. Even files that browsers can play are too heavy to stream from home: 26 Mbit/s for the phone samples, 107 Mbit/s for the camera, whose sound is not playable in browsers either. It is **produced when someone presses play**, not ahead of time: converting a whole library would take days and disk space for videos nobody watches. `.../video/status` starts the conversion and tells how far it is, the viewer asks it every second, and `.../video` then serves the file in parts. Two conversions run at once; one still waiting that nobody has asked about for 30 seconds is dropped, and a failure is remembered for 5 minutes. The files form a cache with a size limit (`PHOTODYSSEY_VIDEO_CACHE_MEGABYTES`, 50 GB by default). The time limit of the tools applies to a silent `ffmpeg`, not to a long conversion. The encoder of the Mac is used if a trial at the first conversion succeeds, `libx264` otherwise; Linux hardware encoders are left for when the container image exists. The poster image is generated at import.
+- **HDR video** (PQ or HLG) becomes ordinary BT.709 through a colour table that the server computes, since `ffmpeg` builds do not all have a filter for it. Standard white stays bright and highlights are compressed.
 - **Motion photos** (Android) are JPEG files with a short MP4 appended, described in their XMP data: one item, whose clip is extracted like a video. **Live Photos** (iPhone) store the clip in a separate MOV file, recognised by its content identifier: also one item.
 - **Everything sent to a guest is stripped of metadata**, including the clip inside a motion photo. An original offered for download is the only exception (section 8.2).
 
@@ -518,7 +519,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Arrows | Previous, next photo; in the grid, also up and down |
 | Shift + arrows | Extend the selection |
 | `G` | Grid |
-| Enter or Space | Full page |
+| Enter or Space | Full page; on a video in full page, Space plays it |
 | `F` | Full screen, and back |
 | Tab | Show or hide the panels |
 | Escape | One step back: full screen, full page, grid, empty selection |

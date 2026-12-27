@@ -13,7 +13,7 @@ use crate::domain::{
     MonthKey, SortOrder, SourceDirectoryIdentifier,
 };
 use crate::imaging::ImageSize;
-use crate::indexing::{Format, Indexer, original_path, path_from_bytes};
+use crate::indexing::{Format, Indexer, VideoState, original_path, path_from_bytes};
 use crate::storage::{Database, DayCount, SourceRecord, StorageError, StoredFile, StoredItem};
 
 const MAXIMUM_FAILURES: u32 = 200;
@@ -601,6 +601,52 @@ impl Library {
                 imported(ImageSize::Preview, false)
             }
         }
+    }
+
+    async fn stored_video(
+        &self,
+        identifier: MediaIdentifier,
+    ) -> Result<(StoredItem, Format), LibraryError> {
+        let item = self.stored_item(identifier).await?;
+        let format =
+            Format::from_name(&item.format).ok_or(StorageError::Corrupted("media format"))?;
+        if format.is_video() {
+            Ok((item, format))
+        } else {
+            Err(LibraryError::NotFound)
+        }
+    }
+
+    /// Whether a video can be played, which starts its conversion if it cannot yet.
+    pub async fn video_state(
+        &self,
+        identifier: MediaIdentifier,
+    ) -> Result<VideoState, LibraryError> {
+        let (item, format) = self.stored_video(identifier).await?;
+        let store = self.indexer.store();
+        let cached = store.video_path(&item.content_hash);
+        if cached.is_file() {
+            store.touch(&cached);
+            return Ok(VideoState::Ready);
+        }
+        let Some((original, _)) = self.readable_original(identifier).await? else {
+            return Ok(VideoState::Failed);
+        };
+        Ok(self
+            .indexer
+            .prepare_video(&item.content_hash, original, format))
+    }
+
+    /// The converted video, once it is ready.
+    pub async fn video(&self, identifier: MediaIdentifier) -> Result<PathBuf, LibraryError> {
+        let (item, _) = self.stored_video(identifier).await?;
+        let store = self.indexer.store();
+        let path = store.video_path(&item.content_hash);
+        if !path.is_file() {
+            return Err(LibraryError::NotFound);
+        }
+        store.touch(&path);
+        Ok(path)
     }
 
     pub async fn original(
