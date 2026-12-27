@@ -181,13 +181,6 @@
   gap: var(--space-1);
 }
 
-/* Tighter than other links on touch screens: a photo may carry many refs. */
-.refs button[aria-description] {
-  min-width: 0;
-  min-height: 1.6rem;
-  color: #fff;
-}
-
 .parents {
   color: rgb(255 255 255 / 0.6);
 }
@@ -198,7 +191,8 @@
     margin-top: var(--space-1);
   }
 
-  .refs button[aria-description] {
+  .refs button {
+    min-width: 0;
     min-height: 0;
     margin-block: calc(-1 * var(--space-1));
     padding-block: var(--space-1);

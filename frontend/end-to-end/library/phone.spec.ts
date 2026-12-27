@@ -213,3 +213,10 @@ test('the date scrubber travels through the months and names them', async ({ pag
   await expect(scrubber).toHaveAttribute('aria-valuetext', 'Undated');
   await expect(page.getByRole('heading', { name: 'Undated' })).toBeInViewport();
 });
+
+test('the refs under a photo are as close as lines of text', async ({ page }) => {
+  await page.goto(`/?photo=${identifierOf(2)}`);
+  const line = page.getByRole('listitem').filter({ hasText: 'Alice' });
+  await expect(line).toBeVisible();
+  expect((await line.boundingBox())?.height).toBeLessThan(20);
+});
