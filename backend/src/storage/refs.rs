@@ -6,7 +6,7 @@ use std::sync::{Arc, PoisonError};
 use jiff::Timestamp;
 use sqlx::SqliteConnection;
 
-use super::{Database, StorageError};
+use super::{Database, StorageError, Transaction};
 use crate::domain::{
     Catalog, Grouping, RefIdentifier, RefNode, RefNumber, RefType, RefTypeNames, SortOrder,
     name_key,
@@ -125,11 +125,37 @@ async fn load_catalog(connection: &mut SqliteConnection) -> Result<Catalog, Stor
 }
 
 impl Database {
-    /// Every type and ref, as the connection sees them. Read again only when they changed.
+    /// Every type and ref, as the connection sees them. What is read here is not kept: the
+    /// transaction may have changed something that will never be committed.
     pub(crate) async fn catalog(
         &self,
         connection: &mut SqliteConnection,
     ) -> Result<Arc<Catalog>, StorageError> {
+        Ok(self.catalog_at_generation(connection).await?.1)
+    }
+
+    /// A transaction that only reads, and the catalog it sees, kept for the next ones.
+    ///
+    /// Nothing here may ask the pool for a second connection: readers that each hold one
+    /// would wait for each other.
+    pub(crate) async fn read_with_catalog(
+        &self,
+    ) -> Result<(Transaction, Arc<Catalog>), StorageError> {
+        let mut transaction = self.read().await?;
+        let (generation, catalog) = self.catalog_at_generation(&mut transaction).await?;
+        let mut kept = self.catalog.lock().unwrap_or_else(PoisonError::into_inner);
+        // An older snapshot must not replace a newer catalog.
+        if kept.as_ref().is_none_or(|(known, _)| *known < generation) {
+            *kept = Some((generation, Arc::clone(&catalog)));
+        }
+        drop(kept);
+        Ok((transaction, catalog))
+    }
+
+    async fn catalog_at_generation(
+        &self,
+        connection: &mut SqliteConnection,
+    ) -> Result<(i64, Arc<Catalog>), StorageError> {
         let generation =
             sqlx::query_scalar!(r#"SELECT generation AS "generation!" FROM catalog_state"#)
                 .fetch_one(&mut *connection)
@@ -142,20 +168,9 @@ impl Database {
         if let Some((known, catalog)) = kept
             && known == generation
         {
-            return Ok(catalog);
+            return Ok((generation, catalog));
         }
-        let catalog = Arc::new(load_catalog(connection).await?);
-        // A transaction that changed something reads a generation that may never be
-        // committed: only what is committed is kept.
-        let committed =
-            sqlx::query_scalar!(r#"SELECT generation AS "generation!" FROM catalog_state"#)
-                .fetch_one(&self.pool)
-                .await?;
-        if committed == generation {
-            *self.catalog.lock().unwrap_or_else(PoisonError::into_inner) =
-                Some((generation, Arc::clone(&catalog)));
-        }
-        Ok(catalog)
+        Ok((generation, Arc::new(load_catalog(connection).await?)))
     }
 }
 
@@ -756,4 +771,65 @@ pub(crate) async fn pass_on_cover(
     .execute(&mut *connection)
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use jiff::Timestamp;
+    use tokio::sync::Barrier;
+
+    use super::insert_ref;
+    use crate::storage::Database;
+
+    /// As many readers as the pool has connections, all finding the kept catalog out of date.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn readers_of_a_stale_catalog_do_not_wait_for_each_other() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = Database::open(directory.path()).await.unwrap();
+        let count = database.pool.options().get_max_connections() as usize;
+        let barrier = Arc::new(Barrier::new(count));
+        let readers: Vec<_> = (0..count)
+            .map(|_| {
+                let (database, barrier) = (database.clone(), Arc::clone(&barrier));
+                tokio::spawn(async move {
+                    let held = database.read_with_catalog().await;
+                    // Every connection is held at once.
+                    barrier.wait().await;
+                    held.map(|_| ())
+                })
+            })
+            .collect();
+        let finished = async {
+            for reader in readers {
+                reader.await.unwrap().unwrap();
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(10), finished)
+            .await
+            .expect("the readers wait for each other");
+    }
+
+    #[tokio::test]
+    async fn a_catalog_that_is_not_committed_is_not_kept() {
+        let directory = tempfile::tempdir().unwrap();
+        let database = Database::open(directory.path()).await.unwrap();
+        let mut transaction = database.write().await.unwrap();
+        insert_ref(
+            &mut transaction,
+            "Person",
+            "Alice",
+            None,
+            Timestamp::UNIX_EPOCH,
+        )
+        .await
+        .unwrap();
+        let changed = database.catalog(&mut transaction).await.unwrap();
+        assert_eq!(changed.nodes().count(), 1);
+        transaction.rollback().await.unwrap();
+        let (_transaction, catalog) = database.read_with_catalog().await.unwrap();
+        assert_eq!(catalog.nodes().count(), 0);
+    }
 }

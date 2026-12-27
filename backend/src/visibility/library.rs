@@ -151,8 +151,7 @@ impl GuestLibrary {
 
     /// A transaction and the projection of what it sees.
     async fn open(&self, scope: &GuestScope) -> Result<(Transaction, Projection), GuestError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         if catalog.node(scope.ref_node()).is_none() {
             return Err(GuestError::NotFound);
         }

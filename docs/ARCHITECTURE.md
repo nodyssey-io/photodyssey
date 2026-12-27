@@ -181,6 +181,8 @@ D15 makes native libraries unavoidable, so the server is delivered as a **contai
 
 SQLite must be on a local disk, never on a network share. Do not add `rusqlite` next to `sqlx`: both link the native library, with conflicting version ranges.
 
+Code that holds a connection or a transaction must never ask the pool for another one: when as many requests as the pool has connections do so together, they wait for each other until the timeout. The catalog of refs is therefore kept in memory by read transactions only (`read_with_catalog`), which see nothing but committed data; a write transaction uses it without replacing it.
+
 ### 4.2 Frontend
 
 | Need | Choice | Reason | Main alternative |

@@ -218,8 +218,7 @@ fn matches(catalog: &Catalog, text: &str) -> Vec<Match> {
 
 impl Annotations {
     pub async fn ref_types(&self) -> Result<Vec<RefTypeEntry>, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (_transaction, catalog) = self.database.read_with_catalog().await?;
         Ok(type_entries(&catalog))
     }
 
@@ -334,8 +333,7 @@ impl Annotations {
 
     /// The refs of a type that have no ancestor of the same type.
     pub async fn refs_of_type(&self, key: &str) -> Result<Vec<RefEntry>, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         type_key(&catalog, key)?;
         let mut numbers: Vec<RefNumber> = catalog
             .nodes()
@@ -357,8 +355,7 @@ impl Annotations {
         &self,
         identifier: RefIdentifier,
     ) -> Result<Vec<RefEntry>, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let number = number_of(&catalog, identifier)?;
         let mut numbers = catalog.children(Some(number)).to_vec();
         Self::sort_by_name(&catalog, &mut numbers);
@@ -398,8 +395,7 @@ impl Annotations {
         &self,
         identifier: RefIdentifier,
     ) -> Result<RefDetail, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let number = number_of(&catalog, identifier)?;
         self.detail(&mut transaction, &catalog, number).await
     }
@@ -618,8 +614,7 @@ impl Annotations {
         &self,
         identifier: RefIdentifier,
     ) -> Result<Vec<Label>, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let number = number_of(&catalog, identifier)?;
         let mut sources = crate::storage::refs::backlinks(&mut transaction, number).await?;
         Self::sort_by_name(&catalog, &mut sources);
@@ -638,8 +633,7 @@ impl Annotations {
             .and_then(|limit| usize::try_from(limit).ok())
             .unwrap_or(DEFAULT_SUGGESTIONS)
             .min(MAXIMUM_SUGGESTIONS);
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let mut found = matches(&catalog, text.trim());
         let numbers: Vec<RefNumber> = found.iter().map(|one| one.number).collect();
         let carried = ref_uses(&mut transaction, &numbers).await?;
@@ -672,8 +666,8 @@ impl Annotations {
         text: &str,
     ) -> Result<(Annotated, Vec<PendingRef>), AnnotationError> {
         let text = crate::domain::typed_text(text)?;
-        let mut transaction = self.database.read().await?;
-        let mut catalog = (*self.database.catalog(&mut transaction).await?).clone();
+        let (_transaction, catalog) = self.database.read_with_catalog().await?;
+        let mut catalog = (*catalog).clone();
         let draft = analyse(&mut catalog, &text);
         let mut seen = HashSet::new();
         let pending = draft

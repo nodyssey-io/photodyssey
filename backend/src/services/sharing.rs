@@ -139,8 +139,7 @@ impl Sharing {
         &self,
         ref_node: Option<RefIdentifier>,
     ) -> Result<Vec<ShareLinkEntry>, SharingError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let number = ref_node
             .map(|identifier| number_of(&catalog, identifier))
             .transpose()?;
@@ -260,8 +259,7 @@ impl Sharing {
         options: ShareOptions,
     ) -> Result<SharePreview, SharingError> {
         let (number, never_shared_count, mentioned_only_count) = {
-            let mut transaction = self.database.read().await?;
-            let catalog = self.database.catalog(&mut transaction).await?;
+            let (mut transaction, catalog) = self.database.read_with_catalog().await?;
             let number: RefNumber = number_of(&catalog, ref_node)?;
             let (never_shared, mentioned_only) = unshared_counts(&mut transaction, number).await?;
             (number, never_shared, mentioned_only)

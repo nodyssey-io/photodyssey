@@ -269,8 +269,7 @@ impl Annotations {
 
     /// The month counts of a filter that has refs or a folder.
     pub async fn timeline(&self, filter: &Filter) -> Result<Timeline, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let filter = filter_of(&catalog, filter)?;
         let days = self
             .database
@@ -290,8 +289,7 @@ impl Annotations {
         filter: &Filter,
         order: SortOrder,
     ) -> Result<Vec<MediaSummary>, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let filter = filter_of(&catalog, filter)?;
         let range = match month.range() {
             None if filter.date.includes_undated() => None,
@@ -320,8 +318,7 @@ impl Annotations {
         if total < FEWEST_ITEMS_TO_EXPECT {
             return Ok(Vec::new());
         }
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let filter = filter_of(&catalog, filter)?;
         let counts = self
             .database
@@ -390,8 +387,7 @@ impl Annotations {
         identifier: RefIdentifier,
         filter: &Filter,
     ) -> Result<RefCounts, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let number = number_of(&catalog, identifier)?;
         let filter = filter_of(&catalog, filter)?;
         let library = crate::storage::refs::ref_uses(&mut transaction, &[number])
@@ -511,8 +507,7 @@ impl Annotations {
         &self,
         selection: &ItemSelection,
     ) -> Result<SelectionSummary, AnnotationError> {
-        let mut transaction = self.database.read().await?;
-        let catalog = self.database.catalog(&mut transaction).await?;
+        let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let selection = selection_of(&catalog, selection)?;
         let selected = select(&mut transaction, &selection).await?;
         let (captioned_count, common) = caption_overview(&mut transaction, selected).await?;
