@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items\n         SET captured_at_local = done.previous, capture_day = substr(done.previous, 1, 10),\n             capture_offset_minutes = done.previous_offset,\n             capture_precision = done.previous_precision,\n             capture_date_origin = done.previous_origin,\n             capture_date_uncertain = done.previous_uncertain\n         FROM operation_dates AS done\n         WHERE done.operation = ? AND done.media_item = media_items.identifier\n           AND media_items.captured_at_local IS done.applied",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "147807599fa2468ca69d72ed42d213249c28392ea88db5dadd279061e4b529b9"
+}

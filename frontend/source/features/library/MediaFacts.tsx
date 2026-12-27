@@ -45,7 +45,16 @@ function Entry({ label, children }: { label: ReactNode; children: ReactNode }) {
 }
 
 /** An absent fact is not shown; `dated` is false where dates are not told at all. */
-export function MediaFacts({ item, dated = true }: { item: Facts; dated?: boolean }) {
+export function MediaFacts({
+  item,
+  dated = true,
+  dateAction,
+}: {
+  item: Facts;
+  dated?: boolean;
+  /** What changes the date, for those who can. */
+  dateAction?: ReactNode;
+}) {
   const intl = useIntl();
   const { dates, numbers } = useLocalization();
   const captured = item.capturedAtLocal ? parseLocalDateTime(item.capturedAtLocal) : null;
@@ -72,6 +81,7 @@ export function MediaFacts({ item, dated = true }: { item: Facts; dated?: boolea
               <FormattedMessage id="information.uncertainDate" />
             </span>
           )}
+          {dateAction}
         </Entry>
       )}
       {item.camera && (

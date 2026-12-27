@@ -20,7 +20,7 @@ pub use account::{
     PasswordTooShort, Username, check_new_password,
 };
 pub use camera::camera_name;
-pub use capture_date::{VideoDateSources, photo_capture_date, video_capture_date};
+pub use capture_date::{DateChange, VideoDateSources, photo_capture_date, video_capture_date};
 pub use display::{Grouping, SortOrder};
 pub use folder::Folder;
 pub use media::{

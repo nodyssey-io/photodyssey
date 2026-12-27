@@ -358,11 +358,17 @@ export class MockRefs {
       }
     }
     const [common = ''] = captions;
+    const dates = numbers
+      .flatMap((number) => this.library().item(number).capturedAtLocal ?? [])
+      .sort();
+    const [first] = dates;
+    const last = dates.at(-1);
     return {
       itemCount: numbers.length,
       captionedCount,
       neverSharedCount: numbers.filter((number) => this.neverShared.has(number)).length,
       commonCaption: captions.size === 1 && common ? this.annotate(common) : null,
+      dateRange: first && last ? { first, last } : null,
       refCount: counts.size,
       refs: [...counts].flatMap(([identifier, { items, detachable }]) => {
         const ref = this.find(identifier);
@@ -374,6 +380,9 @@ export class MockRefs {
   }
 
   private apply(selection: MediaSelection, action: MediaAction) {
+    if (action.kind === 'shiftDate' || action.kind === 'setDate') {
+      throw new Error('Dates are only changed against the real backend');
+    }
     this.applied.push({ selection, action });
     const previous = new Map<number, { attached: Set<string>; caption: Caption }>();
     let stillCarriedCount = 0;

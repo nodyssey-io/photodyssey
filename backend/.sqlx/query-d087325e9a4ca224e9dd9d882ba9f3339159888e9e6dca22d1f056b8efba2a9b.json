@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM operation_dates WHERE media_item = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "d087325e9a4ca224e9dd9d882ba9f3339159888e9e6dca22d1f056b8efba2a9b"
+}

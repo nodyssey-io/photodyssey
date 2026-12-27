@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items\n         SET captured_at_local = source.captured_at_local, capture_day = source.capture_day,\n             capture_offset_minutes = source.capture_offset_minutes,\n             capture_precision = source.capture_precision, capture_date_origin = 'manual',\n             capture_date_uncertain = source.capture_date_uncertain\n         FROM media_items AS source\n         WHERE media_items.identifier = ? AND source.identifier = ?\n           AND source.capture_date_origin = 'manual'\n           AND media_items.capture_date_origin IS NOT 'manual'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c42d7a29f0378b0a7cbf709b25e67f87ac220f923f05250dec96db456c0ab5b0"
+}

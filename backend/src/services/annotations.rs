@@ -8,12 +8,14 @@ use super::library::Timeline;
 use super::refs::number_of;
 use super::texts::{self, Annotated, Label, analyse, label, materialise};
 use crate::domain::{
-    Catalog, Clock, DateFilter, Folder, InvalidText, MAXIMUM_TEXT_LENGTH, MediaIdentifier,
-    MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber, SortOrder, typed_text,
+    Catalog, Clock, DateChange, DateFilter, Folder, InvalidText, MAXIMUM_TEXT_LENGTH,
+    MediaIdentifier, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber,
+    SortOrder, typed_text,
 };
 use crate::storage::annotations::{
-    attach, attached_items, caption_overview, detach, find_operation, insert_operation,
-    keep_caption, selected_captions, selection_refs, set_caption, still_mentioning, undo,
+    attach, attached_items, caption_overview, change_dates, date_range, detach, find_operation,
+    insert_operation, keep_caption, selected_captions, selection_refs, set_caption,
+    still_mentioning, undo,
 };
 use crate::storage::refs::mark_used;
 use crate::storage::selection::select;
@@ -124,6 +126,7 @@ pub enum Action {
     Attach(Vec<RefIdentifier>),
     Detach(Vec<RefIdentifier>),
     Caption { mode: CaptionMode, text: String },
+    ChangeDate(DateChange),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -171,6 +174,8 @@ pub struct SelectionSummary {
     pub item_count: u64,
     pub captioned_count: u64,
     pub common_caption: Option<Annotated>,
+    /// The oldest and newest capture dates.
+    pub date_range: Option<(String, String)>,
     pub ref_count: u64,
     /// The most carried first.
     pub refs: Vec<SummaryRef>,
@@ -525,12 +530,14 @@ impl Annotations {
         let mut refs = selection_refs(&mut transaction, selected).await?;
         let ref_count = refs.len() as u64;
         refs.sort_unstable_by_key(|one| (std::cmp::Reverse(one.item_count), one.number));
+        let date_range = date_range(&mut transaction).await?;
         let never_shared_count = count_never_shared(&mut transaction, selected).await?;
         Ok(SelectionSummary {
             never_shared_count,
             item_count: selected.count,
             captioned_count,
             common_caption,
+            date_range,
             ref_count,
             refs: refs
                 .into_iter()
@@ -563,6 +570,7 @@ impl Annotations {
             Action::Attach(_) => "attach",
             Action::Detach(_) => "detach",
             Action::Caption { .. } => "caption",
+            Action::ChangeDate(_) => "date",
         };
         select(&mut transaction, &selection).await?;
         let operation = insert_operation(
@@ -600,6 +608,9 @@ impl Annotations {
                 result.changed = self
                     .apply_caption(&mut transaction, operation, *mode, text, now)
                     .await?;
+            }
+            Action::ChangeDate(change) => {
+                result.changed = change_dates(&mut transaction, operation, change).await?;
             }
         }
         if result.changed == 0 {

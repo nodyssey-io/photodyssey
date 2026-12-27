@@ -346,3 +346,53 @@ async fn marks_count_as_annotations_in_a_library_annotated_before_them() {
     }
     pool.close().await;
 }
+
+/// Making room for other kinds of operations does not lose what the earlier ones can undo.
+#[tokio::test]
+async fn earlier_operations_can_still_be_undone() {
+    let directory = tempfile::TempDir::new().unwrap();
+    let pool = migrated_with(
+        directory.path(),
+        &[
+            "0001_accounts_and_sessions.sql",
+            "0002_library.sql",
+            "0003_refs.sql",
+            "0004_display.sql",
+            "0005_sharing.sql",
+            "0006_share_ref_texts.sql",
+        ],
+    )
+    .await;
+    for statement in [
+        "INSERT INTO media_items (identifier, content_hash, media_kind, format, width, height,
+             capture_date_uncertain, high_dynamic_range, rendering_version, added_at)
+         VALUES ('item', x'00', 'photo', 'jpeg', 40, 30, 0, 0, 1, 0)",
+        "INSERT INTO operations (number, identifier, account, created_at, kind)
+         VALUES (1, 'operation', 'account', 0, 'caption')",
+        "INSERT INTO operation_captions (operation, media_item, previous, applied)
+         VALUES (1, 'item', 'before', 'after')",
+    ] {
+        sqlx::query(statement).execute(&pool).await.unwrap();
+    }
+    pool.close().await;
+
+    Database::open(directory.path())
+        .await
+        .unwrap()
+        .close()
+        .await;
+    let options =
+        SqliteConnectOptions::new().filename(directory.path().join("photodyssey.sqlite3"));
+    let pool = SqlitePoolOptions::new()
+        .connect_with(options)
+        .await
+        .unwrap();
+    let kept: (String, String) = sqlx::query_as(
+        "SELECT operations.kind, previous FROM operations
+         JOIN operation_captions ON operation = operations.number",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(kept, ("caption".to_owned(), "before".to_owned()));
+}

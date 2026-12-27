@@ -1,0 +1,40 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.input {
+  display: flex;
+  min-height: var(--control-height);
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-input);
+}
+
+.segment {
+  padding: 0 0.1rem;
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.segment[data-focused] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.segment[data-placeholder] {
+  color: var(--color-text-muted);
+}
+
+.segment[data-focused][data-placeholder] {
+  color: var(--color-on-accent);
+}
+
+.input[data-invalid] {
+  border-color: var(--color-error);
+}

@@ -66,6 +66,37 @@ fn offset_in(text: &str) -> Option<i32> {
     (total <= 14 * 60).then_some(sign * total)
 }
 
+/// The furthest a date can be shifted at once.
+const MAXIMUM_SHIFT_MINUTES: i32 = 366 * 24 * 60;
+
+/// A correction of capture dates by an admin.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DateChange {
+    /// Leaves items without a date as they are.
+    Shift { minutes: i32 },
+    /// `2026-07-14T09:30:00`.
+    Set { local: String },
+}
+
+impl DateChange {
+    #[must_use]
+    pub fn shift(minutes: i32) -> Option<Self> {
+        (-MAXIMUM_SHIFT_MINUTES..=MAXIMUM_SHIFT_MINUTES)
+            .contains(&minutes)
+            .then_some(Self::Shift { minutes })
+    }
+
+    /// Accepts dates older than photography, for scanned documents, but none of the future.
+    #[must_use]
+    pub fn set(text: &str) -> Option<Self> {
+        let date = DateTime::strptime("%Y-%m-%dT%H:%M:%S", text).ok()?;
+        let latest_year = Timestamp::now().to_zoned_datetime(TimeZone::UTC).year() + 1;
+        let local = formatted(date);
+        (local == text && (1000..=latest_year).contains(&date.year()))
+            .then_some(Self::Set { local })
+    }
+}
+
 fn formatted(date: DateTime) -> String {
     format!("{}", date.strftime("%Y-%m-%dT%H:%M:%S"))
 }
@@ -191,6 +222,32 @@ mod tests {
             offset_minutes: offset,
             uncertain,
         }
+    }
+
+    #[test]
+    fn a_date_is_set_in_one_exact_form() {
+        let text = "1926-02-28T23:59:59";
+        let expected = DateChange::Set {
+            local: text.to_owned(),
+        };
+        assert_eq!(DateChange::set(text), Some(expected));
+        for text in [
+            "",
+            "2026-07-14",
+            "2026-07-14T09:30",
+            "2026-07-14T09:30:00Z",
+            "2026-7-14T09:30:00",
+            "2026-02-30T09:30:00",
+            "0999-01-01T00:00:00",
+            "2999-01-01T00:00:00",
+        ] {
+            assert_eq!(DateChange::set(text), None, "{text}");
+        }
+        assert_eq!(
+            DateChange::shift(-90),
+            Some(DateChange::Shift { minutes: -90 })
+        );
+        assert_eq!(DateChange::shift(i32::MIN), None);
     }
 
     #[test]

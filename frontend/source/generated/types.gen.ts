@@ -46,6 +46,14 @@ export type CaptionChange = {
 
 export type CaptionMode = 'replace' | 'append' | 'fillEmpty';
 
+/**
+ * Local dates and times of the oldest and newest items.
+ */
+export type CaptureDateRange = {
+    first: string;
+    last: string;
+};
+
 export type CapturePrecision = 'year' | 'month' | 'day' | 'instant';
 
 export type ContentNode = {
@@ -381,6 +389,12 @@ export type MediaAction = {
     kind: 'caption';
     mode: CaptionMode;
     text: string;
+} | {
+    kind: 'shiftDate';
+    minutes: number;
+} | {
+    date: string;
+    kind: 'setDate';
 };
 
 export type MediaDetail = MediaSummary & {
@@ -686,6 +700,7 @@ export type SelectionRef = {
 export type SelectionSummary = {
     captionedCount: number;
     commonCaption: AnnotatedText | null;
+    dateRange: CaptureDateRange | null;
     itemCount: number;
     neverSharedCount: number;
     refCount: number;

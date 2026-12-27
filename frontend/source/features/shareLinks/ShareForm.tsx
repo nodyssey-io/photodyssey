@@ -2,9 +2,9 @@
 
 import { CalendarDate, getLocalTimeZone, today } from '@internationalized/date';
 import { Fragment, useId, useState, type ReactNode } from 'react';
-import { DateField, DateInput, DateSegment, Label } from 'react-aria-components';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
+import { DateField } from '../../components/DateField';
 import { Field } from '../../components/Field';
 import { Notice } from '../../components/Notice';
 import type { ShareLinkChange, ShareOptions } from '../../generated';
@@ -152,19 +152,12 @@ export function ShareForm(properties: ShareFormProps) {
         </label>
         {expires && (
           <DateField
-            className={styles.date ?? ''}
+            label={intl.formatMessage({ id: 'sharing.lastDay' })}
             value={day}
             onChange={setDay}
             minValue={earliest}
             granularity="day"
-          >
-            <Label>
-              <FormattedMessage id="sharing.lastDay" />
-            </Label>
-            <DateInput className={styles.dateInput ?? ''}>
-              {(segment) => <DateSegment segment={segment} className={styles.segment ?? ''} />}
-            </DateInput>
-          </DateField>
+          />
         )}
         {expires && day !== null && dayMissing && (
           <p className={styles.warning} role="alert">

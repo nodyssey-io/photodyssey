@@ -11,7 +11,7 @@ use super::media::{MediaDetail, media_detail, media_identifier};
 use super::refs::ref_identifier;
 use super::shapes::{AnnotatedText, RefLabel};
 use crate::authentication::session::ActiveSession;
-use crate::domain::{DateFilter, MediaIdentifier, OperationIdentifier, RefIdentifier};
+use crate::domain::{DateChange, DateFilter, MediaIdentifier, OperationIdentifier, RefIdentifier};
 use crate::services;
 
 fn media_identifiers(texts: &[String]) -> Result<Vec<MediaIdentifier>, Problem> {
@@ -86,6 +86,14 @@ pub(super) enum MediaAction {
         mode: CaptionMode,
         text: String,
     },
+    /// Later, or earlier when negative. Items without a date are left as they are.
+    ShiftDate {
+        minutes: i32,
+    },
+    /// A local date and time without a zone: `2026-07-14T09:30:00`.
+    SetDate {
+        date: String,
+    },
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -103,6 +111,14 @@ pub(super) struct SelectionRef {
     pub detachable_count: u64,
 }
 
+/// Local dates and times of the oldest and newest items.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct CaptureDateRange {
+    pub first: String,
+    pub last: String,
+}
+
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SelectionSummary {
@@ -111,6 +127,9 @@ pub(super) struct SelectionSummary {
     /// The caption that every item has, if they all have the same.
     #[schema(required = true)]
     pub common_caption: Option<AnnotatedText>,
+    /// Absent when no item has a date.
+    #[schema(required = true)]
+    pub date_range: Option<CaptureDateRange>,
     pub ref_count: u64,
     pub refs: Vec<SelectionRef>,
     pub never_shared_count: u64,
@@ -171,6 +190,12 @@ impl MediaSelection {
     }
 }
 
+fn date_change(change: Option<DateChange>) -> Result<services::Action, Problem> {
+    change
+        .map(services::Action::ChangeDate)
+        .ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))
+}
+
 impl MediaAction {
     fn parsed(self) -> Result<services::Action, Problem> {
         Ok(match self {
@@ -184,6 +209,8 @@ impl MediaAction {
                 },
                 text,
             },
+            Self::ShiftDate { minutes } => date_change(DateChange::shift(minutes))?,
+            Self::SetDate { date } => date_change(DateChange::set(&date))?,
         })
     }
 }
@@ -242,6 +269,9 @@ pub(super) async fn summarize_selection(
         item_count: summary.item_count,
         captioned_count: summary.captioned_count,
         common_caption: summary.common_caption.map(Into::into),
+        date_range: summary
+            .date_range
+            .map(|(first, last)| CaptureDateRange { first, last }),
         ref_count: summary.ref_count,
         refs: summary
             .refs

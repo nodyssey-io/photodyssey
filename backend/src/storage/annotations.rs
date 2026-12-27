@@ -7,7 +7,7 @@ use sqlx::{AssertSqlSafe, Row as _, SqliteConnection};
 
 use super::selection::Selected;
 use super::{Database, StorageError};
-use crate::domain::RefNumber;
+use crate::domain::{DateChange, RefNumber};
 
 /// How an item carries a ref.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -305,6 +305,83 @@ pub(crate) async fn keep_caption(
     Ok(())
 }
 
+/// Changes the capture dates of the selected items, and keeps what they were. The recorded
+/// offset is dropped: it belonged to the date that was wrong. Returns the number of items
+/// changed.
+pub(crate) async fn change_dates(
+    connection: &mut SqliteConnection,
+    operation: i64,
+    change: &DateChange,
+) -> Result<u64, StorageError> {
+    let applied = match change {
+        DateChange::Shift { .. } => {
+            "strftime('%Y-%m-%dT%H:%M:%S', media_items.captured_at_local, ?2)"
+        }
+        DateChange::Set { .. } => "?2",
+    };
+    let value = match change {
+        DateChange::Shift { minutes } => format!("{minutes:+} minutes"),
+        DateChange::Set { local } => local.clone(),
+    };
+    let sql = format!(
+        "INSERT INTO operation_dates (operation, media_item, previous, previous_offset,
+             previous_precision, previous_origin, previous_uncertain, applied)
+         SELECT ?1, media_items.identifier, captured_at_local, capture_offset_minutes,
+                capture_precision, capture_date_origin, capture_date_uncertain, {applied}
+         FROM temp.selection CROSS JOIN media_items
+           ON media_items.identifier = selection.media_item
+         WHERE {applied} IS NOT captured_at_local AND {applied} IS NOT NULL"
+    );
+    sqlx::query(AssertSqlSafe(sql))
+        .bind(operation)
+        .bind(value)
+        .execute(&mut *connection)
+        .await?;
+    let changed = sqlx::query!(
+        "UPDATE media_items
+         SET captured_at_local = done.applied, capture_day = substr(done.applied, 1, 10),
+             capture_offset_minutes = NULL, capture_precision = 'instant',
+             capture_date_origin = 'manual', capture_date_uncertain = 0
+         FROM operation_dates AS done
+         WHERE done.operation = ? AND done.media_item = media_items.identifier",
+        operation
+    )
+    .execute(&mut *connection)
+    .await?;
+    Ok(changed.rows_affected())
+}
+
+/// Gives back the dates an operation replaced, where they are still as it left them. Returns
+/// the number of items changed back, and of items left alone.
+async fn undo_dates(
+    connection: &mut SqliteConnection,
+    operation: i64,
+) -> Result<(u64, u64), StorageError> {
+    let concerned = sqlx::query_scalar!(
+        r#"SELECT COUNT(*) AS "count!: i64" FROM operation_dates WHERE operation = ?"#,
+        operation
+    )
+    .fetch_one(&mut *connection)
+    .await?
+    .unsigned_abs();
+    let changed = sqlx::query!(
+        "UPDATE media_items
+         SET captured_at_local = done.previous, capture_day = substr(done.previous, 1, 10),
+             capture_offset_minutes = done.previous_offset,
+             capture_precision = done.previous_precision,
+             capture_date_origin = done.previous_origin,
+             capture_date_uncertain = done.previous_uncertain
+         FROM operation_dates AS done
+         WHERE done.operation = ? AND done.media_item = media_items.identifier
+           AND media_items.captured_at_local IS done.applied",
+        operation
+    )
+    .execute(&mut *connection)
+    .await?
+    .rows_affected();
+    Ok((changed, concerned - changed))
+}
+
 /// Gives the caption and the refs attached by hand of an item that lost its last file to the
 /// item that has its content now, so that they are not collected with it.
 pub(crate) async fn move_annotations(
@@ -348,6 +425,22 @@ pub(crate) async fn move_annotations(
         .execute(&mut *connection)
         .await?;
 
+    sqlx::query!(
+        "UPDATE media_items
+         SET captured_at_local = source.captured_at_local, capture_day = source.capture_day,
+             capture_offset_minutes = source.capture_offset_minutes,
+             capture_precision = source.capture_precision, capture_date_origin = 'manual',
+             capture_date_uncertain = source.capture_date_uncertain
+         FROM media_items AS source
+         WHERE media_items.identifier = ? AND source.identifier = ?
+           AND source.capture_date_origin = 'manual'
+           AND media_items.capture_date_origin IS NOT 'manual'",
+        to,
+        from
+    )
+    .execute(&mut *connection)
+    .await?;
+
     // The item stays until it is collected: undoing an older operation must not give it
     // anything back.
     sqlx::query!(
@@ -357,6 +450,9 @@ pub(crate) async fn move_annotations(
     .execute(&mut *connection)
     .await?;
     sqlx::query!("DELETE FROM operation_captions WHERE media_item = ?", from)
+        .execute(&mut *connection)
+        .await?;
+    sqlx::query!("DELETE FROM operation_dates WHERE media_item = ?", from)
         .execute(&mut *connection)
         .await?;
     sqlx::query!(
@@ -502,7 +598,22 @@ pub(crate) async fn undo(
         set_caption(connection, &row.media_item, &row.previous, &refs, now).await?;
         changed += 1;
     }
-    Ok((changed, skipped))
+    let dates = undo_dates(connection, operation).await?;
+    Ok((changed + dates.0, skipped + dates.1))
+}
+
+/// The oldest and newest capture dates of the selected items; none when none has a date.
+pub(crate) async fn date_range(
+    connection: &mut SqliteConnection,
+) -> Result<Option<(String, String)>, StorageError> {
+    let (first, last): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT MIN(captured_at_local), MAX(captured_at_local)
+         FROM temp.selection CROSS JOIN media_items
+           ON media_items.identifier = selection.media_item",
+    )
+    .fetch_one(&mut *connection)
+    .await?;
+    Ok(first.zip(last))
 }
 
 /// The number of selected items with a caption, and the caption they all have, if any,

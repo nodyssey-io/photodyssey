@@ -4341,6 +4341,22 @@
           "fillEmpty"
         ]
       },
+      "CaptureDateRange": {
+        "type": "object",
+        "description": "Local dates and times of the oldest and newest items.",
+        "required": [
+          "first",
+          "last"
+        ],
+        "properties": {
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          }
+        }
+      },
       "CapturePrecision": {
         "type": "string",
         "enum": [
@@ -5744,6 +5760,45 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "Later, or earlier when negative. Items without a date are left as they are.",
+            "required": [
+              "minutes",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "shiftDate"
+                ]
+              },
+              "minutes": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A local date and time without a zone: `2026-07-14T09:30:00`.",
+            "required": [
+              "date",
+              "kind"
+            ],
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "setDate"
+                ]
+              }
+            }
           }
         ]
       },
@@ -6908,6 +6963,7 @@
           "itemCount",
           "captionedCount",
           "commonCaption",
+          "dateRange",
           "refCount",
           "refs",
           "neverSharedCount"
@@ -6923,6 +6979,17 @@
               {
                 "$ref": "#/components/schemas/AnnotatedText",
                 "description": "The caption that every item has, if they all have the same."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dateRange": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CaptureDateRange",
+                "description": "Absent when no item has a date."
               },
               {
                 "type": "null"

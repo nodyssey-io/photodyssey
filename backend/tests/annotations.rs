@@ -1280,6 +1280,82 @@ async fn operations_on_a_selection_can_be_undone() {
 }
 
 #[tokio::test]
+async fn capture_dates_are_shifted_set_and_given_back() {
+    let fixture = Fixture::three().await;
+    let date =
+        async |photo: usize| fixture.media(&fixture.photos[photo]).await["capturedAtLocal"].clone();
+
+    let shifted = fixture
+        .apply(&[0, 1, 2], json!({ "kind": "shiftDate", "minutes": -600 }))
+        .await;
+    // The one without a date is left as it is.
+    assert_eq!(shifted["changedCount"], 2);
+    assert_eq!(date(0).await, "2026-07-13T23:30:00");
+    assert_eq!(date(1).await, "2026-06-13T23:30:00");
+    assert_eq!(date(2).await, Value::Null);
+    assert_eq!(fixture.total("date=2026-07-13").await, 1);
+
+    let set = json!({ "kind": "setDate", "date": "1987-07-14T09:30:05" });
+    let dated = fixture.apply(&[0, 2], set.clone()).await;
+    assert_eq!(dated["changedCount"], 2);
+    assert_eq!(date(2).await, "1987-07-14T09:30:05");
+    assert_eq!(fixture.total("date=undated").await, 0);
+    assert_eq!(fixture.apply(&[0, 2], set).await["identifier"], Value::Null);
+    let selection = json!({ "selection": { "kind": "list", "identifiers": fixture.photos } });
+    assert_eq!(
+        fixture.post("/selection-summaries", &selection).await["dateRange"],
+        json!({ "first": "1987-07-14T09:30:05", "last": "2026-06-13T23:30:00" })
+    );
+
+    // The first photo was changed since: it is left alone.
+    assert_eq!(
+        fixture.undo(&shifted).await,
+        json!({ "changedCount": 1, "skippedCount": 1 })
+    );
+    assert_eq!(date(1).await, "2026-06-14T09:30:00");
+    fixture.undo(&dated).await;
+    assert_eq!(date(0).await, "2026-07-13T23:30:00");
+    assert_eq!(date(2).await, Value::Null);
+    assert_eq!(fixture.total("date=undated").await, 1);
+
+    for action in [
+        json!({ "kind": "setDate", "date": "2026-02-30T09:30:00" }),
+        json!({ "kind": "shiftDate", "minutes": 100_000_000 }),
+    ] {
+        let body = json!({
+            "selection": { "kind": "list", "identifiers": fixture.photos }, "action": action,
+        });
+        fixture
+            .refused(
+                Method::POST,
+                "/media-operations",
+                body,
+                400,
+                "malformed_request",
+            )
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn a_date_set_by_hand_survives_a_change_of_the_file() {
+    let fixture = Fixture::three().await;
+    let set = json!({ "kind": "setDate", "date": "1987-07-14T09:30:00" });
+    fixture.apply(&[0, 1], set).await;
+    let sources = fixture.get("/source-directories").await.to_string();
+    assert!(sources.contains("\"annotatedItemCount\":2"), "{sources}");
+    // One gets a content never seen, the other the content of an item known already.
+    fixture.write("a.jpg", 200, Some(3), &[]);
+    fixture.overwrite("b.jpg", "c.jpg");
+    fixture.rescan().await;
+
+    for photo in [0, 2] {
+        let detail = fixture.media(&fixture.photos[photo]).await;
+        assert_eq!(detail["capturedAtLocal"], "1987-07-14T09:30:00", "{photo}");
+    }
+}
+
+#[tokio::test]
 async fn operations_are_refused_as_a_whole() {
     let fixture = Fixture::three().await;
     let ann = fixture.create("Person", "Ann", None).await;

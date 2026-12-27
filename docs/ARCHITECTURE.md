@@ -146,7 +146,7 @@ Annotating means attaching refs and writing a caption, on one photo or many. A l
 
 ### 3.6 Dates
 
-Cameras record local time, often without a zone. A photo stores `captured_at_local` (never converted), an optional `capture_offset_minutes`, a `capture_date_precision` (`year`, `month`, `day`, `instant`, for scans) and a `capture_date_origin` (`metadata`, `manual`). A manual correction keeps the original value and never touches the file. Photos without a date have their own "Undated" entry in the date tree. The file modification date is not used silently as a capture date.
+Cameras record local time, often without a zone. A photo stores `captured_at_local` (never converted), an optional `capture_offset_minutes`, a `capture_date_precision` (`year`, `month`, `day`, `instant`, for scans) and a `capture_date_origin` (`metadata`, `manual`). A manual correction never touches the file. It is a mass operation like the others, on one photo or a selection: the date is shifted by hours and minutes (photos without a date are left alone), or replaced by one date and time for all. It drops the recorded offset, which belonged to the wrong date, can be undone, and survives a new reading of the file, whose own metadata stays in the stored JSON. A photo dated by hand counts as annotated. Photos without a date have their own "Undated" entry in the date tree. The file modification date is not used silently as a capture date.
 
 ## 4. Technology choices
 
@@ -539,6 +539,8 @@ Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an
 **Emptying the selection** in the grid: Escape, a click in the grid beside the photos, or a click in the ref header outside its controls.
 
 **With nothing selected**, the right panel describes the view itself: number of photos, dates, and the refs they carry with their counts, each of which goes deeper.
+
+**Capture date**: "Change the date" in the right panel, for one photo or a selection, opens a dialog that adds time, subtracts time, or sets the date and time. A photo without a date can only be given one.
 
 **Notices** of successful operations disappear after a few seconds; failures stay until closed.
 

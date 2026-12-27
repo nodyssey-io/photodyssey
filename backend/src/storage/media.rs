@@ -383,7 +383,7 @@ pub(super) async fn media_detail_in(
     }))
 }
 
-/// Inserts an item, or replaces what was known of its content.
+/// Inserts an item, or replaces what was known of its content, except a date set by hand.
 async fn save_item(
     transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     target: &str,
@@ -419,9 +419,19 @@ async fn save_item(
              ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
          ON CONFLICT (identifier) DO UPDATE SET
              content_hash = ?2, media_kind = ?3, format = ?4, width = ?5, height = ?6,
-             duration_seconds = ?7, captured_at_local = ?8, capture_day = ?9,
-             capture_offset_minutes = ?10, capture_precision = ?11,
-             capture_date_origin = ?12, capture_date_uncertain = ?13,
+             duration_seconds = ?7,
+             captured_at_local = CASE capture_date_origin WHEN 'manual'
+                 THEN captured_at_local ELSE ?8 END,
+             capture_day = CASE capture_date_origin WHEN 'manual'
+                 THEN capture_day ELSE ?9 END,
+             capture_offset_minutes = CASE capture_date_origin WHEN 'manual'
+                 THEN capture_offset_minutes ELSE ?10 END,
+             capture_precision = CASE capture_date_origin WHEN 'manual'
+                 THEN capture_precision ELSE ?11 END,
+             capture_date_uncertain = CASE capture_date_origin WHEN 'manual'
+                 THEN capture_date_uncertain ELSE ?13 END,
+             capture_date_origin = CASE capture_date_origin WHEN 'manual'
+                 THEN 'manual' ELSE ?12 END,
              high_dynamic_range = ?14, motion_offset = ?15, motion_length = ?16,
              camera = ?17, lens = ?18, exposure_time_seconds = ?19, aperture = ?20,
              sensitivity = ?21, focal_length_millimetres = ?22, latitude = ?23,

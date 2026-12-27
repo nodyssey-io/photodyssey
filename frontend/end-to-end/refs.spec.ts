@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, message, signIn, test as base } from './fixtures';
+import type { Page } from '@playwright/test';
+import { expect, message, signIn, test as base, type Language } from './fixtures';
 import { startServer } from './server';
 
 const PHOTOS = ['red', 'green', 'blue'];
@@ -35,14 +36,8 @@ const test = base.extend<{ photoDirectory: string }>({
   },
 });
 
-test('photos are attached to a new ref, captioned, filtered, and the attaching undone', async ({
-  page,
-  language,
-  photoDirectory,
-  isMobile,
-}) => {
-  // The phone's way through the same actions is covered by the library tests.
-  test.skip(isMobile, 'Uses the keyboard');
+/** Signs in, adds the photos and waits for them to be in the grid. */
+async function openLibrary(page: Page, language: Language, photoDirectory: string) {
   await page.goto('/');
   await signIn(page, language);
   await expect(page.getByText(message(language, 'library.empty'))).toBeVisible();
@@ -61,6 +56,18 @@ test('photos are attached to a new ref, captioned, filtered, and the attaching u
     await page.reload();
     await expect(cells).toHaveCount(PHOTOS.length, { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
+  return cells;
+}
+
+test('photos are attached to a new ref, captioned, filtered, and the attaching undone', async ({
+  page,
+  language,
+  photoDirectory,
+  isMobile,
+}) => {
+  // The phone's way through the same actions is covered by the library tests.
+  test.skip(isMobile, 'Uses the keyboard');
+  const cells = await openLibrary(page, language, photoDirectory);
 
   // Attach a ref created on the way to two of the three photos.
   await cells.nth(0).click();
@@ -133,4 +140,41 @@ test('photos are attached to a new ref, captioned, filtered, and the attaching u
   await page.reload();
   await expect(page.getByRole('button', { name: newest })).toBeVisible();
   await expect.poll(dates).toEqual([...ascending].reverse());
+});
+
+test('the date of photos is shifted, chosen, and given back', async ({
+  page,
+  language,
+  photoDirectory,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Uses the panel beside the grid');
+  const cells = await openLibrary(page, language, photoDirectory);
+  const change = page.getByRole('button', { name: message(language, 'captureDate.change') });
+  const dialog = page.getByRole('dialog');
+  const panel = page.getByRole('complementary').last();
+
+  // The newest two, of 12 and 11 July at noon, go back by a day and a half.
+  await cells.nth(0).click();
+  await cells.nth(1).click({ modifiers: ['Shift'] });
+  await change.click();
+  await dialog.getByRole('radio', { name: message(language, 'captureDate.earlier') }).check();
+  await dialog.getByRole('textbox', { name: message(language, 'captureDate.hours') }).fill('35');
+  await dialog.getByRole('textbox', { name: message(language, 'captureDate.minutes') }).fill('60');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(panel).toContainText(language === 'fr' ? '10–11 juillet 2026' : '10 – 11 July 2026');
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(panel).toContainText(language === 'fr' ? '11–12 juillet 2026' : '11 – 12 July 2026');
+
+  // Another year for one of them, which stays selected.
+  await cells.nth(0).click();
+  await change.click();
+  await dialog.getByRole('radio', { name: message(language, 'captureDate.set') }).check();
+  await dialog.locator('[data-type="year"]').click();
+  await page.keyboard.type('1987');
+  await dialog.locator('button[type="submit"]').click();
+  await expect(dialog).toBeHidden();
+  await expect(panel).toContainText(language === 'fr' ? '12 juillet 1987' : '12 July 1987');
 });

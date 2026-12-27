@@ -8,6 +8,7 @@ import { openCaption } from '../captions/captionEditing';
 import { captionKey } from '../captions/saveCaption';
 import type { RefEntry } from '../../generated';
 import { mediaItemQuery } from '../library/api';
+import { CaptureDateDialog } from '../library/CaptureDateDialog';
 import { ShareDialog } from '../shareLinks/ShareDialog';
 import { commandForKey, isTypingTarget } from '../library/keyboard';
 import type { AnnotationCommands, AnnotationTarget } from './annotationCommands';
@@ -23,6 +24,7 @@ import { useAccountIdentifier } from './useAccount';
 type Open =
   | { kind: 'attach'; target: AnnotationTarget }
   | { kind: 'caption'; target: AnnotationTarget }
+  | { kind: 'date'; target: AnnotationTarget; current: string | null }
   | { kind: 'one'; identifier: string }
   | { kind: 'createRef'; initial: NewRef }
   | { kind: 'editRef' | 'mergeRef' | 'deleteRef' | 'shareRef'; refNode: RefEntry }
@@ -48,6 +50,9 @@ export function useAnnotations() {
       },
       writeCaption: (target) => {
         setOpen({ kind: 'caption', target });
+      },
+      changeDate: (target, current) => {
+        setOpen({ kind: 'date', target, current });
       },
       showCaption: (identifier) => {
         setOpen({ kind: 'one', identifier });
@@ -106,6 +111,9 @@ export function useAnnotations() {
     <>
       {open?.kind === 'attach' && <AttachDialog target={open.target} onClose={close} />}
       {open?.kind === 'caption' && <BulkCaptionDialog target={open.target} onClose={close} />}
+      {open?.kind === 'date' && (
+        <CaptureDateDialog target={open.target} current={open.current} onClose={close} />
+      )}
       {open?.kind === 'one' && <CaptionDialog identifier={open.identifier} onClose={close} />}
       {open?.kind === 'shareRef' && <ShareDialog refNode={open.refNode} onClose={close} />}
       {open?.kind === 'createRef' && <CreateRefDialog initial={open.initial} onClose={close} />}

@@ -11,13 +11,14 @@ import { captionKey } from '../captions/saveCaption';
 import { useAnnotationCommands } from '../refs/annotationCommands';
 import { MediaRefs } from '../refs/MediaRefs';
 import { MediaSharingSection } from '../shareLinks/MediaSharingSection';
+import { selectionSummaryQuery } from '../refs/api';
 import { SelectionRefs } from '../refs/SelectionRefs';
 import { useAccountIdentifier } from '../refs/useAccount';
 import { ViewSummary, type ShownView } from '../refs/ViewSummary';
 import { mediaItemQuery, originalAddress } from './api';
 import styles from './InformationPanel.module.css';
 import { MediaFacts } from './MediaFacts';
-import type { Subject } from './subject';
+import { targetOf, type Subject } from './subject';
 import { useDateRange } from './useDateRange';
 
 export function InformationPanel({
@@ -29,7 +30,6 @@ export function InformationPanel({
   view?: ShownView | undefined;
 }) {
   const { numbers } = useLocalization();
-  const formatRange = useDateRange();
   const commands = useAnnotationCommands();
   const account = useAccountIdentifier();
   // Text typed for another photo, and not saved, is not forgotten.
@@ -84,9 +84,37 @@ export function InformationPanel({
           values={{ count: subject.count, formattedCount: numbers.integer(subject.count) }}
         />
       </p>
-      {subject.range && <p>{formatRange(subject.range.first, subject.range.last)}</p>}
+      <SelectionDates subject={subject} />
       <SelectionRefs target={subject.target} />
     </div>
+  );
+}
+
+function ChangeDateButton({ onPress }: { onPress: () => void }) {
+  return (
+    <div>
+      <Button onPress={onPress}>
+        <FormattedMessage id="captureDate.change" />
+      </Button>
+    </div>
+  );
+}
+
+function SelectionDates({ subject }: { subject: Extract<Subject, { kind: 'several' }> }) {
+  const formatRange = useDateRange();
+  const commands = useAnnotationCommands();
+  const summary = useQuery(selectionSummaryQuery(subject.target.selection));
+  // What is known of the selection dates from when it was made: the dates may have changed.
+  const range = summary.data ? summary.data.dateRange : subject.range;
+  return (
+    <section>
+      {range && <p>{formatRange(range.first, range.last)}</p>}
+      <ChangeDateButton
+        onPress={() => {
+          commands.changeDate(subject.target, null);
+        }}
+      />
+    </section>
   );
 }
 
@@ -104,6 +132,7 @@ function ItemInformation({ identifier }: { identifier: string }) {
 
 function Detail({ item }: { item: MediaDetail }) {
   const { numbers } = useLocalization();
+  const commands = useAnnotationCommands();
   const hasOriginal = item.files.some((file) => file.status === 'present');
 
   // A ref says it already.
@@ -120,6 +149,14 @@ function Detail({ item }: { item: MediaDetail }) {
           camera: carries('Camera') ? null : item.camera,
           lens: carries('Lens') ? null : item.lens,
         }}
+        dateAction={
+          <ChangeDateButton
+            onPress={() => {
+              const target = targetOf({ kind: 'one', identifier: item.identifier });
+              if (target) commands.changeDate(target, item.capturedAtLocal);
+            }}
+          />
+        }
       />
       <h3>
         <FormattedMessage id="information.files" />
