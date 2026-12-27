@@ -252,10 +252,12 @@ export function LibraryScreen() {
 
   const handleKey = (event: ReactKeyboardEvent) => {
     const target = event.target as HTMLElement;
-    // Dialogs and popovers pass their events on; the ref header has controls of its own.
-    if (!event.currentTarget.contains(target) || target.closest('[data-no-shortcuts]')) return;
+    // Dialogs and popovers pass their events on.
+    if (!event.currentTarget.contains(target)) return;
     const command = commandForKey(event, view, isTypingTarget(target));
     if (!command || command.kind === 'undo') return;
+    // The ref header has controls of its own: only Escape acts there.
+    if (command.kind !== 'back' && target.closest('[data-no-shortcuts]')) return;
     if (!target.closest('[data-photo-surface]')) {
       // On a button of the photo area, the keys that press or leave it keep their role.
       if (['open', 'toggleScreen', 'togglePanels'].includes(command.kind)) return;
@@ -266,6 +268,19 @@ export function LibraryScreen() {
     event.stopPropagation();
     run(command);
   };
+
+  // A click on something that takes no focus leaves it nowhere: Escape still empties the selection.
+  useEffect(() => {
+    if (view !== 'grid') return;
+    const listen = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.target === document.body) setSelection(EMPTY_SELECTION);
+    };
+    window.addEventListener('keydown', listen);
+    return () => {
+      window.removeEventListener('keydown', listen);
+    };
+  });
 
   // What a viewer over the whole window hides is out of reach too.
   const covered = view === 'screen' || (narrow && view === 'photo');
@@ -386,6 +401,9 @@ export function LibraryScreen() {
                   changePreferences({ refHeader: !folded });
                 }}
                 selectedPhoto={selectedPhoto}
+                onClearSelection={() => {
+                  setSelection(EMPTY_SELECTION);
+                }}
                 onDeleted={(identifier) => {
                   step(removeRefStep(filter, identifier), true);
                 }}
@@ -449,6 +467,9 @@ export function LibraryScreen() {
                       actions.open(position, item, false);
                     }}
                     onLongPress={actions.longPress}
+                    onClearSelection={() => {
+                      setSelection(EMPTY_SELECTION);
+                    }}
                   />
                 </div>
               )}

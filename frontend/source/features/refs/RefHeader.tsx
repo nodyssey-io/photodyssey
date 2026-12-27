@@ -29,6 +29,7 @@ interface RefHeaderProps {
   selectedPhoto: Cover | null;
   onDeleted: (identifier: string) => void;
   onMerged: (identifier: string, into: string) => void;
+  onClearSelection: () => void;
 }
 
 export function RefHeader(properties: RefHeaderProps) {
@@ -45,6 +46,7 @@ function Header({
   selectedPhoto,
   onDeleted,
   onMerged,
+  onClearSelection,
 }: RefHeaderProps & { refNode: RefDetail }) {
   const intl = useIntl();
   const { find, nameOf } = useRefTypes();
@@ -64,10 +66,20 @@ function Header({
   ] as const;
 
   return (
+    // Escape does the same from the keyboard.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <section
       className={styles.header}
       aria-label={intl.formatMessage({ id: 'header.label' }, { name: refNode.name })}
       data-no-shortcuts
+      onClick={(event) => {
+        const target = event.target as HTMLElement;
+        // Dialogs and menus pass their clicks on; controls and selected text keep their role.
+        if (!event.currentTarget.contains(target)) return;
+        if (target.closest('a, button, input, [role="button"], [role="link"]')) return;
+        if (window.getSelection()?.isCollapsed === false) return;
+        onClearSelection();
+      }}
     >
       <div className={styles.line}>
         <RefIcon icon={type?.icon ?? 'tag'} color={type?.color ?? 'gray'} />

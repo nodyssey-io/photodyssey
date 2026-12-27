@@ -81,6 +81,7 @@ interface GridProps {
   onOpen: (index: number, item: MediaSummary) => void;
   /** Returns how to take the long press back, should the finger turn out not to have been held. */
   onLongPress: (index: number, item: MediaSummary) => () => void;
+  onClearSelection?: (() => void) | undefined;
   /** False where photos are only looked at. */
   selectable?: boolean;
 }
@@ -453,6 +454,8 @@ export const Grid = memo(function Grid(properties: GridProps) {
   const height = physicalHeight(extent);
   return (
     <div className={styles.grid}>
+      {/* Escape does what a click beside the photos does. */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events */}
       <div
         ref={scroller}
         className={styles.scroller}
@@ -475,6 +478,14 @@ export const Grid = memo(function Grid(properties: GridProps) {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
+        onClick={(event) => {
+          // Beside the photos: nothing is selected any more. Not on the scrollbar.
+          const beside =
+            !(event.target as HTMLElement).closest('[data-index]') &&
+            !(event.shiftKey || event.metaKey || event.ctrlKey) &&
+            event.nativeEvent.offsetX <= event.currentTarget.clientWidth;
+          if (beside && !ignoreClick.current) properties.onClearSelection?.();
+        }}
         onContextMenu={(event) => {
           if (lastPointerType.current === 'touch') event.preventDefault();
         }}

@@ -105,6 +105,23 @@ test('photos are attached to a new ref, captioned, filtered, and the attaching u
   await page.keyboard.press('ControlOrMeta+z');
   await expect(cells).toHaveCount(2);
 
+  // The selection is emptied by Escape, a click beside the photos, or one on the ref header.
+  const selected = page.getByTestId('grid').getByRole('option', { selected: true });
+  const header = page.getByRole('region', { name: /Summer/ });
+  await cells.nth(0).click();
+  await expect(selected).toHaveCount(1);
+  await header.getByRole('heading', { name: 'Summer' }).click();
+  await expect(selected).toHaveCount(0);
+  await cells.nth(0).click();
+  const grid = page.getByTestId('grid');
+  const box = await grid.boundingBox();
+  await grid.click({ position: { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) - 10 } });
+  await expect(selected).toHaveCount(0);
+  await cells.nth(0).click();
+  await header.locator('button[aria-expanded]').focus();
+  await page.keyboard.press('Escape');
+  await expect(selected).toHaveCount(0);
+
   // An album is shown oldest first; the other way round is remembered for it.
   const dates = () =>
     cells.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label') ?? ''));

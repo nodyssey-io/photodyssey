@@ -536,6 +536,8 @@ Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an
 
 **Creating refs** never changes the view: a new ref is empty, and going to it would lose the context. `N` opens the creation dialog, which can stay open to add several refs of the same type under the same parent. Creating from `R` offers the type and an optional parent.
 
+**Emptying the selection** in the grid: Escape, a click in the grid beside the photos, or a click in the ref header outside its controls.
+
 **With nothing selected**, the right panel describes the view itself: number of photos, dates, and the refs they carry with their counts, each of which goes deeper.
 
 **Notices** of successful operations disappear after a few seconds; failures stay until closed.
