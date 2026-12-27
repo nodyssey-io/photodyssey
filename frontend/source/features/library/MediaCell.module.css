@@ -133,6 +133,30 @@
   content: '';
 }
 
+/* A thin red crossed circle: the original is gone. Over the top left corner. */
+.absent {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid #ff453a;
+  border-radius: 50%;
+  background: linear-gradient(
+    -45deg,
+    transparent calc(50% - 0.75px),
+    #ff453a calc(50% - 0.75px),
+    #ff453a calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+}
+
+/* The check mark of the selection has that corner. */
+.selected .absent {
+  left: 2rem;
+}
+
 .play {
   border-block: 0.28rem solid transparent;
   border-inline-start: 0.45rem solid currentcolor;

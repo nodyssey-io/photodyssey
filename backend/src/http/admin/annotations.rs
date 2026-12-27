@@ -52,6 +52,8 @@ pub(super) enum MediaSelection {
         #[schema(value_type = Vec<uuid::Uuid>)]
         refs: Vec<String>,
         direct: bool,
+        #[serde(default)]
+        missing: bool,
         #[schema(value_type = Vec<uuid::Uuid>)]
         excluded: Vec<String>,
     },
@@ -152,6 +154,7 @@ impl MediaSelection {
                 folder,
                 refs,
                 direct,
+                missing,
                 excluded,
             } => services::ItemSelection::Filter {
                 filter: services::Filter {
@@ -160,6 +163,7 @@ impl MediaSelection {
                     folder: super::media::folder(folder.as_deref())?,
                     refs: ref_identifiers(refs)?,
                     direct: *direct,
+                    missing: *missing,
                 },
                 excluded: media_identifiers(excluded)?,
             },

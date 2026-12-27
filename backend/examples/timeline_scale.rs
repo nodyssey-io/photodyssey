@@ -253,6 +253,7 @@ async fn time_refs(
     let month = MonthKey::parse("2026-07").ok_or("month")?;
     let filter = |refs: &[RefIdentifier], date: &str, direct| Filter {
         folder: None,
+        missing: false,
         date: DateFilter::parse((!date.is_empty()).then_some(date)).unwrap_or(DateFilter::All),
         refs: refs.to_vec(),
         direct,
@@ -378,6 +379,7 @@ async fn time_guests(
     let large = identifier_of(directory, 1).await?;
     let everything = Filter {
         folder: None,
+        missing: false,
         date: DateFilter::All,
         refs: vec![large],
         direct: false,
@@ -449,6 +451,7 @@ async fn time_guest_routes(database: &Database, scope: &GuestScope) -> Result<()
     let types = timed!("ref types", guests.ref_types(scope));
     let all = Filter {
         folder: None,
+        missing: false,
         date: DateFilter::All,
         refs: Vec::new(),
         direct: false,

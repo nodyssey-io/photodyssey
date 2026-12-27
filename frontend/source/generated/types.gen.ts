@@ -451,6 +451,7 @@ export type MediaSelection = {
     excluded: Array<string>;
     folder?: string | null;
     kind: 'filter';
+    missing?: boolean;
     refs: Array<string>;
 };
 
@@ -841,6 +842,10 @@ export type TimelineItem = MediaSummary & {
      * The types that only the parents of its refs have.
      */
     inheritedRefTypes: Array<string>;
+    /**
+     * Its original is found nowhere.
+     */
+    missing: boolean;
     /**
      * The types of the refs it carries.
      */
@@ -1561,6 +1566,10 @@ export type GetRefCountsData = {
          * with a file there.
          */
         folder?: string;
+        /**
+         * Only the items whose original is found nowhere.
+         */
+        missing?: boolean;
     };
     url: '/api/admin/refs/{identifier}/counts';
 };
@@ -2017,6 +2026,10 @@ export type GetTimelineData = {
          */
         folder?: string;
         /**
+         * Only the items whose original is found nowhere.
+         */
+        missing?: boolean;
+        /**
          * Newest first without it. Items without a date come last in both orders.
          */
         order?: SortOrder;
@@ -2069,6 +2082,10 @@ export type GetTimelineMonthData = {
          * with a file there.
          */
         folder?: string;
+        /**
+         * Only the items whose original is found nowhere.
+         */
+        missing?: boolean;
         /**
          * Newest first without it. Items without a date come last in both orders.
          */

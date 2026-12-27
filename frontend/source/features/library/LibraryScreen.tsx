@@ -44,6 +44,7 @@ import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
 import { AdminNavigationPanel } from './AdminNavigationPanel';
 import { AnomalyControls } from './AnomalyControls';
+import { MissingToggle } from './MissingToggle';
 import { EMPTY_SELECTION, isSelected, selectOnly } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
@@ -337,6 +338,12 @@ export function LibraryScreen() {
                         threshold={anomalyThreshold}
                         narrow={narrow}
                         onChange={changePreferences}
+                      />
+                      <MissingToggle
+                        enabled={filter.missing === true}
+                        onChange={(missing) => {
+                          step({ ...filter, missing });
+                        }}
                       />
                     </>
                   )

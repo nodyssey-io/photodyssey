@@ -285,6 +285,7 @@ async fn dates_and_timeline() {
             "imageVersion",
             "inheritedRefTypes",
             "mediaKind",
+            "missing",
             "placeholder",
             "refTypes",
             "width",
@@ -563,4 +564,47 @@ async fn photos_are_browsed_by_folder() {
 
     let refused = fixture.get(&format!("/timeline?folder={folder}/..")).await;
     assert_eq!(refused.status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn photos_without_their_original_are_marked_and_filtered() {
+    let (fixture, source) = Fixture::with_photos().await;
+    std::fs::remove_file(fixture.root.path().join("photos/b.jpg")).unwrap();
+    let scan = fixture
+        .call(
+            Method::POST,
+            &format!("/source-directories/{source}/scan"),
+            None,
+        )
+        .await;
+    assert!(scan.status.is_success(), "{}", scan.text);
+    fixture.settle().await;
+
+    let month = fixture.ok("/timeline/2026-07").await;
+    let marks: Vec<bool> = month["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["missing"].as_bool().unwrap())
+        .collect();
+    // Newest first: `a`, then `b`.
+    assert_eq!(marks, [false, true]);
+
+    let timeline = fixture.ok("/timeline?missing=true").await;
+    assert_eq!(timeline["totalCount"], 1);
+    let only = fixture.ok("/timeline/2026-07?missing=true").await;
+    assert_eq!(only["items"].as_array().unwrap().len(), 1);
+    assert_eq!(only["items"][0]["missing"], true);
+
+    let summary = fixture
+        .call(
+            Method::POST,
+            "/selection-summaries",
+            Some(&json!({ "selection": {
+                "kind": "filter", "date": null, "folder": null,
+                "refs": [], "direct": false, "missing": true, "excluded": [],
+            } })),
+        )
+        .await;
+    assert_eq!(summary.json()["itemCount"], 1, "{}", summary.text);
 }

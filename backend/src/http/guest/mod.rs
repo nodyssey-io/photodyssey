@@ -153,6 +153,7 @@ pub(super) async fn get_guest_date_tree(
         folder: None,
         refs: Vec::new(),
         direct: false,
+        missing: false,
     };
     let timeline = state.guests.timeline(&scope, &everything).await?;
     Ok(Json(date_tree(timeline)?))

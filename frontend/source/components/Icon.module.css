@@ -148,3 +148,21 @@
   background: currentcolor;
   clip-path: polygon(0 0, 100% 0, 100% 75%, 45% 75%, 20% 100%, 20% 75%, 0 75%);
 }
+
+/* A crossed circle. */
+.missing {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  background: linear-gradient(
+    -45deg,
+    transparent calc(50% - 0.75px),
+    currentcolor calc(50% - 0.75px),
+    currentcolor calc(50% + 0.75px),
+    transparent calc(50% + 0.75px)
+  );
+  vertical-align: middle;
+}

@@ -240,6 +240,8 @@ pub(super) struct TimelineItem {
     ref_types: Vec<String>,
     /// The types that only the parents of its refs have.
     inherited_ref_types: Vec<String>,
+    /// Its original is found nowhere.
+    missing: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -336,6 +338,7 @@ pub(in crate::http) fn filter(
         date,
         // Guests share this reading of the address: folders are for admins to add.
         folder: None,
+        missing: false,
         refs: refs
             .into_iter()
             .map(ref_identifier)
@@ -346,10 +349,12 @@ pub(in crate::http) fn filter(
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
-pub(super) struct FolderQuery {
+pub(super) struct AdminQuery {
     /// A source directory identifier, followed or not by `/` and a path inside it: items
     /// with a file there.
     folder: Option<String>,
+    /// Only the items whose original is found nowhere.
+    missing: Option<bool>,
 }
 
 pub(super) fn folder(text: Option<&str>) -> Result<Option<Folder>, Problem> {
@@ -357,13 +362,15 @@ pub(super) fn folder(text: Option<&str>) -> Result<Option<Folder>, Problem> {
         .transpose()
 }
 
-/// The filter of an admin, which may also name a folder.
+/// The filter of an admin, which may also name a folder or ask for the missing originals.
 pub(super) fn admin_filter(
     query: Result<Query<DateQuery>, QueryRejection>,
-    folder_query: Result<Query<FolderQuery>, QueryRejection>,
+    admin_query: Result<Query<AdminQuery>, QueryRejection>,
 ) -> Result<services::Filter, Problem> {
     let mut filter = filter(query)?;
-    filter.folder = folder(accepted(folder_query)?.folder.as_deref())?;
+    let admin = accepted(admin_query)?;
+    filter.folder = folder(admin.folder.as_deref())?;
+    filter.missing = admin.missing.unwrap_or(false);
     Ok(filter)
 }
 
@@ -444,7 +451,7 @@ pub(super) async fn get_date_tree(
     get,
     path = "/api/admin/timeline",
     operation_id = "getTimeline",
-    params(DateQuery, FolderQuery, OrderQuery, DaysQuery),
+    params(DateQuery, AdminQuery, OrderQuery, DaysQuery),
     responses(
         (status = OK, body = Timeline),
         (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
@@ -455,14 +462,14 @@ pub(super) async fn get_date_tree(
 pub(super) async fn get_timeline(
     State(state): State<ApplicationState>,
     query: Result<Query<DateQuery>, QueryRejection>,
-    folder_query: Result<Query<FolderQuery>, QueryRejection>,
+    admin_query: Result<Query<AdminQuery>, QueryRejection>,
     order_query: Result<Query<OrderQuery>, QueryRejection>,
     days_query: Result<Query<DaysQuery>, QueryRejection>,
 ) -> Result<Json<Timeline>, Problem> {
-    let filter = admin_filter(query, folder_query)?;
+    let filter = admin_filter(query, admin_query)?;
     let order = order(order_query)?;
     let with_days = accepted(days_query)?.days.unwrap_or(false);
-    let timeline = if filter.refs.is_empty() && filter.folder.is_none() {
+    let timeline = if filter.refs.is_empty() && filter.folder.is_none() && !filter.missing {
         state.library.timeline(&filter.date).await?
     } else {
         state.annotations.timeline(&filter).await?
@@ -510,7 +517,7 @@ pub(super) async fn get_timeline(
     params(
         ("month" = String, Path, description = "`2026-07` or `undated`"),
         DateQuery,
-        FolderQuery,
+        AdminQuery,
         OrderQuery,
     ),
     responses(
@@ -524,14 +531,14 @@ pub(super) async fn get_timeline_month(
     State(state): State<ApplicationState>,
     Path(month): Path<String>,
     query: Result<Query<DateQuery>, QueryRejection>,
-    folder_query: Result<Query<FolderQuery>, QueryRejection>,
+    admin_query: Result<Query<AdminQuery>, QueryRejection>,
     order_query: Result<Query<OrderQuery>, QueryRejection>,
 ) -> Result<Json<TimelineMonth>, Problem> {
     let month =
         MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
-    let filter = admin_filter(query, folder_query)?;
+    let filter = admin_filter(query, admin_query)?;
     let order = order(order_query)?;
-    let items = if filter.refs.is_empty() && filter.folder.is_none() {
+    let items = if filter.refs.is_empty() && filter.folder.is_none() && !filter.missing {
         state
             .library
             .timeline_month(month, &filter.date, order)
@@ -543,6 +550,7 @@ pub(super) async fn get_timeline_month(
             .await?
     };
     let mut types = state.annotations.ref_types_of(&items).await?;
+    let missing = state.annotations.missing_among(&items).await?;
     Ok(Json(TimelineMonth {
         month: month.to_string(),
         items: items
@@ -552,6 +560,7 @@ pub(super) async fn get_timeline_month(
                     .remove(&item.identifier.to_string())
                     .unwrap_or_default();
                 TimelineItem {
+                    missing: missing.contains(&item.identifier.to_string()),
                     ref_types: carried.own,
                     inherited_ref_types: carried.inherited,
                     summary: item.into(),

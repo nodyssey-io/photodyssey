@@ -17,6 +17,7 @@ export type IconName =
   | 'fullPage'
   | 'fullScreen'
   | 'warning'
+  | 'missing'
   | 'comment';
 
 /** A decorative sign; the button that holds it names itself. */

@@ -122,7 +122,9 @@ interface MediaCellProps {
   index: number;
   total: number;
   /** Admins are also told the types of its refs. */
-  item: (MediaSummary & { refTypes?: string[]; inheritedRefTypes?: string[] }) | undefined;
+  item:
+    | (MediaSummary & { refTypes?: string[]; inheritedRefTypes?: string[]; missing?: boolean })
+    | undefined;
   /** The types that nearly every item of the view has. */
   expectedRefTypes?: readonly string[] | undefined;
   size: number;
@@ -148,6 +150,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
     missing.length > 0
       ? intl.formatMessage({ id: 'media.missingRefTypes' }, { types: intl.formatList(missing) })
       : null;
+  const absent = item?.missing ? intl.formatMessage({ id: 'media.originalMissing' }) : null;
   const description = item ? label(item) : intl.formatMessage({ id: 'common.loading' });
   return (
     // The keyboard is handled by the list, which names the current cell.
@@ -160,7 +163,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
       aria-selected={selected}
       aria-posinset={index + 1}
       aria-setsize={total}
-      aria-label={warning ? [description, warning].join('. ') : description}
+      aria-label={[description, absent, warning].filter(Boolean).join('. ')}
       className={[styles.cell, selected && styles.selected, current && styles.current]
         .filter(Boolean)
         .join(' ')}
@@ -179,6 +182,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
           <Thumbnail item={item} deferred={deferred} />
           <MediaMarks item={item} />
           {item.refTypes && <RefMarks carried={item.refTypes} />}
+          {absent && <span className={styles.absent} title={absent} aria-hidden="true" />}
           {warning && <span className={styles.warning} title={warning} aria-hidden="true" />}
         </>
       )}

@@ -1728,6 +1728,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "description": "Only the items whose original is found nowhere.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -2924,6 +2933,15 @@
             }
           },
           {
+            "name": "missing",
+            "in": "query",
+            "description": "Only the items whose original is found nowhere.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "order",
             "in": "query",
             "description": "Newest first without it. Items without a date come last in both orders.",
@@ -3029,6 +3047,15 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "description": "Only the items whose original is found nowhere.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -6021,6 +6048,9 @@
                   "filter"
                 ]
               },
+              "missing": {
+                "type": "boolean"
+              },
               "refs": {
                 "type": "array",
                 "items": {
@@ -7351,7 +7381,8 @@
             "type": "object",
             "required": [
               "refTypes",
-              "inheritedRefTypes"
+              "inheritedRefTypes",
+              "missing"
             ],
             "properties": {
               "inheritedRefTypes": {
@@ -7360,6 +7391,10 @@
                   "type": "string"
                 },
                 "description": "The types that only the parents of its refs have."
+              },
+              "missing": {
+                "type": "boolean",
+                "description": "Its original is found nowhere."
               },
               "refTypes": {
                 "type": "array",

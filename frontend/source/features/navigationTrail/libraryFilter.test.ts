@@ -5,6 +5,7 @@ import {
   filterKey,
   filterQuery,
   filterSearch,
+  isFiltered,
   libraryFilter,
   removeRefStep,
   replaceRefStep,
@@ -56,5 +57,15 @@ describe('the trail', () => {
       refs: id(1),
     });
     expect(validateLibrarySearch({ direct: 'true' })).toEqual({});
+  });
+});
+
+describe('missing originals', () => {
+  it('is a step kept in the address and sent to the server', () => {
+    const filter = { ...WHOLE_LIBRARY, missing: true };
+    expect(libraryFilter(validateLibrarySearch({ missing: 'true' }))).toEqual(filter);
+    expect(filterQuery(filter)).toEqual({ missing: true });
+    expect(isFiltered(filter)).toBe(true);
+    expect(filterKey(filter)).not.toBe(filterKey(WHOLE_LIBRARY));
   });
 });

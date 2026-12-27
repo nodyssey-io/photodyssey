@@ -13,6 +13,7 @@ export function mediaSelection(selection: Selection, filter: LibraryFilter): Med
     folder: filter.folder ?? null,
     refs: [...filter.refs],
     direct: filter.direct,
+    ...(filter.missing ? { missing: true } : {}),
     excluded: [...selection.excluded],
   };
 }

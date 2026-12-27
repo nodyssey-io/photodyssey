@@ -25,6 +25,8 @@ pub struct MediaFilter {
     pub refs: Vec<RefNumber>,
     /// The last ref only matches items that carry it itself.
     pub direct: bool,
+    /// Only the items whose original is found nowhere.
+    pub missing: bool,
 }
 
 /// The items an action applies to.
@@ -100,6 +102,16 @@ impl Condition {
             "media_items.identifier IN
                  (SELECT files.media_item FROM media_files AS files WHERE {files})"
         ));
+    }
+
+    /// The items with a missing file and no present one. Starts from the few missing files.
+    fn missing(&mut self) {
+        self.and(
+            "media_items.identifier IN
+                 (SELECT media_item FROM media_files WHERE missing = 1)
+             AND NOT EXISTS (SELECT 1 FROM media_files AS present
+                 WHERE present.media_item = media_items.identifier AND present.missing = 0)",
+        );
     }
 
     fn sql(&self) -> &str {
@@ -188,6 +200,9 @@ async fn over_library(
             condition.in_folder(folder);
         }
     }
+    if filter.missing {
+        condition.missing();
+    }
     for (index, &(number, direct)) in refs.iter().enumerate() {
         condition.and(&if driver == Some(index) {
             among_items_of(number, direct)
@@ -264,6 +279,9 @@ impl Database {
         if let Some(folder) = &filter.folder {
             condition.in_folder(folder);
         }
+        if filter.missing {
+            condition.missing();
+        }
         for (index, &number) in filter.refs.iter().enumerate() {
             let direct = filter.direct && index + 1 == filter.refs.len();
             condition.and(&carried_by_item(number, direct));
@@ -333,6 +351,25 @@ impl Database {
             query = query.bind(value);
         }
         Ok(query.fetch_one(connection).await?.unsigned_abs())
+    }
+
+    /// Which of these items have their original nowhere.
+    pub(crate) async fn missing_among(
+        &self,
+        connection: &mut SqliteConnection,
+        identifiers: &[String],
+    ) -> Result<Vec<String>, StorageError> {
+        let mut condition = Condition::default();
+        condition.and("media_items.identifier IN (SELECT value FROM json_each(?))");
+        condition.missing();
+        let sql = format!(
+            "SELECT identifier FROM media_items WHERE {}",
+            condition.sql()
+        );
+        Ok(sqlx::query_scalar(AssertSqlSafe(sql))
+            .bind(json_list(identifiers))
+            .fetch_all(connection)
+            .await?)
     }
 
     pub(crate) async fn media_exists(

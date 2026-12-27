@@ -26,7 +26,7 @@ export function useLibrarySelection(filter: LibraryFilter, total: number, known:
     const lost =
       selected.filter === key &&
       total < selected.total &&
-      (filter.refs.length > 0 || filter.folder !== undefined);
+      (filter.refs.length > 0 || filter.folder !== undefined || filter.missing === true);
     setSelected({ filter: key, total, selection: lost ? EMPTY_SELECTION : selection });
   }
   const setSelection = (next: Selection) => {

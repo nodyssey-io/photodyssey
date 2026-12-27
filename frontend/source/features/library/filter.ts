@@ -11,6 +11,8 @@ export interface LibrarySearch {
   refs?: string | undefined;
   /** "true" when the last ref only matches what carries it itself. */
   direct?: string | undefined;
+  /** "true" for the photos whose original is found nowhere. */
+  missing?: string | undefined;
   /** The photo open in full page. */
   photo?: string | undefined;
   /** "screen" when the open photo covers the whole window. */
@@ -77,6 +79,7 @@ export function validateLibrarySearch(search: Record<string, unknown>): LibraryS
     date: dateFilterValue(parseDateFilter(date)),
     refs: text(search.refs),
     direct: text(search.direct),
+    missing: text(search.missing),
   });
   return {
     ...filterSearch(filter),

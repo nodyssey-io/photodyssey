@@ -1,7 +1,6 @@
 //! Captions, the refs of items, operations on a selection, and filtering by ref.
 
-use std::collections::HashMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use jiff::{SignedDuration, Timestamp};
 
@@ -100,6 +99,8 @@ pub struct Filter {
     pub refs: Vec<RefIdentifier>,
     /// The last ref only matches items that carry it itself.
     pub direct: bool,
+    /// Only the items whose original is found nowhere. Admins only.
+    pub missing: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -210,6 +211,7 @@ fn filter_of(catalog: &Catalog, filter: &Filter) -> Result<MediaFilter, Annotati
             .map(|&identifier| number_of(catalog, identifier))
             .collect::<Result<_, _>>()?,
         direct: filter.direct,
+        missing: filter.missing,
     })
 }
 
@@ -362,6 +364,21 @@ impl Annotations {
         Ok(types)
     }
 
+    /// The identifiers of those of these items whose original is found nowhere.
+    pub async fn missing_among(
+        &self,
+        items: &[MediaSummary],
+    ) -> Result<HashSet<String>, AnnotationError> {
+        let identifiers: Vec<String> = items.iter().map(|one| one.identifier.to_string()).collect();
+        let mut transaction = self.database.read().await?;
+        Ok(self
+            .database
+            .missing_among(&mut transaction, &identifiers)
+            .await?
+            .into_iter()
+            .collect())
+    }
+
     /// How many items carry a ref, inside a filter and everywhere.
     pub async fn ref_counts(
         &self,
@@ -378,6 +395,7 @@ impl Annotations {
             .map_or(0, |found| found.0);
         let here = if filter.refs.is_empty()
             && filter.folder.is_none()
+            && !filter.missing
             && filter.date == DateFilter::All
         {
             library

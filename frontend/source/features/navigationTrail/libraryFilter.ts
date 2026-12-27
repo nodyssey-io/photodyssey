@@ -10,14 +10,16 @@ export interface LibraryFilter {
   refs: readonly string[];
   /** The last ref only matches the photos that carry it themselves. */
   direct: boolean;
+  /** Only the photos whose original is found nowhere. Admins only. */
+  missing?: boolean | undefined;
 }
 
 export const WHOLE_LIBRARY: LibraryFilter = { date: undefined, refs: [], direct: false };
 
 /** The same view always gives the same key. */
-export function filterKey({ folder, date, refs, direct }: LibraryFilter): string {
+export function filterKey({ folder, date, refs, direct, missing }: LibraryFilter): string {
   // The folder comes last: the refs are read back from their place.
-  return `${date ?? ''}|${refs.join(',')}|${direct ? 'direct' : ''}|${folder ?? ''}`;
+  return `${date ?? ''}|${refs.join(',')}|${direct ? 'direct' : ''}|${missing ? 'missing' : ''}|${folder ?? ''}`;
 }
 
 const IDENTIFIER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +36,7 @@ export function libraryFilter(search: {
   date?: string | undefined;
   refs?: string | undefined;
   direct?: string | undefined;
+  missing?: string | undefined;
 }): LibraryFilter {
   const refs = parseRefs(search.refs);
   return {
@@ -41,25 +44,28 @@ export function libraryFilter(search: {
     date: search.date,
     refs,
     direct: refs.length > 0 && search.direct === 'true',
+    ...(search.missing === 'true' ? { missing: true } : {}),
   };
 }
 
-export function filterSearch({ folder, date, refs, direct }: LibraryFilter) {
+export function filterSearch({ folder, date, refs, direct, missing }: LibraryFilter) {
   return {
     folder,
     date,
     refs: refs.length > 0 ? refs.join(',') : undefined,
     direct: direct && refs.length > 0 ? 'true' : undefined,
+    missing: missing ? 'true' : undefined,
   };
 }
 
 /** The query parameters of the timeline and of the counts of a ref. */
-export function filterQuery({ folder, date, refs, direct }: LibraryFilter) {
+export function filterQuery({ folder, date, refs, direct, missing }: LibraryFilter) {
   return {
     ...(folder ? { folder } : {}),
     ...(date ? { date } : {}),
     ...(refs.length > 0 ? { refs: refs.join(',') } : {}),
     ...(direct && refs.length > 0 ? { direct: true } : {}),
+    ...(missing ? { missing: true } : {}),
   };
 }
 
@@ -85,8 +91,8 @@ export function replaceRefStep(filter: LibraryFilter, from: string, to: string):
 }
 
 /** Whether anything narrows the library. */
-export const isFiltered = ({ folder, date, refs }: LibraryFilter) =>
-  folder !== undefined || date !== undefined || refs.length > 0;
+export const isFiltered = ({ folder, date, refs, missing }: LibraryFilter) =>
+  folder !== undefined || date !== undefined || refs.length > 0 || missing === true;
 
 export const onlyRef = (identifier: string): LibraryFilter => ({
   date: undefined,

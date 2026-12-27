@@ -664,7 +664,7 @@ pub(super) async fn list_ref_backlinks(
     get,
     path = "/api/admin/refs/{identifier}/counts",
     operation_id = "getRefCounts",
-    params(("identifier" = uuid::Uuid, Path), super::media::DateQuery, super::media::FolderQuery),
+    params(("identifier" = uuid::Uuid, Path), super::media::DateQuery, super::media::AdminQuery),
     responses(
         (status = OK, body = RefCounts),
         (status = BAD_REQUEST, body = Problem, content_type = "application/problem+json"),
@@ -677,10 +677,10 @@ pub(super) async fn get_ref_counts(
     State(state): State<ApplicationState>,
     Path(identifier): Path<String>,
     query: Result<Query<super::media::DateQuery>, QueryRejection>,
-    folder_query: Result<Query<super::media::FolderQuery>, QueryRejection>,
+    admin_query: Result<Query<super::media::AdminQuery>, QueryRejection>,
 ) -> Result<Json<RefCounts>, Problem> {
     let identifier = ref_identifier(&identifier)?;
-    let filter = super::media::admin_filter(query, folder_query)?;
+    let filter = super::media::admin_filter(query, admin_query)?;
     let counts = state.annotations.ref_counts(identifier, &filter).await?;
     Ok(Json(RefCounts {
         here: counts.here,

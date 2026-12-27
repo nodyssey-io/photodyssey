@@ -117,6 +117,13 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
           )}
         {dateLabel !== null &&
           step('date', dateLabel, { ...filter, date: undefined }, filter.refs.length === 0)}
+        {filter.missing &&
+          step(
+            'missing',
+            intl.formatMessage({ id: 'trail.missing' }),
+            { ...filter, missing: false },
+            filter.refs.length === 0,
+          )}
         {filter.refs.map((identifier, position) => {
           const ref = refs[position];
           const name = ref?.data
