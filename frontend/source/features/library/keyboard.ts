@@ -11,7 +11,6 @@ export type Command =
   | { kind: 'togglePanels' }
   | { kind: 'back' }
   | { kind: 'selectAll' }
-  | { kind: 'deselect' }
   | { kind: 'attach' }
   | { kind: 'caption' }
   | { kind: 'undo' }
@@ -44,8 +43,8 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
   if (ctrlKey || metaKey) {
     if (shiftKey) return null;
     if (key.toLowerCase() === 'a') return { kind: 'selectAll' };
-    // Only the grid has a selection to empty; elsewhere the browser keeps its bookmark key.
-    if (key.toLowerCase() === 'd') return view === 'grid' ? { kind: 'deselect' } : null;
+    // Does what Escape does.
+    if (key.toLowerCase() === 'd') return { kind: 'back' };
     return key.toLowerCase() === 'z' ? { kind: 'undo' } : null;
   }
   const move = (direction: 'previous' | 'next' | 'up' | 'down'): Command => ({

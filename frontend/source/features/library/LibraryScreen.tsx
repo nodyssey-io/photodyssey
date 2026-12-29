@@ -232,9 +232,6 @@ export function LibraryScreen() {
       case 'selectAll':
         actions.selectAll();
         break;
-      case 'deselect':
-        setSelection(EMPTY_SELECTION);
-        break;
       case 'attach':
         attach();
         break;
@@ -260,8 +257,7 @@ export function LibraryScreen() {
     const command = commandForKey(event, view, isTypingTarget(target));
     if (!command || command.kind === 'undo') return;
     // The ref header has controls of its own: only what empties or leaves acts there.
-    if (!['back', 'deselect'].includes(command.kind) && target.closest('[data-no-shortcuts]'))
-      return;
+    if (command.kind !== 'back' && target.closest('[data-no-shortcuts]')) return;
     if (!target.closest('[data-photo-surface]')) {
       // On a button of the photo area, the keys that press or leave it keep their role.
       if (['open', 'toggleScreen', 'togglePanels'].includes(command.kind)) return;
@@ -278,8 +274,7 @@ export function LibraryScreen() {
     if (view !== 'grid') return;
     const listen = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.target !== document.body) return;
-      const kind = commandForKey(event, 'grid')?.kind;
-      if (kind !== 'back' && kind !== 'deselect') return;
+      if (commandForKey(event, 'grid')?.kind !== 'back') return;
       event.preventDefault();
       setSelection(EMPTY_SELECTION);
     };

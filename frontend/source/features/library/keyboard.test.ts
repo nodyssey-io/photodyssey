@@ -47,11 +47,12 @@ describe('keyboard table', () => {
     expect(commandForKey(stroke('ArrowLeft', { altKey: true }), 'photo')).toBeNull();
   });
 
-  it('empties the selection of the grid with Command or Control + D', () => {
+  it('goes one step back with Command or Control + D, as with Escape', () => {
     for (const modifiers of [{ metaKey: true }, { ctrlKey: true }]) {
-      expect(commandForKey(stroke('d', modifiers), 'grid')).toEqual({ kind: 'deselect' });
+      for (const view of ['grid', 'photo', 'screen'] as const) {
+        expect(commandForKey(stroke('d', modifiers), view)).toEqual({ kind: 'back' });
+      }
     }
-    expect(commandForKey(stroke('d', { metaKey: true }), 'photo')).toBeNull();
   });
 
   it('undoes with Command or Control + Z, but leaves redoing alone', () => {

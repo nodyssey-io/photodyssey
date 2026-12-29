@@ -361,7 +361,6 @@
   "shortcuts.commandA": "Cmd or Ctrl + A",
   "shortcuts.commandD": "Cmd or Ctrl + D",
   "shortcuts.commandZ": "Cmd or Ctrl + Z",
-  "shortcuts.deselect": "Empty the selection, in the grid",
   "shortcuts.enterKey": "Enter",
   "shortcuts.escapeKey": "Escape",
   "shortcuts.extend": "Extend the selection",

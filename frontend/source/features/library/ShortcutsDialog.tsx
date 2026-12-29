@@ -11,7 +11,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     space: intl.formatMessage({ id: 'shortcuts.spaceKey' }),
     escape: intl.formatMessage({ id: 'shortcuts.escapeKey' }),
     command: intl.formatMessage({ id: 'shortcuts.commandA' }),
-    deselect: intl.formatMessage({ id: 'shortcuts.commandD' }),
+    commandD: intl.formatMessage({ id: 'shortcuts.commandD' }),
     undo: intl.formatMessage({ id: 'shortcuts.commandZ' }),
   };
   const shortcuts = [
@@ -22,9 +22,8 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     [text.space, intl.formatMessage({ id: 'shortcuts.playVideo' })],
     ['F', intl.formatMessage({ id: 'shortcuts.screen' })],
     ['Tab', intl.formatMessage({ id: 'shortcuts.panels' })],
-    [text.escape, intl.formatMessage({ id: 'shortcuts.back' })],
+    [`${text.escape}, ${text.commandD}`, intl.formatMessage({ id: 'shortcuts.back' })],
     [text.command, intl.formatMessage({ id: 'shortcuts.selectAll' })],
-    [text.deselect, intl.formatMessage({ id: 'shortcuts.deselect' })],
     ['R', intl.formatMessage({ id: 'shortcuts.attach' })],
     ['N', intl.formatMessage({ id: 'shortcuts.newRef' })],
     ['C', intl.formatMessage({ id: 'shortcuts.caption' })],
