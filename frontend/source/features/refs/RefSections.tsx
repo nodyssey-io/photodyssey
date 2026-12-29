@@ -3,9 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Button } from 'react-aria-components';
 import { useContextMenu } from '../../components/ContextMenu';
-import { Icon } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import { useLibrarySource, type ShownRefType } from '../library/source';
 import { useLocalization } from '../../localization/context';
@@ -63,12 +61,11 @@ interface SectionProps extends RefSectionsProps {
 function Section({ refType, open, onToggle, ...properties }: SectionProps) {
   const { nameOf } = useShownRefTypes();
   const name = nameOf(refType.key);
-  const intl = useIntl();
   const { menus } = properties;
   const context = useContextMenu((element) => (menus ? { value: refType, element } : null));
   return (
     <section className={styles.section}>
-      {/* The buttons inside take the keys and the pointer. */}
+      {/* The button inside takes the keys and the pointer. */}
       <div className={styles.title} {...context.handlers}>
         <h2 className={styles.grow}>
           <button
@@ -84,17 +81,6 @@ function Section({ refType, open, onToggle, ...properties }: SectionProps) {
             <span>{name}</span>
           </button>
         </h2>
-        {menus && (
-          <Button
-            className={styles.more ?? ''}
-            aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name })}
-            onPress={(event) => {
-              context.openBeside({ value: refType, element: event.target });
-            }}
-          >
-            <Icon name="more" />
-          </Button>
-        )}
       </div>
       {menus?.section(context.menu, context.close)}
       {open && <Entries refType={refType.key} name={name} {...properties} />}

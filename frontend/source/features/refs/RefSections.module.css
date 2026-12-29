@@ -69,32 +69,3 @@
   flex: 1;
   min-width: 0;
 }
-
-.more {
-  flex: none;
-  width: 1.5rem;
-  margin-inline-end: var(--space-2);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.title:hover .more,
-.title:focus-within .more {
-  opacity: 1;
-}
-
-.more[data-hovered],
-.more[data-focus-visible] {
-  outline: 1px solid currentcolor;
-}
-
-@media (hover: none) {
-  .more {
-    display: none;
-  }
-}
