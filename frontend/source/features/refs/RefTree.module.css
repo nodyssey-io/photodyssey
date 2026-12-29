@@ -104,8 +104,11 @@
 }
 
 .more {
+  display: grid;
   flex: none;
-  width: 1.5rem;
+  align-self: stretch;
+  width: 1.75rem;
+  place-content: center;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -123,6 +126,7 @@
 .more[data-hovered],
 .more[data-focus-visible] {
   outline: 1px solid currentcolor;
+  outline-offset: -2px;
 }
 
 /* A finger is held on the row instead. */
