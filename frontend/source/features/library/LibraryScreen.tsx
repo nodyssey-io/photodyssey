@@ -277,14 +277,17 @@ export function LibraryScreen() {
     run(command);
   };
 
-  // A click on something that takes no focus leaves it nowhere: the selection can still be emptied.
+  // The focus can be nowhere, after a click on something that takes none or once a new view has
+  // replaced what had it: the shortcuts of the grid still answer.
   useEffect(() => {
     if (view !== 'grid') return;
     const listen = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.target !== document.body) return;
-      if (commandForKey(event, 'grid')?.kind !== 'back') return;
+      const command = commandForKey(event, 'grid');
+      // Tab keeps its usual role: it is the way back into the page.
+      if (!command || command.kind === 'undo' || command.kind === 'togglePanels') return;
       event.preventDefault();
-      setSelection(EMPTY_SELECTION);
+      run(command);
     };
     window.addEventListener('keydown', listen);
     return () => {

@@ -536,7 +536,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 
 **Filtering** offers the refs carried by the photos of the view, with their counts there, and adds the chosen one as a step, as a click on a ref beside a photo does. A button beside the trail opens it too. The server does the matching (`search` of `/selection-summaries`), since a summary lists at most 200 refs. It is for admins.
 
-**Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
+**Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. A grid with the focus nowhere counts as such, Tab excepted: choosing a ref or closing what had the focus must not silence the keys. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
 
 ### 11.4 Annotating
 
