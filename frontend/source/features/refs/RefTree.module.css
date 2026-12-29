@@ -103,39 +103,6 @@
   user-select: none;
 }
 
-.more {
-  display: grid;
-  flex: none;
-  align-self: stretch;
-  width: 1.75rem;
-  place-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.item[data-hovered] .more,
-.item:focus-within .more {
-  opacity: 1;
-}
-
-.more[data-hovered],
-.more[data-focus-visible] {
-  outline: 1px solid currentcolor;
-  outline-offset: -2px;
-}
-
-/* A finger is held on the row instead. */
-@media (hover: none) {
-  .more {
-    display: none;
-  }
-}
-
 /* A tint of its own, and a shadow at each end that has more to scroll to. */
 .tree {
   margin-inline: var(--space-1);

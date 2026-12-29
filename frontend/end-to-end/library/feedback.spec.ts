@@ -134,8 +134,7 @@ test('the menu of a ref and of a section', async ({ page, backend }) => {
   await menu(page, 'France').getByRole('menuitem', { name: 'Add to the current view' }).click();
   await expect(page).toHaveURL(new RegExp(`refs=${refIdentifier(1)}$`));
 
-  await france.hover();
-  await france.getByRole('button', { name: 'Actions for France' }).click();
+  await france.click({ button: 'right' });
   await expect(menu(page, 'France')).toBeVisible();
   // Already a step of the view.
   await expect(page.getByRole('menuitem', { name: 'Add to the current view' })).toBeHidden();

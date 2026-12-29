@@ -12,9 +12,8 @@ import {
   Virtualizer,
   type Key,
 } from 'react-aria-components';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage } from 'react-intl';
 import { useContextMenu } from '../../components/ContextMenu';
-import { Icon } from '../../components/Icon';
 import { useLocalization } from '../../localization/context';
 import { matchesMedia } from '../library/useMediaQuery';
 import { useStepModifier } from '../navigationTrail/useStepModifier';
@@ -52,7 +51,6 @@ export function RefTree(properties: RefTreeProps) {
   const [expanded, setExpanded] = useState<Set<Key>>(new Set());
   const [target, setTarget] = useState<string | null>(null);
   const options = matchesMedia('(pointer: coarse)') ? touchLayoutOptions : layoutOptions;
-  const intl = useIntl();
 
   const parents = [...new Set([...expanded].map(identifierOf))];
   const loaded = useQueries({
@@ -145,17 +143,6 @@ export function RefTree(properties: RefTreeProps) {
               )}
               {ref.shared && <SharedMark />}
               <span className={styles.count}>{numbers.integer(ref.mediaCount)}</span>
-              {menus && (
-                <Button
-                  className={styles.more ?? ''}
-                  aria-label={intl.formatMessage({ id: 'menu.actionsFor' }, { name: ref.name })}
-                  onPress={(event) => {
-                    context.openBeside({ value: ref, element: event.target });
-                  }}
-                >
-                  <Icon name="more" />
-                </Button>
-              )}
             </div>
           )}
         </TreeItemContent>

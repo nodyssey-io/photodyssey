@@ -512,7 +512,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 - The same labels are used in completion and in search results.
 - Long sections have a filter field, which also searches aliases and parent names, and only visible rows are rendered.
 - For a guest, only visible refs appear, in the sections as in the parent labels.
-- A context menu (right click, long press, menu key, or a discreet button) creates a ref inside this one, edits, merges or deletes it. Sharing joins it in phase 3.
+- A context menu (right click, long press or menu key; a section heading also has a discreet button) creates a ref inside this one, edits, merges or deletes it. Sharing joins it in phase 3.
 
 ### 11.3 Keyboard
 
