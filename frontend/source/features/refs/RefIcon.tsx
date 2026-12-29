@@ -50,6 +50,20 @@ export const REF_COLORS = [
   'pink',
 ] as const;
 
+/** Not one of the icons a ref type can be given. */
+export function FolderIcon() {
+  return (
+    <svg
+      className={`${styles.icon ?? ''} ${styles.gray ?? ''}`}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 6h6l2 2h10v11H3z" />
+    </svg>
+  );
+}
+
 export function RefIcon({ icon, color }: { icon: string; color: string }) {
   return (
     <svg

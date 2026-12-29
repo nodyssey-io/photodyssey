@@ -4,11 +4,12 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import type { RefSuggestion } from '../../generated';
+import type { FolderNode, RefSuggestion } from '../../generated';
 import { useLocalization } from '../../localization/context';
+import { searchFolders, type FoundFolder } from '../library/folders';
 import { useDebounced } from '../library/useDebounced';
 import { suggestionsQuery } from './api';
-import { RefIcon } from './RefIcon';
+import { FolderIcon, RefIcon } from './RefIcon';
 import { parentHints } from './refLabels';
 import { SharedMark } from './SharedMark';
 import styles from './RefPicker.module.css';
@@ -26,6 +27,8 @@ interface RefPickerProps {
    * when it is still to be asked.
    */
   onCreate?: ((refType: string | null, name: string) => void) | undefined;
+  /** Given when directories are searched too, by their name. */
+  folders?: { nodes: readonly FolderNode[]; onPick: (folder: string) => void } | undefined;
   /** As a field of a form: it shows the choice made, and lists only while something is typed. */
   field?: PickerField | undefined;
 }
@@ -39,11 +42,12 @@ export interface PickerField {
 
 type Option =
   | { kind: 'ref'; ref: RefSuggestion }
+  | { kind: 'folder'; folder: FoundFolder }
   | { kind: 'create'; refType: string; name: string }
   | { kind: 'chooseType'; name: string };
 
 export function RefPicker(properties: RefPickerProps) {
-  const { label, autoFocus, exclude = [], onPick, onCreate, field } = properties;
+  const { label, autoFocus, exclude = [], onPick, onCreate, folders, field } = properties;
   const intl = useIntl();
   const { numbers } = useLocalization();
   const { refTypes, find, nameOf } = useRefTypes();
@@ -75,6 +79,9 @@ export function RefPicker(properties: RefPickerProps) {
     if (!open) return [];
     const refs = all.filter((ref) => !exclude.includes(ref.identifier));
     const found: Option[] = refs.map((ref) => ({ kind: 'ref', ref }));
+    for (const folder of searchFolders(folders?.nodes ?? [], forText)) {
+      found.push({ kind: 'folder', folder });
+    }
     const named = onCreate && forText.trim() ? readTypedRef(forText, refTypes) : null;
     if (!named?.name) return found;
     const exists = refs.some(
@@ -94,6 +101,9 @@ export function RefPicker(properties: RefPickerProps) {
       case 'ref':
         setUnfolded(false);
         onPick(option.ref);
+        break;
+      case 'folder':
+        folders?.onPick(option.folder.key);
         break;
       case 'create':
         onCreate?.(option.refType, option.name);
@@ -184,9 +194,11 @@ export function RefPicker(properties: RefPickerProps) {
             key={
               option.kind === 'ref'
                 ? option.ref.identifier
-                : option.kind === 'create'
-                  ? `create-${option.refType}`
-                  : 'choose-type'
+                : option.kind === 'folder'
+                  ? option.folder.key
+                  : option.kind === 'create'
+                    ? `create-${option.refType}`
+                    : 'choose-type'
             }
             id={optionId(position)}
             role="option"
@@ -224,6 +236,19 @@ export function RefPicker(properties: RefPickerProps) {
                 {option.ref.shared && <SharedMark />}
                 <span className={styles.count}>{numbers.integer(option.ref.mediaCount)}</span>
               </>
+            ) : option.kind === 'folder' ? (
+              <>
+                <FolderIcon />
+                <span className={styles.name}>
+                  {option.folder.name}
+                  <span className={styles.muted}>
+                    {[intl.formatMessage({ id: 'picker.folder' }), option.folder.parents]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                <span className={styles.count}>{numbers.integer(option.folder.count)}</span>
+              </>
             ) : option.kind === 'chooseType' ? (
               <span className={styles.name}>
                 <FormattedMessage id="picker.create" values={{ name: option.name }} />
@@ -246,7 +271,14 @@ export function RefPicker(properties: RefPickerProps) {
         ))}
       </div>
       <p role="status" className="visually-hidden">
-        {open && fresh && intl.formatMessage({ id: 'picker.results' }, { count: refs.length })}
+        {open &&
+          fresh &&
+          intl.formatMessage(
+            { id: 'picker.results' },
+            {
+              count: options.filter(({ kind }) => kind === 'ref' || kind === 'folder').length,
+            },
+          )}
       </p>
     </div>
   );

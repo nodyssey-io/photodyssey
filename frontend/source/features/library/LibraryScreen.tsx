@@ -25,6 +25,7 @@ import {
   removeRefStep,
   replaceRefStep,
   type LibraryFilter,
+  WHOLE_LIBRARY,
 } from '../navigationTrail/libraryFilter';
 import { RefNavigationContext, type RefNavigation } from '../navigationTrail/RefNavigation';
 import { useKeptPhoto } from '../navigationTrail/useKeptPhoto';
@@ -587,6 +588,10 @@ export function LibraryScreen() {
               // The content of the ref is its header: it is shown unfolded.
               changePreferences({ refHeader: true });
               refNavigation.showEverywhere(identifier);
+            }}
+            onPickFolder={(folder) => {
+              setSearch(false);
+              step({ ...WHOLE_LIBRARY, folder });
             }}
           />
           <ShortcutsDialog

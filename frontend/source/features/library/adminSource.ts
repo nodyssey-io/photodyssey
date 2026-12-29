@@ -6,17 +6,19 @@ import { filterKey, filterQuery } from '../navigationTrail/libraryFilter';
 import { adminQueries, imageAddress, originalAddress, videoAddress } from './api';
 import type { LibrarySource } from './source';
 
+export const folderTreeQuery: NonNullable<LibrarySource['folders']> = {
+  queryKey: ['folders'],
+  queryFn: ({ signal }) => callApi(getFolderTree({ signal })),
+  staleTime: 30_000,
+};
+
 export const adminSource: LibrarySource = {
   queries: adminQueries,
   imageAddress,
   videoAddress,
   originalAddress,
   rootName: null,
-  folders: {
-    queryKey: ['folders'],
-    queryFn: ({ signal }) => callApi(getFolderTree({ signal })),
-    staleTime: 30_000,
-  },
+  folders: folderTreeQuery,
   refCounts: (identifier, filter) => ({
     queryKey: ['ref-counts', identifier, filterKey(filter)],
     queryFn: ({ signal }) =>
