@@ -526,6 +526,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Tab | Show or hide the panels |
 | Escape | One step back: full screen, full page, grid, empty selection |
 | Command or Control + `A` | Select all |
+| Command or Control + `D` | In the grid, empty the selection |
 | `R`, `C`, `N` | Attach a ref, edit the caption, create a ref |
 | Command or Control + `Z` | Undo the last operation |
 | `?` | List the shortcuts |

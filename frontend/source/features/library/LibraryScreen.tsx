@@ -232,6 +232,9 @@ export function LibraryScreen() {
       case 'selectAll':
         actions.selectAll();
         break;
+      case 'deselect':
+        setSelection(EMPTY_SELECTION);
+        break;
       case 'attach':
         attach();
         break;
@@ -256,8 +259,9 @@ export function LibraryScreen() {
     if (!event.currentTarget.contains(target)) return;
     const command = commandForKey(event, view, isTypingTarget(target));
     if (!command || command.kind === 'undo') return;
-    // The ref header has controls of its own: only Escape acts there.
-    if (command.kind !== 'back' && target.closest('[data-no-shortcuts]')) return;
+    // The ref header has controls of its own: only what empties or leaves acts there.
+    if (!['back', 'deselect'].includes(command.kind) && target.closest('[data-no-shortcuts]'))
+      return;
     if (!target.closest('[data-photo-surface]')) {
       // On a button of the photo area, the keys that press or leave it keep their role.
       if (['open', 'toggleScreen', 'togglePanels'].includes(command.kind)) return;
@@ -269,12 +273,15 @@ export function LibraryScreen() {
     run(command);
   };
 
-  // A click on something that takes no focus leaves it nowhere: Escape still empties the selection.
+  // A click on something that takes no focus leaves it nowhere: the selection can still be emptied.
   useEffect(() => {
     if (view !== 'grid') return;
     const listen = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (event.target === document.body) setSelection(EMPTY_SELECTION);
+      if (event.defaultPrevented || event.target !== document.body) return;
+      const kind = commandForKey(event, 'grid')?.kind;
+      if (kind !== 'back' && kind !== 'deselect') return;
+      event.preventDefault();
+      setSelection(EMPTY_SELECTION);
     };
     window.addEventListener('keydown', listen);
     return () => {
