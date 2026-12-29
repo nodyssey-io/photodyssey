@@ -36,6 +36,11 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Command or Control + P or F, wherever the focus is: the search replaces those of the browser. */
+export function isSearchStroke({ key, shiftKey, ctrlKey, metaKey, altKey }: KeyStroke): boolean {
+  return (ctrlKey || metaKey) && !shiftKey && !altKey && ['p', 'f'].includes(key.toLowerCase());
+}
+
 /** Characters are compared, not physical keys: French keyboards place them elsewhere. */
 export function commandForKey(stroke: KeyStroke, view: View, typing = false): Command | null {
   const { key, shiftKey, ctrlKey, metaKey, altKey } = stroke;

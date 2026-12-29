@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandForKey, isTypingTarget, type KeyStroke } from './keyboard';
+import { commandForKey, isTypingTarget, type KeyStroke, isSearchStroke } from './keyboard';
 
 const stroke = (key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke => ({
   key,
@@ -75,5 +75,16 @@ describe('keyboard table', () => {
     slider.type = 'range';
     expect(isTypingTarget(slider)).toBe(false);
     expect(isTypingTarget(document.createElement('div'))).toBe(false);
+  });
+});
+
+describe('isSearchStroke', () => {
+  const stroke = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false };
+
+  it('takes Command or Control with P or F', () => {
+    expect(isSearchStroke({ ...stroke, key: 'p', metaKey: true })).toBe(true);
+    expect(isSearchStroke({ ...stroke, key: 'f', ctrlKey: true })).toBe(true);
+    expect(isSearchStroke({ ...stroke, key: 'f' })).toBe(false);
+    expect(isSearchStroke({ ...stroke, key: 'p', metaKey: true, shiftKey: true })).toBe(false);
   });
 });

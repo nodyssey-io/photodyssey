@@ -32,13 +32,14 @@ import { AnnotationCommandsContext } from '../refs/annotationCommands';
 import { OperationNotice } from '../refs/OperationNotice';
 import { applyOperation } from '../refs/operations';
 import { RefHeader } from '../refs/RefHeader';
+import { SearchDialog } from '../refs/SearchDialog';
 import { useAccountIdentifier } from '../refs/useAccount';
 import { useAnnotations } from '../refs/useAnnotations';
 import type { ViewerHandle } from '../viewer/Viewer';
 import { DisplayControls } from './DisplayControls';
 import { Grid, type GridHandle } from './Grid';
 import { InformationPanel } from './InformationPanel';
-import { commandForKey, isTypingTarget, type Command } from './keyboard';
+import { commandForKey, isSearchStroke, isTypingTarget, type Command } from './keyboard';
 import { useLayoutPreferences } from './layoutPreferences';
 import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
@@ -91,6 +92,7 @@ export function LibraryScreen() {
   const narrow = useMediaQuery(NARROW_SCREEN);
   const [drawer, setDrawer] = useState<'navigation' | 'information' | null>(null);
   const [help, setHelp] = useState(false);
+  const [search, setSearch] = useState(false);
 
   const grid = useRef<GridHandle>(null);
   const viewer = useRef<ViewerHandle>(null);
@@ -283,6 +285,22 @@ export function LibraryScreen() {
       window.removeEventListener('keydown', listen);
     };
   });
+
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      if (!isSearchStroke(event)) return;
+      // Over another dialog, the keys are left to the browser.
+      const dialog = event.target instanceof Element && event.target.closest('[role="dialog"]');
+      if (dialog && !search) return;
+      event.preventDefault();
+      setDrawer(null);
+      setSearch(true);
+    };
+    window.addEventListener('keydown', listen);
+    return () => {
+      window.removeEventListener('keydown', listen);
+    };
+  }, [search]);
 
   // What a viewer over the whole window hides is out of reach too.
   const covered = view === 'screen' || (narrow && view === 'photo');
@@ -559,6 +577,18 @@ export function LibraryScreen() {
               }
             },
           })}
+          <SearchDialog
+            isOpen={search}
+            onClose={() => {
+              setSearch(false);
+            }}
+            onPick={(identifier) => {
+              setSearch(false);
+              // The content of the ref is its header: it is shown unfolded.
+              changePreferences({ refHeader: true });
+              refNavigation.showEverywhere(identifier);
+            }}
+          />
           <ShortcutsDialog
             isOpen={help}
             onClose={() => {
