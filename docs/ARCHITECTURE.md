@@ -530,8 +530,11 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Command or Control + `Z` | Undo the last operation |
 | `?` | List the shortcuts |
 | Command or Control + `P` or `F` | Search for a ref or a directory |
+| Shift + `F`, or `/` | Filter the view by a ref |
 
 **Search** looks for refs by name or alias, and for directories by their own name (in the folder tree already loaded, ignoring case and accents); choosing one shows it in the whole library, the header of a ref unfolded. It answers wherever the focus is, in place of the browser's print and find, except over another dialog. It is for admins; full-text search comes in phase 4.
+
+**Filtering** offers the refs carried by the photos of the view, with their counts there, and adds the chosen one as a step, as a click on a ref beside a photo does. A button beside the trail opens it too. The server does the matching (`search` of `/selection-summaries`), since a summary lists at most 200 refs. It is for admins.
 
 **Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
 

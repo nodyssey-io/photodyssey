@@ -14,6 +14,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     commandD: intl.formatMessage({ id: 'shortcuts.commandD' }),
     undo: intl.formatMessage({ id: 'shortcuts.commandZ' }),
     search: intl.formatMessage({ id: 'shortcuts.commandPF' }),
+    filter: intl.formatMessage({ id: 'shortcuts.filterKeys' }),
   };
   const shortcuts = [
     [text.arrows, intl.formatMessage({ id: 'shortcuts.move' })],
@@ -30,6 +31,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     ['C', intl.formatMessage({ id: 'shortcuts.caption' })],
     [text.undo, intl.formatMessage({ id: 'shortcuts.undo' })],
     [text.search, intl.formatMessage({ id: 'shortcuts.search' })],
+    [text.filter, intl.formatMessage({ id: 'shortcuts.filter' })],
     ['F6', intl.formatMessage({ id: 'shortcuts.nextArea' })],
     ['?', intl.formatMessage({ id: 'shortcuts.help' })],
   ] as const;

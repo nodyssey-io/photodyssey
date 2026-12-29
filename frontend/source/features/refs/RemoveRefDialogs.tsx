@@ -7,7 +7,8 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Notice } from '../../components/Notice';
-import { deleteRef, mergeRef, type RefEntry, type RefSuggestion } from '../../generated';
+import { deleteRef, mergeRef, type RefEntry } from '../../generated';
+import type { Candidate } from './api';
 import { useLocalization } from '../../localization/context';
 import { useErrorMessage } from '../../localization/errorMessages';
 import { callApi } from '../account/api';
@@ -112,7 +113,7 @@ export function MergeRefDialog({
   const { numbers } = useLocalization();
   const errorMessage = useErrorMessage();
   const { error, busy, run } = useRemoval();
-  const [target, setTarget] = useState<RefSuggestion | null>(null);
+  const [target, setTarget] = useState<Candidate | null>(null);
   return (
     <Dialog
       title={intl.formatMessage({ id: 'merge.title' }, { name: refNode.name })}

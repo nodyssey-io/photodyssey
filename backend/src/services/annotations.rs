@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use jiff::{SignedDuration, Timestamp};
 
 use super::library::Timeline;
-use super::refs::number_of;
+use super::refs::{matching, number_of};
 use super::texts::{self, Annotated, Label, analyse, label, materialise};
 use crate::domain::{
     Catalog, Clock, DateChange, DateFilter, Folder, InvalidText, MAXIMUM_TEXT_LENGTH,
@@ -506,6 +506,7 @@ impl Annotations {
     pub async fn summarize(
         &self,
         selection: &ItemSelection,
+        search: Option<&str>,
     ) -> Result<SelectionSummary, AnnotationError> {
         let (mut transaction, catalog) = self.database.read_with_catalog().await?;
         let selection = selection_of(&catalog, selection)?;
@@ -523,6 +524,11 @@ impl Annotations {
             _ => None,
         };
         let mut refs = selection_refs(&mut transaction, selected).await?;
+        // Sought among all of them, before the list is cut short.
+        if let Some(text) = search.map(str::trim).filter(|text| !text.is_empty()) {
+            let wanted = matching(&catalog, text);
+            refs.retain(|one| wanted.contains(&one.number));
+        }
         let ref_count = refs.len() as u64;
         refs.sort_unstable_by_key(|one| (std::cmp::Reverse(one.item_count), one.number));
         let date_range = date_range(&mut transaction).await?;

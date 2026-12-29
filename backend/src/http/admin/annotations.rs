@@ -100,6 +100,8 @@ pub(super) enum MediaAction {
 #[serde(rename_all = "camelCase")]
 pub(super) struct SelectionSummaryRequest {
     pub selection: MediaSelection,
+    /// Only the refs that completion would offer for this text are counted and listed.
+    pub search: Option<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -263,7 +265,7 @@ pub(super) async fn summarize_selection(
 ) -> Result<Json<SelectionSummary>, Problem> {
     let summary = state
         .annotations
-        .summarize(&body.selection.parsed()?)
+        .summarize(&body.selection.parsed()?, body.search.as_deref())
         .await?;
     Ok(Json(SelectionSummary {
         item_count: summary.item_count,

@@ -1583,6 +1583,22 @@ async fn filters_summaries_and_counts() {
             ("Country/Japan".to_owned(), 1, 1),
         ]
     );
+    let sought = fixture
+        .post(
+            "/selection-summaries",
+            &json!({
+                "selection": {
+                    "kind": "filter", "date": null, "refs": [], "direct": false, "excluded": [],
+                },
+                "search": "tok",
+            }),
+        )
+        .await;
+    assert_eq!(sought["refCount"], 1);
+    assert_eq!(
+        path(&sought["refs"][0]["refNode"]),
+        "Country/Japan/City/Tokyo"
+    );
     let filtered = fixture
         .post(
             "/selection-summaries",

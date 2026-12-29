@@ -15,6 +15,7 @@ export type Command =
   | { kind: 'caption' }
   | { kind: 'undo' }
   | { kind: 'newRef' }
+  | { kind: 'filter' }
   | { kind: 'help' };
 
 export interface KeyStroke {
@@ -68,7 +69,11 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
       return view === 'grid' ? move('down') : null;
     case '?':
       return { kind: 'help' };
+    // Some keyboards need Shift to write it.
+    case '/':
+      return { kind: 'filter' };
   }
+  if (shiftKey && key.toLowerCase() === 'f') return { kind: 'filter' };
   // Shift + Tab keeps its usual role: it is a way out of the photo area.
   if (shiftKey) return null;
   switch (key) {

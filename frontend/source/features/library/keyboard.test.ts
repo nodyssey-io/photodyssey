@@ -88,3 +88,18 @@ describe('isSearchStroke', () => {
     expect(isSearchStroke({ ...stroke, key: 'p', metaKey: true, shiftKey: true })).toBe(false);
   });
 });
+
+describe('the filter', () => {
+  const stroke = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false };
+
+  it('takes Shift + F, and / with or without Shift', () => {
+    expect(commandForKey({ ...stroke, key: 'F', shiftKey: true }, 'grid')).toEqual({
+      kind: 'filter',
+    });
+    expect(commandForKey({ ...stroke, key: '/', shiftKey: true }, 'grid')).toEqual({
+      kind: 'filter',
+    });
+    expect(commandForKey({ ...stroke, key: '/' }, 'photo')).toEqual({ kind: 'filter' });
+    expect(commandForKey({ ...stroke, key: 'f' }, 'grid')).toEqual({ kind: 'toggleScreen' });
+  });
+});

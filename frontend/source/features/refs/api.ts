@@ -4,6 +4,7 @@ import {
   summarizeSelection,
   suggestRefs,
   type MediaSelection,
+  type RefSuggestion,
 } from '../../generated';
 import { callApi } from '../account/api';
 import { adminQueries } from '../library/api';
@@ -22,12 +23,24 @@ export const backlinksQuery = (identifier: string) =>
     staleTime: 30_000,
   });
 
-export const suggestionsQuery = (text: string, limit = 20) =>
-  queryOptions({
-    queryKey: ['ref-suggestions', text, limit],
-    queryFn: ({ signal }) => callApi(suggestRefs({ query: { text, limit }, signal })),
-    staleTime: 10_000,
-  });
+export type Candidate = Pick<
+  RefSuggestion,
+  'identifier' | 'refType' | 'name' | 'ancestors' | 'mediaCount' | 'shared' | 'matchedAlias'
+>;
+
+/** Where the refs a picker offers for a text come from. */
+export type CandidateQuery<Found extends Candidate = Candidate> = (text: string) => {
+  queryKey: readonly unknown[];
+  queryFn: (context: { signal: AbortSignal }) => Promise<{ refs: Found[] }>;
+  staleTime: number;
+};
+
+export const suggestionsQuery = ((text: string, limit = 20) => ({
+  queryKey: ['ref-suggestions', text, limit],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    callApi(suggestRefs({ query: { text, limit }, signal })),
+  staleTime: 10_000,
+})) satisfies CandidateQuery<RefSuggestion>;
 
 export const selectionSummaryQuery = (selection: MediaSelection) =>
   queryOptions({
@@ -57,3 +70,22 @@ export async function invalidateAnnotations(queryClient: QueryClient): Promise<v
   ];
   await Promise.all(roots.map((root) => queryClient.invalidateQueries({ queryKey: [root] })));
 }
+
+/** The refs carried by the photos of a view, those matching a text if there is one. */
+export const viewRefsQuery = (selection: MediaSelection, text: string) => ({
+  queryKey: ['selection-summary', selection, text],
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const summary = await callApi(
+      summarizeSelection({ body: { selection, search: text }, signal }),
+    );
+    return {
+      refs: summary.refs.map(({ refNode, itemCount }) => ({
+        ...refNode,
+        mediaCount: itemCount,
+        matchedAlias: null,
+        shared: false,
+      })),
+    };
+  },
+  staleTime: 30_000,
+});

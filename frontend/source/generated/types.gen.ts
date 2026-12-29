@@ -708,6 +708,10 @@ export type SelectionSummary = {
 };
 
 export type SelectionSummaryRequest = {
+    /**
+     * Only the refs that completion would offer for this text are counted and listed.
+     */
+    search?: string | null;
     selection: MediaSelection;
 };
 

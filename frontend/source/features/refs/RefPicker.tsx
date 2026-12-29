@@ -4,11 +4,11 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
-import type { FolderNode, RefSuggestion } from '../../generated';
+import type { FolderNode } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { searchFolders, type FoundFolder } from '../library/folders';
 import { useDebounced } from '../library/useDebounced';
-import { suggestionsQuery } from './api';
+import { suggestionsQuery, type Candidate, type CandidateQuery } from './api';
 import { FolderIcon, RefIcon } from './RefIcon';
 import { parentHints } from './refLabels';
 import { SharedMark } from './SharedMark';
@@ -21,7 +21,9 @@ interface RefPickerProps {
   autoFocus?: boolean;
   /** Refs that cannot be chosen. */
   exclude?: readonly string[];
-  onPick: (ref: RefSuggestion) => void;
+  onPick: (ref: Candidate) => void;
+  /** Every ref, unless only some are to be offered. */
+  source?: CandidateQuery | undefined;
   /**
    * Given when the ref can also be created: with the type when "type/name" was typed, without one
    * when it is still to be asked.
@@ -41,13 +43,14 @@ export interface PickerField {
 }
 
 type Option =
-  | { kind: 'ref'; ref: RefSuggestion }
+  | { kind: 'ref'; ref: Candidate }
   | { kind: 'folder'; folder: FoundFolder }
   | { kind: 'create'; refType: string; name: string }
   | { kind: 'chooseType'; name: string };
 
 export function RefPicker(properties: RefPickerProps) {
   const { label, autoFocus, exclude = [], onPick, onCreate, folders, field } = properties;
+  const source: CandidateQuery = properties.source ?? suggestionsQuery;
   const intl = useIntl();
   const { numbers } = useLocalization();
   const { refTypes, find, nameOf } = useRefTypes();
@@ -68,14 +71,14 @@ export function RefPicker(properties: RefPickerProps) {
 
   const asked = useDebounced(searched, 100);
   const suggestions = useQuery({
-    ...suggestionsQuery(asked),
+    ...source(asked),
     placeholderData: keepPreviousData,
     enabled: open,
   });
   // Enter must not take a suggestion made for a text typed before.
   const fresh = asked === searched && !suggestions.isPlaceholderData && !suggestions.isPending;
 
-  const optionsFor = (forText: string, all: readonly RefSuggestion[]): Option[] => {
+  const optionsFor = (forText: string, all: readonly Candidate[]): Option[] => {
     if (!open) return [];
     const refs = all.filter((ref) => !exclude.includes(ref.identifier));
     const found: Option[] = refs.map((ref) => ({ kind: 'ref', ref }));
@@ -116,7 +119,7 @@ export function RefPicker(properties: RefPickerProps) {
   /** Enter pressed before the suggestions arrived: they are waited for, then the first is taken. */
   const chooseFirstWhenKnown = () => {
     const wanted = searched;
-    void queryClient.query(suggestionsQuery(wanted)).then((data) => {
+    void queryClient.query(source(wanted)).then((data) => {
       if (typed.current === wanted) choose(optionsFor(wanted, data.refs)[0]);
     });
   };

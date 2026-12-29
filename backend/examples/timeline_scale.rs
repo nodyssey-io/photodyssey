@@ -302,7 +302,10 @@ async fn time_refs(
             filter: filter(&[], "", false),
             excluded: Vec::new(),
         };
-        let summary = timed!("summary of everything", annotations.summarize(&everything));
+        let summary = timed!(
+            "summary of everything",
+            annotations.summarize(&everything, None)
+        );
         println!(
             "    {} items, {} refs",
             summary.item_count, summary.ref_count
@@ -311,7 +314,10 @@ async fn time_refs(
             filter: filter(&[large], "", false),
             excluded: Vec::new(),
         };
-        timed!("summary of the large country", annotations.summarize(&part));
+        timed!(
+            "summary of the large country",
+            annotations.summarize(&part, None)
+        );
     }
 
     // 50,000 items as a list, attached, then taken back.
@@ -343,7 +349,10 @@ async fn time_refs(
         annotations.apply(&selection, &Action::Attach(vec![target]), "ada")
     );
     println!("    {} changed", attached.changed);
-    timed!("summary of the 50,000", annotations.summarize(&selection));
+    timed!(
+        "summary of the 50,000",
+        annotations.summarize(&selection, None)
+    );
     timed!(
         "undo of 50,000",
         annotations.undo(attached.identifier.ok_or("operation")?)

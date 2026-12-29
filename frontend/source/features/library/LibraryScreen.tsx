@@ -30,6 +30,7 @@ import {
 import { RefNavigationContext, type RefNavigation } from '../navigationTrail/RefNavigation';
 import { useKeptPhoto } from '../navigationTrail/useKeptPhoto';
 import { AnnotationCommandsContext } from '../refs/annotationCommands';
+import { FilterDialog } from '../refs/FilterDialog';
 import { OperationNotice } from '../refs/OperationNotice';
 import { applyOperation } from '../refs/operations';
 import { RefHeader } from '../refs/RefHeader';
@@ -94,6 +95,7 @@ export function LibraryScreen() {
   const [drawer, setDrawer] = useState<'navigation' | 'information' | null>(null);
   const [help, setHelp] = useState(false);
   const [search, setSearch] = useState(false);
+  const [refining, setRefining] = useState(false);
 
   const grid = useRef<GridHandle>(null);
   const viewer = useRef<ViewerHandle>(null);
@@ -243,6 +245,9 @@ export function LibraryScreen() {
         break;
       case 'newRef':
         annotations.commands.createRef({});
+        break;
+      case 'filter':
+        if (total > 0) setRefining(true);
         break;
       case 'undo':
         // Taken for the whole screen, not only the photos.
@@ -409,6 +414,9 @@ export function LibraryScreen() {
                   actions.open(index ?? 0, undefined, false);
                 }}
                 onFullScreen={leaveOrEnterScreen}
+                onRefine={() => {
+                  setRefining(true);
+                }}
                 onHelp={() => {
                   setHelp(true);
                 }}
@@ -592,6 +600,17 @@ export function LibraryScreen() {
             onPickFolder={(folder) => {
               setSearch(false);
               step({ ...WHOLE_LIBRARY, folder });
+            }}
+          />
+          <FilterDialog
+            isOpen={refining}
+            filter={listed}
+            onClose={() => {
+              setRefining(false);
+            }}
+            onPick={(identifier) => {
+              setRefining(false);
+              refNavigation.addStep(identifier);
             }}
           />
           <ShortcutsDialog

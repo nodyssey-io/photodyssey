@@ -32,6 +32,8 @@ interface LibraryToolbarProps {
   onFullPage: () => void;
   onFullScreen: () => void;
   onHelp?: (() => void) | undefined;
+  /** Narrows the view with a ref of its photos; absent for guests. */
+  onRefine?: (() => void) | undefined;
   covered: boolean;
   /** The order and grouping of the grid. */
   display: ReactNode;
@@ -54,6 +56,15 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
         <Icon name="menu" />
       </Button>
       <NavigationTrail filter={properties.filter} onChange={properties.onFilter} />
+      {properties.onRefine && (
+        <Button
+          isDisabled={total === 0}
+          onPress={properties.onRefine}
+          aria-label={intl.formatMessage({ id: 'filter.title' })}
+        >
+          {narrow ? <Icon name="filter" /> : <FormattedMessage id="filter.button" />}
+        </Button>
+      )}
       {view === 'grid' && selected > 0 && (
         <>
           {/* The information panel says it already. */}

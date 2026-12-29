@@ -168,6 +168,14 @@ struct Match {
     alias: Option<String>,
 }
 
+/// The refs that completion would offer for a text.
+pub(super) fn matching(catalog: &Catalog, text: &str) -> HashSet<RefNumber> {
+    matches(catalog, text)
+        .into_iter()
+        .map(|one| one.number)
+        .collect()
+}
+
 fn matches(catalog: &Catalog, text: &str) -> Vec<Match> {
     let (ref_type, text) = typed_search(catalog, text)
         .map_or((None, text), |(ref_type, start)| (Some(ref_type), start));

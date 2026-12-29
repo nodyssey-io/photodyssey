@@ -19,7 +19,8 @@ export type IconName =
   | 'fullScreen'
   | 'warning'
   | 'missing'
-  | 'comment';
+  | 'comment'
+  | 'filter';
 
 /** A decorative sign; the button that holds it names itself. */
 export function Icon({ name }: { name: IconName }) {

@@ -174,3 +174,13 @@
   background: currentcolor;
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
+
+/* A funnel. */
+.filter {
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.85rem;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 0, 62% 48%, 62% 100%, 38% 85%, 38% 48%);
+  vertical-align: middle;
+}
