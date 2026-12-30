@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT caption, caption_revision FROM media_items WHERE identifier = ?",
+  "query": "SELECT caption, caption_revision, rating FROM media_items WHERE identifier = ?",
   "describe": {
     "columns": [
       {
@@ -24,6 +24,17 @@
             "name": "caption_revision"
           }
         }
+      },
+      {
+        "name": "rating",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "media_items",
+            "name": "rating"
+          }
+        }
       }
     ],
     "parameters": {
@@ -31,8 +42,9 @@
     },
     "nullable": [
       false,
+      false,
       false
     ]
   },
-  "hash": "ea9ce518a0fc8a86808b877b149ec79293c13f06182019b8b88df4c6cba8bfd6"
+  "hash": "9346046fd1aa23e5cb615c5156b72fc38d1fb31f30850ecee92d82479eae153a"
 }

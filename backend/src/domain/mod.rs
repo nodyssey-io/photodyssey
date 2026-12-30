@@ -24,9 +24,9 @@ pub use capture_date::{DateChange, VideoDateSources, photo_capture_date, video_c
 pub use display::{Grouping, SortOrder};
 pub use folder::Folder;
 pub use media::{
-    CaptureDate, DateFilter, DateRange, Exposure, FailureReason, MediaDetail, MediaIdentifier,
-    MediaKind, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier, RefNumber,
-    ShareLinkIdentifier, SourceDirectoryIdentifier, image_version,
+    CaptureDate, DateFilter, DateRange, Exposure, FailureReason, MAXIMUM_RATING, MediaDetail,
+    MediaIdentifier, MediaKind, MediaSummary, MonthKey, OperationIdentifier, RefIdentifier,
+    RefNumber, ShareLinkIdentifier, SourceDirectoryIdentifier, image_version,
 };
 pub use names::{
     InvalidText, MAXIMUM_NAME_LENGTH, MAXIMUM_TEXT_LENGTH, MAXIMUM_TYPE_NAME_LENGTH,

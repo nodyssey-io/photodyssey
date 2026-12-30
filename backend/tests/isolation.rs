@@ -717,6 +717,53 @@ async fn what_changes_outside_the_share_changes_no_response() {
     assert_eq!(changed, expected);
 }
 
+/// Stars are for admins: rating photos changes nothing for a guest, and asking for stars
+/// filters nothing.
+#[tokio::test]
+async fn guests_learn_nothing_of_stars() {
+    let Shared { library, trip, .. } = shared_library().await;
+    let guest = library.share(&trip, &Options::DEFAULT).await;
+    let addresses = library.every_guest_address().await;
+    let before = responses(&library, &guest, &addresses).await;
+
+    for (names, rating) in [
+        (&[ALBUM_PHOTO, OUTSIDE_PHOTO][..], 5),
+        (&[UNDATED_PHOTO, NEVER_SHARED_PHOTO][..], 1),
+    ] {
+        let body = json!({
+            "selection": library.list(names),
+            "action": { "kind": "setRating", "rating": rating },
+        });
+        assert_eq!(
+            library.post("/media-operations", &body).await["changedCount"],
+            2
+        );
+    }
+
+    let after = responses(&library, &guest, &addresses).await;
+    assert_eq!(before.len(), after.len());
+    for (before, after) in before.iter().zip(&after) {
+        assert!(before == after, "{}", before.0);
+        assert!(!contains(&after.1.2, "\"rating\""), "{}", after.0);
+    }
+    let asked: Vec<String> = addresses
+        .iter()
+        .filter(|address| address.starts_with("/timeline") || address.starts_with("/view-refs"))
+        .cloned()
+        .collect();
+    for address in asked {
+        let separator = if address.contains('?') { '&' } else { '?' };
+        let plain = library.visit(&guest, &address).await;
+        for rating in ["1", "5", "many"] {
+            let filtered = library
+                .visit(&guest, &format!("{address}{separator}rating={rating}"))
+                .await;
+            assert_eq!(filtered.status, plain.status, "{address} {rating}");
+            assert_eq!(filtered.bytes, plain.bytes, "{address} {rating}");
+        }
+    }
+}
+
 /// Which of these photos a guest can reach, checked on every way to a photo.
 async fn reachable(library: &Library, guest: &Guest, photos: &[&str]) -> Vec<String> {
     let share = library.seen(guest, "").await;

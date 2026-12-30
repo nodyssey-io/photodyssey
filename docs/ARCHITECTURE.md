@@ -30,6 +30,7 @@ Status: tenth draft, 2026-12-23. Phases 0, 1a, 2 and 3a (section 13) are impleme
 - D22. In the left panel, every ref is found under the section of its own type, even when it is nested in a ref of another type.
 - D23. Admins can also browse by directory, from the left panel. Guests cannot: paths are never sent to them.
 - D23. No Obsidian integration and no export. An MCP server may come later.
+- D24. A photo has one rating, from 0 to 5 stars, shared by all admins. The one written by Lightroom is only a starting point: it can be changed, and a change wins over the file from then on. Guests never see it.
 
 **Everything else is a proposal**, open to change until the user accepts it. Section 15 lists the open questions.
 
@@ -147,6 +148,15 @@ Annotating means attaching refs and writing a caption, on one photo or many. A l
 ### 3.6 Dates
 
 Cameras record local time, often without a zone. A photo stores `captured_at_local` (never converted), an optional `capture_offset_minutes`, a `capture_date_precision` (`year`, `month`, `day`, `instant`, for scans) and a `capture_date_origin` (`metadata`, `manual`). A manual correction never touches the file. It is a mass operation like the others, on one photo or a selection: the date is shifted by hours and minutes (photos without a date are left alone), or replaced by one date and time for all. It drops the recorded offset, which belonged to the wrong date, can be undone, and survives a new reading of the file, whose own metadata stays in the stored JSON. A photo dated by hand counts as annotated. Photos without a date have their own "Undated" entry in the date tree. The file modification date is not used silently as a capture date.
+
+### 3.7 Ratings
+
+A photo stores a `rating` from 0 (no stars) to 5 and a `rating_origin` (`metadata`, `manual`, or none). It starts from what the file says, `xmp:Rating` as Lightroom writes it or else the EXIF tag used by Windows; a file marked as rejected (`-1`) has no stars. Lightroom only writes it to an original when asked to save the metadata to the file, and never writes its flags.
+
+- **As long as nobody changed it, the rating follows the file**, whenever that is read again.
+- **Set by hand, it stays**, whatever the file says later. Zero stars is such a choice too. The file itself is never written.
+- Rating is a mass operation like the others, on one photo or a selection, and can be undone. A photo rated by hand counts as annotated.
+- When two photos become one (section 7.2), a rating set by hand wins over one from a file; of two set by hand, the higher is kept.
 
 ## 4. Technology choices
 
@@ -435,9 +445,9 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 | Direct access to a photo, video or image file | Membership checked on every request; unknown and forbidden give the same 404 |
 | A ref outside the share | Same 404, even if it exists in the library |
 | Trees, counts, search, backlinks | Computed from the share only |
-| Aliases, missing files, source paths, authors | Never sent |
+| Aliases, missing files, source paths, authors, ratings | Never sent |
 | Generated images and videos | No metadata |
-| Originals, when allowed | A neutral file name, no modification date in the headers; the content is the file itself |
+| Originals, when allowed | A neutral file name, no modification date in the headers; the content is the file itself, with the metadata it holds (a rating written by Lightroom included) |
 
 **Enforcement in the code:**
 
@@ -527,6 +537,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | Escape, or Command or Control + `D` | One step back: full screen, full page, grid, empty selection |
 | Command or Control + `A` | Select all |
 | `R`, `C`, `N` | Attach a ref, edit the caption, create a ref |
+| `0` to `5` | Rate, or remove the stars |
 | Command or Control + `Z` | Undo the last operation |
 | `?` | List the shortcuts |
 | Command or Control + `P` or `F` | Search for a ref or a directory |
@@ -535,6 +546,8 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 **Search** looks for refs by name or alias, and for directories by their own name (in the folder tree already loaded, ignoring case and accents); choosing one shows it in the whole library, the header of a ref unfolded. It answers wherever the focus is, in place of the browser's print and find, except over another dialog. It is for admins; full-text search comes in phase 4.
 
 **Filtering** offers the refs carried by the photos of the view, with their counts there, and adds the chosen one as a step, as a click on a ref beside a photo does. A button beside the trail opens it too. The server does the matching (`search` of `/selection-summaries`), since a summary lists at most 200 refs. It is for admins.
+
+**Rating keys** are recognised by their place on the keyboard, not by the character they give: on an AZERTY keyboard the row gives `& é " ' ( à` without Shift. Those of the number pad work too, while they give digits.
 
 **Conflict to handle**: in a web page, Tab moves the focus and Space presses the focused button; keyboard and screen reader users depend on both. The shortcuts therefore apply **only when the focus is in the photo area**. A grid with the focus nowhere counts as such, Tab excepted: choosing a ref or closing what had the focus must not silence the keys. In panels, dialogs and text fields the keys keep their usual role, `F6` moves between areas, and buttons can do everything that shortcuts do. Letters are inactive while typing.
 
@@ -549,6 +562,8 @@ Select photos, press `R`, type `jap`, Enter: the ref is attached to all, with an
 **With nothing selected**, the right panel describes the view itself: number of photos, dates, and the refs they carry with their counts, each of which goes deeper.
 
 **Capture date**: "Change the date" in the right panel, for one photo or a selection, opens a dialog that adds time, subtracts time, or sets the date and time. A photo without a date can only be given one.
+
+**Rating**: admins see the stars on the thumbnails and on a large photo, and set them in the right panel, for one photo or a selection, or with the keys. Next to order and grouping, a control narrows the view to at least a number of stars; it is a step of the trail (`rating=3` in the address and the API, admin routes only) and combines with the others.
 
 **Notices** of successful operations disappear after a few seconds; failures stay until closed.
 
@@ -620,7 +635,7 @@ Each phase is usable, in both languages, with its tests.
 | 3a. Sharing | Share links, guest projection, guest interface, separate guest host name, isolation suite | An album can safely be sent to someone |
 | 3b. Cloudflare Access | Identity provider that checks the Access token | An admin accepted by Access signs in without a password |
 | 4. Comfort | Search, passkeys, missing file relocation, list of unused refs | |
-| Later | Ratings, favourites or rejects, Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
+| Later | Favourites or rejects, Google and Apple sign-in, MCP server, place suggestions, map, rectangles on photos (faces), links to a photo or a day | On request |
 
 `MediaItem`, `MediaFile`, ref paths and `GuestScope` are designed from the start, because changing them later is costly.
 
@@ -649,6 +664,5 @@ None of these blocks the start of development.
 1. **Tags without a type**: should `#sunset` be accepted as `#Keyword/sunset`?
 2. **Guests**: strictly read-only, or able to comment or mark favourites?
 3. **Order in an album**: ascending or descending is settled (section 11.5); can it also be arranged by hand?
-4. **Lightroom ratings**: the samples contain some. They are kept with the raw metadata; should they be shown?
 
-**Can wait:** ratings, favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else. The one question to settle then is whether a rating belongs to the photo or to each admin.
+**Can wait:** favourites and rejects, and a longer description. Each is a separate addition (a column or a table) that changes nothing else.

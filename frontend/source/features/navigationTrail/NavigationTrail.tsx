@@ -124,6 +124,13 @@ export function NavigationTrail({ filter, onChange }: NavigationTrailProps) {
             { ...filter, missing: false },
             filter.refs.length === 0,
           )}
+        {filter.rating !== undefined &&
+          step(
+            'rating',
+            intl.formatMessage({ id: 'rating.atLeast' }, { count: filter.rating }),
+            { ...filter, rating: undefined },
+            filter.refs.length === 0,
+          )}
         {filter.refs.map((identifier, position) => {
           const ref = refs[position];
           const name = ref?.data

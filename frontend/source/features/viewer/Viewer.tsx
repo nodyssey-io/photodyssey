@@ -75,6 +75,8 @@ export default function Viewer(properties: ViewerProps) {
   }, [surface, screen]);
 
   const description = item ? label(item) : intl.formatMessage({ id: 'common.loading' });
+  // Only admins are told: guests never have stars to show.
+  const rating = item && 'rating' in item ? Number(item.rating) : 0;
   const withStrip = properties.filmStrip && !screen;
 
   return (
@@ -121,6 +123,18 @@ export default function Viewer(properties: ViewerProps) {
             <Icon name="play" />
           </Button>
         )}
+        {/* Stays when the controls are put away: it is what a key of the rating changes. */}
+        <div className={styles.rating} aria-live="polite">
+          {rating > 0 && (
+            <span
+              role="img"
+              aria-label={intl.formatMessage({ id: 'rating.stars' }, { count: rating })}
+              data-testid="viewer-rating"
+            >
+              {'★'.repeat(rating)}
+            </span>
+          )}
+        </div>
         <div className={controls ? styles.controls : styles.hiddenControls}>
           <Button
             className={styles.button}

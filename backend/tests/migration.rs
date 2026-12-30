@@ -210,7 +210,7 @@ async fn links_made_before_ref_texts_could_be_shared_keep_them_to_themselves() {
 }
 
 /// One thing done to the annotations of a photo, and undone: its mark, caption or ref.
-const CHANGES: [(&str, &str); 6] = [
+const CHANGES: [(&str, &str); 10] = [
     (
         "mark",
         "UPDATE media_items SET never_shared = 1 WHERE identifier = ?",
@@ -236,6 +236,22 @@ const CHANGES: [(&str, &str); 6] = [
         "detach",
         "DELETE FROM media_refs WHERE media_item = ? AND origin = 'manual'",
     ),
+    (
+        "rate",
+        "UPDATE media_items SET rating_origin = 'manual' WHERE identifier = ?",
+    ),
+    (
+        "unrate",
+        "UPDATE media_items SET rating_origin = NULL WHERE identifier = ?",
+    ),
+    (
+        "date",
+        "UPDATE media_items SET capture_date_origin = 'manual' WHERE identifier = ?",
+    ),
+    (
+        "undate",
+        "UPDATE media_items SET capture_date_origin = NULL WHERE identifier = ?",
+    ),
 ];
 
 async fn run(pool: &SqlitePool, sql: &'static str, item: &str) {
@@ -249,7 +265,8 @@ async fn annotated(pool: &SqlitePool) -> Vec<String> {
         .unwrap()
 }
 
-/// A photo with a mark, a caption or a ref attached by hand is annotated, in whatever order
+/// A photo with a mark, a caption, a ref attached by hand, or stars or a date set by hand
+/// is annotated, in whatever order
 /// they come and go, in a library that was annotated before marks existed.
 #[tokio::test]
 async fn marks_count_as_annotations_in_a_library_annotated_before_them() {
@@ -322,18 +339,18 @@ async fn marks_count_as_annotations_in_a_library_annotated_before_them() {
     }
     assert_eq!(annotated(&pool).await, Vec::<String>::new());
 
-    // Every sequence of five changes, from nothing.
+    // Every sequence of four changes, from nothing.
     let item = &items[3];
-    for sequence in 0..6_usize.pow(5) {
-        for reset in [1, 3, 5] {
+    for sequence in 0..10_usize.pow(4) {
+        for reset in [1, 3, 5, 7, 9] {
             run(&pool, CHANGES[reset].1, item).await;
         }
-        let mut held = [false; 3];
+        let mut held = [false; 5];
         let mut done = Vec::new();
         let mut rest = sequence;
-        for _ in 0..5 {
-            let change = rest % 6;
-            rest /= 6;
+        for _ in 0..4 {
+            let change = rest % 10;
+            rest /= 10;
             run(&pool, CHANGES[change].1, item).await;
             held[change / 2] = change % 2 == 0;
             done.push(CHANGES[change].0);
@@ -395,4 +412,86 @@ async fn earlier_operations_can_still_be_undone() {
     .await
     .unwrap();
     assert_eq!(kept, ("caption".to_owned(), "before".to_owned()));
+}
+
+/// Items indexed before stars were read get them from the stored metadata, by the rules that
+/// apply when a file is read.
+#[tokio::test]
+async fn earlier_items_get_their_stars_from_what_was_stored() {
+    let directory = tempfile::TempDir::new().unwrap();
+    let pool = migrated_with(
+        directory.path(),
+        &[
+            "0001_accounts_and_sessions.sql",
+            "0002_library.sql",
+            "0003_refs.sql",
+            "0004_display.sql",
+            "0005_sharing.sql",
+            "0006_share_ref_texts.sql",
+            "0007_capture_date_changes.sql",
+        ],
+    )
+    .await;
+    let cases: [(&str, Option<i64>); 16] = [
+        (r#"{"XMP-xmp:Rating":1}"#, Some(1)),
+        (r#"{"XMP-xmp:Rating":5}"#, Some(5)),
+        (r#"{"XMP-xmp:Rating":"4"}"#, Some(4)),
+        (r#"{"XMP-xmp:Rating":" 2.6 "}"#, Some(3)),
+        (r#"{"XMP-xmp:Rating":0}"#, None),
+        (r#"{"XMP-xmp:Rating":-1}"#, None),
+        (r#"{"XMP-xmp:Rating":"-1"}"#, None),
+        (r#"{"XMP-xmp:Rating":6}"#, None),
+        (r#"{"XMP-xmp:Rating":"3 stars"}"#, None),
+        (r#"{"XMP-xmp:Rating":"1.2.3"}"#, None),
+        (r#"{"XMP-xmp:Rating":true}"#, None),
+        (r#"{"XMP-xmp:Rating":[3]}"#, None),
+        (r#"{"IFD0:Rating":4}"#, Some(4)),
+        (r#"{"XMP-xmp:Rating":-1,"IFD0:Rating":4}"#, None),
+        (r#"{"XMP-xmp:Rating":null,"IFD0:Rating":2}"#, Some(2)),
+        ("{}", None),
+    ];
+    for (index, (metadata, _)) in (0_u8..).zip(&cases) {
+        let identifier = format!("{index:02}");
+        sqlx::query(
+            "INSERT INTO media_items (identifier, content_hash, media_kind, format, width,
+                 height, capture_date_uncertain, high_dynamic_range, rendering_version,
+                 added_at)
+             VALUES (?, ?, 'photo', 'jpeg', 40, 30, 0, 0, 1, 0)",
+        )
+        .bind(&identifier)
+        .bind(vec![index])
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO media_metadata (media_item, exiftool) VALUES (?, ?)")
+            .bind(&identifier)
+            .bind(*metadata)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    pool.close().await;
+
+    Database::open(directory.path())
+        .await
+        .unwrap()
+        .close()
+        .await;
+    let pool = SqlitePool::connect_with(
+        SqliteConnectOptions::new().filename(directory.path().join("photodyssey.sqlite3")),
+    )
+    .await
+    .unwrap();
+    let found: Vec<(i64, Option<String>, Option<i64>)> = sqlx::query_as(
+        "SELECT rating, rating_origin, file_rating FROM media_items ORDER BY identifier",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    for ((metadata, stars), found) in cases.iter().zip(found) {
+        let origin = stars.map(|_| "metadata".to_owned());
+        assert_eq!(found, (stars.unwrap_or(0), origin, *stars), "{metadata}");
+    }
+    assert_eq!(annotated(&pool).await, Vec::<String>::new());
+    pool.close().await;
 }

@@ -53,6 +53,21 @@ export function MediaMarks({ item }: { item: MediaSummary }) {
   );
 }
 
+const STAR = '★';
+
+/** The stars given, where there is room for them; their number otherwise. */
+function RatingMark({ rating }: { rating: number }) {
+  return (
+    <span className={styles.rating} aria-hidden="true" data-testid="rating-mark">
+      <span className={styles.stars}>{STAR.repeat(rating)}</span>
+      <span className={styles.count}>
+        {STAR}
+        {rating}
+      </span>
+    </span>
+  );
+}
+
 /** A sign for each type of ref the item carries, in the order of the types. */
 function RefMarks({ carried }: { carried: readonly string[] }) {
   const { refTypes, nameOf } = useShownRefTypes();
@@ -123,7 +138,12 @@ interface MediaCellProps {
   total: number;
   /** Admins are also told the types of its refs. */
   item:
-    | (MediaSummary & { refTypes?: string[]; inheritedRefTypes?: string[]; missing?: boolean })
+    | (MediaSummary & {
+        refTypes?: string[];
+        inheritedRefTypes?: string[];
+        missing?: boolean;
+        rating?: number;
+      })
     | undefined;
   /** The types that nearly every item of the view has. */
   expectedRefTypes?: readonly string[] | undefined;
@@ -151,6 +171,9 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
       ? intl.formatMessage({ id: 'media.missingRefTypes' }, { types: intl.formatList(missing) })
       : null;
   const absent = item?.missing ? intl.formatMessage({ id: 'media.originalMissing' }) : null;
+  // Only admins are told: guests never have stars to show.
+  const rating = item?.rating ?? 0;
+  const stars = rating > 0 ? intl.formatMessage({ id: 'rating.stars' }, { count: rating }) : null;
   const description = item ? label(item) : intl.formatMessage({ id: 'common.loading' });
   return (
     // The keyboard is handled by the list, which names the current cell.
@@ -163,7 +186,7 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
       aria-selected={selected}
       aria-posinset={index + 1}
       aria-setsize={total}
-      aria-label={[description, absent, warning].filter(Boolean).join('. ')}
+      aria-label={[description, stars, absent, warning].filter(Boolean).join('. ')}
       className={[styles.cell, selected && styles.selected, current && styles.current]
         .filter(Boolean)
         .join(' ')}
@@ -181,7 +204,10 @@ export const MediaCell = memo(function MediaCell(properties: MediaCellProps) {
         <>
           <Thumbnail item={item} deferred={deferred} />
           <MediaMarks item={item} />
-          {item.refTypes && <RefMarks carried={item.refTypes} />}
+          <span className={styles.corner}>
+            {rating > 0 && <RatingMark rating={rating} />}
+            {item.refTypes && <RefMarks carried={item.refTypes} />}
+          </span>
           {absent && <span className={styles.absent} title={absent} aria-hidden="true" />}
           {warning && <span className={styles.warning} title={warning} aria-hidden="true" />}
         </>

@@ -75,6 +75,23 @@
   display: none;
 }
 
+/* Below the bar of the controls, out of the way of the photo. */
+.rating {
+  position: absolute;
+  z-index: 1;
+  top: calc(max(var(--space-2), env(safe-area-inset-top)) + var(--control-height) + var(--space-3));
+  right: var(--space-2);
+  color: #fff;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.rating span {
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.5);
+}
+
 .position {
   flex: 1;
   font-variant-numeric: tabular-nums;

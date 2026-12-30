@@ -141,6 +141,7 @@ export class MockBackend {
       const month = this.library.month(path.slice(10), date, keep, order);
       const items = month.items.map((item) => ({
         ...item,
+        rating: this.refs.ratingOf(numberOf(item.identifier)),
         refTypes: [...this.refs.carried(numberOf(item.identifier)).keys()].flatMap(
           (each) => this.refs.find(each)?.refType ?? [],
         ),

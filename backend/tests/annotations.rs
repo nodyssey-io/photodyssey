@@ -1974,6 +1974,7 @@ async fn recording_a_content_that_got_known_in_the_meantime_moves_the_annotation
         rendering_version: 1,
         metadata: "{}".to_owned(),
         keywords: Vec::new(),
+        rating: None,
     };
     database
         .apply_scan_changes(source, &scan(&["a", "b"], 1))
@@ -2013,4 +2014,264 @@ async fn recording_a_content_that_got_known_in_the_meantime_moves_the_annotation
         .await
         .unwrap();
     assert!(["First\n\nSecond", "Second\n\nFirst"].contains(&kept.caption.raw.as_str()));
+}
+
+impl Fixture {
+    /// The stars of a photo and whether it counts for the filter from `least` stars.
+    async fn stars(&self, photo: usize) -> u64 {
+        self.media(&self.photos[photo]).await["rating"]
+            .as_u64()
+            .unwrap()
+    }
+
+    async fn all_stars(&self) -> Vec<u64> {
+        let mut found = Vec::new();
+        for photo in 0..self.photos.len() {
+            found.push(self.stars(photo).await);
+        }
+        found
+    }
+
+    async fn rate(&self, photos: &[usize], rating: u8) -> Value {
+        self.apply(photos, json!({ "kind": "setRating", "rating": rating }))
+            .await
+    }
+
+    async fn common_rating(&self, photos: &[usize]) -> Value {
+        let body = json!({ "selection": self.list(photos) });
+        self.post("/selection-summaries", &body).await["rating"].clone()
+    }
+
+    async fn annotated_count(&self) -> u64 {
+        self.get("/source-directories").await["sourceDirectories"][0]["annotatedItemCount"]
+            .as_u64()
+            .unwrap()
+    }
+}
+
+#[tokio::test]
+async fn stars_are_read_from_the_files() {
+    let fixture = Fixture::new(&[
+        ("a.jpg", Some(7), &["-XMP-xmp:Rating=3"]),
+        ("b.jpg", Some(7), &["-IFD0:Rating=4"]),
+        ("c.jpg", Some(7), &["-XMP-xmp:Rating=-1"]),
+        ("d.jpg", Some(7), &["-XMP-xmp:Rating=0"]),
+        ("e.jpg", Some(7), &[]),
+    ])
+    .await;
+    assert_eq!(fixture.all_stars().await, [3, 4, 0, 0, 0]);
+    let month = fixture.get("/timeline/2026-07").await;
+    for item in month["items"].as_array().unwrap() {
+        let identifier = item["identifier"].as_str().unwrap();
+        assert_eq!(item["rating"], fixture.media(identifier).await["rating"]);
+    }
+    // What the files say is not an annotation.
+    assert_eq!(fixture.annotated_count().await, 0);
+}
+
+#[tokio::test]
+async fn stars_follow_the_file_until_they_are_set_by_hand() {
+    let fixture = Fixture::new(&[
+        ("a.jpg", Some(7), &["-XMP-xmp:Rating=2"]),
+        ("b.jpg", Some(7), &["-XMP-xmp:Rating=2"]),
+        ("c.jpg", Some(7), &["-XMP-xmp:Rating=2"]),
+    ])
+    .await;
+    fixture.write("a.jpg", 100, Some(7), &["-XMP-xmp:Rating=5"]);
+    fixture.write("b.jpg", 120, Some(7), &[]);
+    fixture.rescan().await;
+    assert_eq!(fixture.all_stars().await, [5, 0, 2]);
+
+    // The value the file gave, chosen by hand, and no star, chosen by hand.
+    let kept = fixture.rate(&[2], 2).await;
+    assert_eq!(kept["changedCount"], 1);
+    assert_eq!(fixture.rate(&[0], 0).await["changedCount"], 1);
+    assert_eq!(fixture.rate(&[1], 0).await["changedCount"], 1);
+    assert_eq!(fixture.annotated_count().await, 3);
+    for (name, shade) in [("a.jpg", 140), ("b.jpg", 160), ("c.jpg", 180)] {
+        fixture.write(name, shade, Some(7), &["-XMP-xmp:Rating=4"]);
+    }
+    fixture.rescan().await;
+    assert_eq!(fixture.all_stars().await, [0, 0, 2]);
+
+    // Given back to the file, as the file is now.
+    assert_eq!(
+        fixture.undo(&kept).await,
+        json!({ "changedCount": 1, "skippedCount": 0 })
+    );
+    assert_eq!(fixture.stars(2).await, 4);
+    assert_eq!(fixture.annotated_count().await, 2);
+    fixture.write("c.jpg", 200, Some(7), &["-XMP-xmp:Rating=1"]);
+    fixture.rescan().await;
+    assert_eq!(fixture.stars(2).await, 1);
+}
+
+#[tokio::test]
+async fn stars_are_set_on_a_selection_and_given_back() {
+    let fixture = Fixture::new(&[
+        ("a.jpg", Some(7), &["-XMP-xmp:Rating=3"]),
+        ("b.jpg", Some(6), &[]),
+        ("c.jpg", None, &[]),
+    ])
+    .await;
+    assert_eq!(fixture.common_rating(&[0, 1]).await, Value::Null);
+    assert_eq!(fixture.common_rating(&[1, 2]).await, 0);
+    assert_eq!(fixture.common_rating(&[]).await, Value::Null);
+
+    let first = fixture.rate(&[0, 1, 2], 4).await;
+    assert_eq!(first["changedCount"], 3);
+    assert_eq!(fixture.all_stars().await, [4, 4, 4]);
+    assert_eq!(fixture.common_rating(&[0, 1, 2]).await, 4);
+    let again = fixture.rate(&[0, 1, 2], 4).await;
+    assert_eq!(again["changedCount"], 0);
+    assert_eq!(again["identifier"], Value::Null);
+
+    // One was changed since: it is left alone.
+    let second = fixture.rate(&[1], 1).await;
+    assert_eq!(
+        fixture.undo(&first).await,
+        json!({ "changedCount": 2, "skippedCount": 1 })
+    );
+    assert_eq!(fixture.all_stars().await, [3, 1, 0]);
+    assert_eq!(fixture.annotated_count().await, 1);
+    // Back to the previous choice by hand, then to none.
+    let third = fixture.rate(&[1], 5).await;
+    fixture.undo(&third).await;
+    assert_eq!(fixture.stars(1).await, 1);
+    assert_eq!(fixture.annotated_count().await, 1);
+    fixture.undo(&second).await;
+    // The first operation gave the four stars the second one replaced.
+    assert_eq!(fixture.stars(1).await, 4);
+
+    for rating in [json!(6), json!(-1)] {
+        let body = json!({
+            "selection": fixture.list(&[0]),
+            "action": { "kind": "setRating", "rating": rating },
+        });
+        fixture
+            .refused(
+                Method::POST,
+                "/media-operations",
+                body,
+                400,
+                "malformed_request",
+            )
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn items_are_filtered_by_their_stars() {
+    let fixture = Fixture::new(&[
+        ("a.jpg", Some(7), &["-XMP-xmp:Rating=5"]),
+        ("b.jpg", Some(6), &["-XMP-xmp:Rating=2"]),
+        ("c.jpg", None, &["-XMP-xmp:Rating=3"]),
+        ("d.jpg", Some(7), &[]),
+    ])
+    .await;
+    for (query, total) in [
+        ("rating=1", 3),
+        ("rating=3", 2),
+        ("rating=5", 1),
+        ("rating=2&date=2026", 2),
+        ("rating=2&date=2026-07", 1),
+        ("rating=2&date=undated", 1),
+        ("rating=2&missing=true", 0),
+    ] {
+        assert_eq!(fixture.total(query).await, total, "{query}");
+    }
+    let month = fixture.get("/timeline/2026-07?rating=1").await;
+    assert_eq!(month["items"].as_array().unwrap().len(), 1);
+    assert_eq!(month["items"][0]["identifier"], fixture.photos[0]);
+
+    let me = fixture.create("Person", "Me", None).await;
+    fixture
+        .apply(&[0, 3], json!({ "kind": "attach", "refs": [me] }))
+        .await;
+    assert_eq!(fixture.total(&format!("refs={me}&rating=1")).await, 1);
+    let folder = &fixture.source;
+    assert_eq!(fixture.total(&format!("folder={folder}&rating=3")).await, 2);
+    let counts = fixture.get(&format!("/refs/{me}/counts?rating=1")).await;
+    assert_eq!(counts["here"], 1, "{counts}");
+
+    let selection = json!({
+        "kind": "filter", "date": null, "folder": null, "refs": [], "direct": false,
+        "rating": 3, "excluded": [],
+    });
+    let summary = fixture
+        .post("/selection-summaries", &json!({ "selection": selection }))
+        .await;
+    assert_eq!(summary["itemCount"], 2);
+    assert_eq!(summary["rating"], Value::Null);
+    let rated = fixture
+        .post(
+            "/media-operations",
+            &json!({
+                "selection": selection, "action": { "kind": "setRating", "rating": 1 },
+            }),
+        )
+        .await;
+    assert_eq!(rated["changedCount"], 2);
+    assert_eq!(fixture.all_stars().await, [1, 2, 1, 0]);
+
+    for query in ["rating=0", "rating=6", "rating=-1", "rating=many"] {
+        fixture
+            .refused(
+                Method::GET,
+                &format!("/timeline?{query}"),
+                Value::Null,
+                400,
+                "malformed_request",
+            )
+            .await;
+    }
+    let mut none = selection;
+    none["rating"] = json!(0);
+    fixture
+        .refused(
+            Method::POST,
+            "/selection-summaries",
+            json!({ "selection": none }),
+            400,
+            "malformed_request",
+        )
+        .await;
+}
+
+#[tokio::test]
+async fn stars_set_by_hand_follow_an_item_that_merges_into_another() {
+    let fixture = Fixture::new(&[
+        // Set by hand onto stars of a file.
+        ("a.jpg", Some(7), &[]),
+        ("b.jpg", Some(7), &["-XMP-xmp:Rating=5"]),
+        // Both by hand: the highest wins, from either side.
+        ("c.jpg", Some(7), &[]),
+        ("d.jpg", Some(7), &[]),
+        ("e.jpg", Some(7), &[]),
+        ("f.jpg", Some(7), &[]),
+        // Stars of a file give way to nothing.
+        ("g.jpg", Some(7), &["-XMP-xmp:Rating=4"]),
+        ("h.jpg", Some(7), &[]),
+    ])
+    .await;
+    let first = fixture.rate(&[0], 2).await;
+    fixture.rate(&[2], 4).await;
+    fixture.rate(&[3], 1).await;
+    fixture.rate(&[4], 1).await;
+    fixture.rate(&[5], 3).await;
+    for (from, onto) in [
+        ("a.jpg", "b.jpg"),
+        ("c.jpg", "d.jpg"),
+        ("e.jpg", "f.jpg"),
+        ("g.jpg", "h.jpg"),
+    ] {
+        fixture.overwrite(from, onto);
+    }
+    fixture.rescan().await;
+
+    for (photo, stars) in [(1, 2), (3, 4), (5, 3), (7, 0)] {
+        assert_eq!(fixture.stars(photo).await, stars, "{photo}");
+    }
+    assert_eq!(fixture.undo(&first).await["changedCount"], 0);
+    assert_eq!(fixture.stars(1).await, 2);
 }

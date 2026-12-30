@@ -29,6 +29,8 @@ pub struct NewItem {
     pub metadata: String,
     /// The keywords written in the file.
     pub keywords: Vec<String>,
+    /// The stars written in the file, from 1 to 5.
+    pub rating: Option<u8>,
 }
 
 /// What serving the files of an item needs.
@@ -383,7 +385,7 @@ pub(super) async fn media_detail_in(
     }))
 }
 
-/// Inserts an item, or replaces what was known of its content, except a date set by hand.
+/// Inserts an item, or replaces what was known of its content, except a date or a rating set by hand.
 async fn save_item(
     transaction: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
     target: &str,
@@ -406,6 +408,8 @@ async fn save_item(
         .motion
         .and_then(|(_, length)| i64::try_from(length).ok());
     let added_at = added_at.as_second();
+    let rating = item.rating.unwrap_or(0);
+    let rating_origin = item.rating.map(|_| "metadata");
     let exposure = &item.exposure;
     sqlx::query!(
         "INSERT INTO media_items (identifier, content_hash, media_kind, format, width,
@@ -414,9 +418,9 @@ async fn save_item(
              capture_date_uncertain, high_dynamic_range, motion_offset, motion_length,
              camera, lens, exposure_time_seconds, aperture, sensitivity,
              focal_length_millimetres, latitude, longitude, placeholder, added_at,
-             rendering_version)
+             rendering_version, rating, rating_origin, file_rating)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-             ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27)
+             ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30)
          ON CONFLICT (identifier) DO UPDATE SET
              content_hash = ?2, media_kind = ?3, format = ?4, width = ?5, height = ?6,
              duration_seconds = ?7,
@@ -435,7 +439,10 @@ async fn save_item(
              high_dynamic_range = ?14, motion_offset = ?15, motion_length = ?16,
              camera = ?17, lens = ?18, exposure_time_seconds = ?19, aperture = ?20,
              sensitivity = ?21, focal_length_millimetres = ?22, latitude = ?23,
-             longitude = ?24, placeholder = ?25, rendering_version = ?27",
+             longitude = ?24, placeholder = ?25, rendering_version = ?27,
+             rating = CASE rating_origin WHEN 'manual' THEN rating ELSE ?28 END,
+             rating_origin = CASE rating_origin WHEN 'manual' THEN 'manual' ELSE ?29 END,
+             file_rating = ?30",
         target,
         content_hash,
         kind,
@@ -463,6 +470,9 @@ async fn save_item(
         item.placeholder,
         added_at,
         item.rendering_version,
+        rating,
+        rating_origin,
+        item.rating,
     )
     .execute(&mut **transaction)
     .await?;

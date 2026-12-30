@@ -68,4 +68,16 @@ describe('missing originals', () => {
     expect(isFiltered(filter)).toBe(true);
     expect(filterKey(filter)).not.toBe(filterKey(WHOLE_LIBRARY));
   });
+
+  it('keeps a rating from 1 to 5 and refuses anything else', () => {
+    const filter = libraryFilter(validateLibrarySearch({ rating: '3' }));
+    expect(filter.rating).toBe(3);
+    expect(filterSearch(filter).rating).toBe('3');
+    expect(filterQuery(filter)).toEqual({ rating: 3 });
+    expect(isFiltered(filter)).toBe(true);
+    expect(filterKey(filter)).not.toBe(filterKey(WHOLE_LIBRARY));
+    for (const rating of ['0', '6', '3.5', 'x', '']) {
+      expect(libraryFilter(validateLibrarySearch({ rating })).rating).toBeUndefined();
+    }
+  });
 });

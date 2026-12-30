@@ -1874,6 +1874,18 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "Only the items with at least this many stars, from 1 to 5.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 5,
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -3079,6 +3091,18 @@
             }
           },
           {
+            "name": "rating",
+            "in": "query",
+            "description": "Only the items with at least this many stars, from 1 to 5.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 5,
+              "minimum": 1
+            }
+          },
+          {
             "name": "order",
             "in": "query",
             "description": "Newest first without it. Items without a date come last in both orders.",
@@ -3193,6 +3217,18 @@
             "required": false,
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "Only the items with at least this many stars, from 1 to 5.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "maximum": 5,
+              "minimum": 1
             }
           },
           {
@@ -6109,6 +6145,28 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "Stars given by hand, 0 for none.",
+            "required": [
+              "rating",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "setRating"
+                ]
+              },
+              "rating": {
+                "type": "integer",
+                "format": "int64",
+                "maximum": 5,
+                "minimum": 0
+              }
+            }
           }
         ]
       },
@@ -6136,6 +6194,7 @@
               "captionRevision",
               "refs",
               "neverShared",
+              "rating",
               "sharedThrough"
             ],
             "properties": {
@@ -6221,6 +6280,13 @@
               },
               "neverShared": {
                 "type": "boolean"
+              },
+              "rating": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Stars, 0 for none.",
+                "maximum": 5,
+                "minimum": 0
               },
               "refs": {
                 "type": "array",
@@ -6415,6 +6481,16 @@
               },
               "missing": {
                 "type": "boolean"
+              },
+              "rating": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "At least this many stars.",
+                "maximum": 5,
+                "minimum": 1
               },
               "refs": {
                 "type": "array",
@@ -7276,7 +7352,8 @@
           "dateRange",
           "refCount",
           "refs",
-          "neverSharedCount"
+          "neverSharedCount",
+          "rating"
         ],
         "properties": {
           "captionedCount": {
@@ -7314,6 +7391,16 @@
           "neverSharedCount": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The stars that every item has, if they all have the same.",
+            "maximum": 5,
             "minimum": 0
           },
           "refCount": {
@@ -7766,7 +7853,8 @@
             "required": [
               "refTypes",
               "inheritedRefTypes",
-              "missing"
+              "missing",
+              "rating"
             ],
             "properties": {
               "inheritedRefTypes": {
@@ -7779,6 +7867,13 @@
               "missing": {
                 "type": "boolean",
                 "description": "Its original is found nowhere."
+              },
+              "rating": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Stars, 0 for none.",
+                "maximum": 5,
+                "minimum": 0
               },
               "refTypes": {
                 "type": "array",

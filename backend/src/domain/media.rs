@@ -149,6 +149,9 @@ impl DateRange {
     }
 }
 
+/// The most stars a photo can have.
+pub const MAXIMUM_RATING: u8 = 5;
+
 fn digits(text: &str, length: usize) -> Option<i16> {
     (text.len() == length && text.bytes().all(|byte| byte.is_ascii_digit()))
         .then(|| text.parse().ok())

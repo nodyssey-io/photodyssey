@@ -395,6 +395,9 @@ export type MediaAction = {
 } | {
     date: string;
     kind: 'setDate';
+} | {
+    kind: 'setRating';
+    rating: number;
 };
 
 export type MediaDetail = MediaSummary & {
@@ -412,6 +415,10 @@ export type MediaDetail = MediaSummary & {
     lens: string | null;
     longitude: number | null;
     neverShared: boolean;
+    /**
+     * Stars, 0 for none.
+     */
+    rating: number;
     refs: Array<MediaRefEntry>;
     sensitivity: number | null;
     /**
@@ -466,6 +473,10 @@ export type MediaSelection = {
     folder?: string | null;
     kind: 'filter';
     missing?: boolean;
+    /**
+     * At least this many stars.
+     */
+    rating?: number | null;
     refs: Array<string>;
 };
 
@@ -703,6 +714,10 @@ export type SelectionSummary = {
     dateRange: CaptureDateRange | null;
     itemCount: number;
     neverSharedCount: number;
+    /**
+     * The stars that every item has, if they all have the same.
+     */
+    rating: number | null;
     refCount: number;
     refs: Array<SelectionRef>;
 };
@@ -865,6 +880,10 @@ export type TimelineItem = MediaSummary & {
      * Its original is found nowhere.
      */
     missing: boolean;
+    /**
+     * Stars, 0 for none.
+     */
+    rating: number;
     /**
      * The types of the refs it carries.
      */
@@ -1651,6 +1670,10 @@ export type GetRefCountsData = {
          * Only the items whose original is found nowhere.
          */
         missing?: boolean;
+        /**
+         * Only the items with at least this many stars, from 1 to 5.
+         */
+        rating?: number;
     };
     url: '/api/admin/refs/{identifier}/counts';
 };
@@ -2111,6 +2134,10 @@ export type GetTimelineData = {
          */
         missing?: boolean;
         /**
+         * Only the items with at least this many stars, from 1 to 5.
+         */
+        rating?: number;
+        /**
          * Newest first without it. Items without a date come last in both orders.
          */
         order?: SortOrder;
@@ -2167,6 +2194,10 @@ export type GetTimelineMonthData = {
          * Only the items whose original is found nowhere.
          */
         missing?: boolean;
+        /**
+         * Only the items with at least this many stars, from 1 to 5.
+         */
+        rating?: number;
         /**
          * Newest first without it. Items without a date come last in both orders.
          */

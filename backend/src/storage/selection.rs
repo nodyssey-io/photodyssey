@@ -1,7 +1,7 @@
 //! The items that a filter or a selection designates.
 //!
 //! These queries are put together at run time: a filter has any number of refs. Only
-//! numbers of refs are written into them, every text is bound.
+//! numbers, of refs and of stars, are written into them, every text is bound.
 
 use std::fmt::Write as _;
 
@@ -27,6 +27,8 @@ pub struct MediaFilter {
     pub direct: bool,
     /// Only the items whose original is found nowhere.
     pub missing: bool,
+    /// Only the items with at least this many stars.
+    pub rating: Option<u8>,
 }
 
 /// The items an action applies to.
@@ -112,6 +114,10 @@ impl Condition {
              AND NOT EXISTS (SELECT 1 FROM media_files AS present
                  WHERE present.media_item = media_items.identifier AND present.missing = 0)",
         );
+    }
+
+    fn rated(&mut self, least: u8) {
+        self.and(&format!("media_items.rating >= {least}"));
     }
 
     fn sql(&self) -> &str {
@@ -203,6 +209,13 @@ async fn over_library(
     if filter.missing {
         condition.missing();
     }
+    if let Some(least) = filter.rating {
+        // Said as the index of the rated items is defined, so that it can be used.
+        if driver.is_none() {
+            condition.and("media_items.rating > 0");
+        }
+        condition.rated(least);
+    }
     for (index, &(number, direct)) in refs.iter().enumerate() {
         condition.and(&if driver == Some(index) {
             among_items_of(number, direct)
@@ -281,6 +294,9 @@ impl Database {
         }
         if filter.missing {
             condition.missing();
+        }
+        if let Some(least) = filter.rating {
+            condition.rated(least);
         }
         for (index, &number) in filter.refs.iter().enumerate() {
             let direct = filter.direct && index + 1 == filter.refs.len();
@@ -370,6 +386,21 @@ impl Database {
             .bind(json_list(identifiers))
             .fetch_all(connection)
             .await?)
+    }
+
+    /// The stars of those of these items that have any.
+    pub(crate) async fn ratings_among(
+        &self,
+        connection: &mut SqliteConnection,
+        identifiers: &[String],
+    ) -> Result<Vec<(String, u8)>, StorageError> {
+        Ok(sqlx::query_as(
+            "SELECT identifier, rating FROM media_items
+             WHERE identifier IN (SELECT value FROM json_each(?)) AND rating > 0",
+        )
+        .bind(json_list(identifiers))
+        .fetch_all(connection)
+        .await?)
     }
 
     pub(crate) async fn media_exists(

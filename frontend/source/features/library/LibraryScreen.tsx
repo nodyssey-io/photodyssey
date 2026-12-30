@@ -32,7 +32,7 @@ import { useKeptPhoto } from '../navigationTrail/useKeptPhoto';
 import { AnnotationCommandsContext } from '../refs/annotationCommands';
 import { FilterDialog } from '../refs/FilterDialog';
 import { OperationNotice } from '../refs/OperationNotice';
-import { applyOperation } from '../refs/operations';
+import { applyOperation, applyRating } from '../refs/operations';
 import { RefHeader } from '../refs/RefHeader';
 import { SearchDialog } from '../refs/SearchDialog';
 import { useAccountIdentifier } from '../refs/useAccount';
@@ -48,6 +48,7 @@ import { LibraryToolbar } from './LibraryToolbar';
 import { AdminNavigationPanel } from './AdminNavigationPanel';
 import { AnomalyControls } from './AnomalyControls';
 import { MissingToggle } from './MissingToggle';
+import { RatingFilter } from './RatingFilter';
 import { EMPTY_SELECTION, isSelected, selectOnly } from './selection';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { subjectOf, targetOf } from './subject';
@@ -214,6 +215,16 @@ export function LibraryScreen() {
     }
   };
 
+  /** The open photo in the viewer; in the grid, what the other annotation keys act on. */
+  const rate = (rating: number) => {
+    const open = index === null ? undefined : items.itemAt(index)?.identifier;
+    const target =
+      view === 'grid'
+        ? targetOf(subject)
+        : targetOf(open ? { kind: 'one', identifier: open } : { kind: 'none' });
+    if (target) applyRating(queryClient, account, target.selection, rating);
+  };
+
   const run = (command: Command) => {
     switch (command.kind) {
       case 'move':
@@ -245,6 +256,9 @@ export function LibraryScreen() {
         break;
       case 'newRef':
         annotations.commands.createRef({});
+        break;
+      case 'rate':
+        rate(command.rating);
         break;
       case 'filter':
         if (total > 0) setRefining(true);
@@ -387,6 +401,12 @@ export function LibraryScreen() {
                         enabled={filter.missing === true}
                         onChange={(missing) => {
                           step({ ...filter, missing });
+                        }}
+                      />
+                      <RatingFilter
+                        rating={filter.rating}
+                        onChange={(rating) => {
+                          step({ ...filter, rating });
                         }}
                       />
                     </>

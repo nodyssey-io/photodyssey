@@ -13,9 +13,9 @@ use crate::domain::{
     SortOrder, typed_text,
 };
 use crate::storage::annotations::{
-    attach, attached_items, caption_overview, change_dates, date_range, detach, find_operation,
-    insert_operation, keep_caption, selected_captions, selection_refs, set_caption,
-    still_mentioning, undo,
+    attach, attached_items, caption_overview, change_dates, common_rating, date_range, detach,
+    find_operation, insert_operation, keep_caption, selected_captions, selection_refs, set_caption,
+    set_rating, still_mentioning, undo,
 };
 use crate::storage::refs::mark_used;
 use crate::storage::selection::select;
@@ -103,6 +103,8 @@ pub struct Filter {
     pub direct: bool,
     /// Only the items whose original is found nowhere. Admins only.
     pub missing: bool,
+    /// Only the items with at least this many stars. Admins only.
+    pub rating: Option<u8>,
 }
 
 #[derive(Debug, Clone)]
@@ -125,8 +127,13 @@ pub enum CaptionMode {
 pub enum Action {
     Attach(Vec<RefIdentifier>),
     Detach(Vec<RefIdentifier>),
-    Caption { mode: CaptionMode, text: String },
+    Caption {
+        mode: CaptionMode,
+        text: String,
+    },
     ChangeDate(DateChange),
+    /// Stars from 0 to 5, given by hand.
+    SetRating(u8),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -158,6 +165,8 @@ pub struct MediaAnnotations {
     pub revision: i64,
     pub refs: Vec<ItemRef>,
     pub never_shared: bool,
+    /// Stars from 0 to 5.
+    pub rating: u8,
     /// The shared refs through which guests see the item.
     pub shared_through: Vec<Label>,
 }
@@ -180,6 +189,8 @@ pub struct SelectionSummary {
     /// The most carried first.
     pub refs: Vec<SummaryRef>,
     pub never_shared_count: u64,
+    /// The stars all the items have, if they have the same.
+    pub rating: Option<u8>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -217,6 +228,7 @@ fn filter_of(catalog: &Catalog, filter: &Filter) -> Result<MediaFilter, Annotati
             .collect::<Result<_, _>>()?,
         direct: filter.direct,
         missing: filter.missing,
+        rating: filter.rating,
     })
 }
 
@@ -381,6 +393,21 @@ impl Annotations {
             .collect())
     }
 
+    /// The stars of those of these items that have any.
+    pub async fn ratings_of(
+        &self,
+        items: &[MediaSummary],
+    ) -> Result<HashMap<String, u8>, AnnotationError> {
+        let identifiers: Vec<String> = items.iter().map(|one| one.identifier.to_string()).collect();
+        let mut transaction = self.database.read().await?;
+        Ok(self
+            .database
+            .ratings_among(&mut transaction, &identifiers)
+            .await?
+            .into_iter()
+            .collect())
+    }
+
     /// How many items carry a ref, inside a filter and everywhere.
     pub async fn ref_counts(
         &self,
@@ -397,6 +424,7 @@ impl Annotations {
         let here = if filter.refs.is_empty()
             && filter.folder.is_none()
             && !filter.missing
+            && filter.rating.is_none()
             && filter.date == DateFilter::All
         {
             library
@@ -444,6 +472,7 @@ impl Annotations {
         };
         Ok(MediaAnnotations {
             never_shared,
+            rating: stored.rating,
             shared_through,
             caption: texts::show(&catalog, &stored.caption, &stored.caption_refs()),
             revision: stored.revision,
@@ -533,7 +562,9 @@ impl Annotations {
         refs.sort_unstable_by_key(|one| (std::cmp::Reverse(one.item_count), one.number));
         let date_range = date_range(&mut transaction).await?;
         let never_shared_count = count_never_shared(&mut transaction, selected).await?;
+        let rating = common_rating(&mut transaction).await?;
         Ok(SelectionSummary {
+            rating,
             never_shared_count,
             item_count: selected.count,
             captioned_count,
@@ -572,6 +603,7 @@ impl Annotations {
             Action::Detach(_) => "detach",
             Action::Caption { .. } => "caption",
             Action::ChangeDate(_) => "date",
+            Action::SetRating(_) => "rating",
         };
         select(&mut transaction, &selection).await?;
         let operation = insert_operation(
@@ -612,6 +644,9 @@ impl Annotations {
             }
             Action::ChangeDate(change) => {
                 result.changed = change_dates(&mut transaction, operation, change).await?;
+            }
+            Action::SetRating(rating) => {
+                result.changed = set_rating(&mut transaction, operation, *rating).await?;
             }
         }
         if result.changed == 0 {

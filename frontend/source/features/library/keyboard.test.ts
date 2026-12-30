@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { commandForKey, isTypingTarget, type KeyStroke, isSearchStroke } from './keyboard';
+import {
+  commandForKey,
+  isSearchStroke,
+  isTypingTarget,
+  ratingForKey,
+  type KeyStroke,
+} from './keyboard';
 
 const stroke = (key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke => ({
   key,
@@ -101,5 +107,52 @@ describe('the filter', () => {
     });
     expect(commandForKey({ ...stroke, key: '/' }, 'photo')).toEqual({ kind: 'filter' });
     expect(commandForKey({ ...stroke, key: 'f' }, 'grid')).toEqual({ kind: 'toggleScreen' });
+  });
+});
+
+describe('keys of the rating', () => {
+  const press = (code: string, key: string, modifiers: Partial<KeyStroke> = {}) =>
+    stroke(key, { code, ...modifiers });
+
+  it.each(['à', '&', 'é', '"', "'", '('].map((key, rating) => [rating, key] as const))(
+    'reads %i from the AZERTY key %j, with or without Shift',
+    (rating, key) => {
+      const code = `Digit${String(rating)}`;
+      expect(ratingForKey(press(code, key))).toBe(rating);
+      expect(ratingForKey(press(code, String(rating), { shiftKey: true }))).toBe(rating);
+    },
+  );
+
+  it('reads the digits of a QWERTY keyboard, whatever Shift writes there', () => {
+    expect(ratingForKey(press('Digit3', '3'))).toBe(3);
+    expect(ratingForKey(press('Digit3', '#', { shiftKey: true }))).toBe(3);
+    expect(ratingForKey(press('Digit6', '6'))).toBeNull();
+    expect(ratingForKey(press('KeyA', 'a'))).toBeNull();
+  });
+
+  it('reads the number pad only while it gives digits', () => {
+    expect(ratingForKey(press('Numpad4', '4'))).toBe(4);
+    expect(ratingForKey(press('Numpad4', 'ArrowLeft'))).toBeNull();
+    expect(commandForKey(press('Numpad4', 'ArrowLeft'), 'photo')).toEqual({
+      kind: 'move',
+      direction: 'previous',
+      extend: false,
+    });
+    expect(ratingForKey(press('Numpad0', 'Insert'))).toBeNull();
+  });
+
+  it('falls back on the character without a physical key', () => {
+    expect(ratingForKey(press('', '2'))).toBe(2);
+    expect(ratingForKey(stroke('5'))).toBe(5);
+    expect(ratingForKey(press('', 'é'))).toBeNull();
+  });
+
+  it('leaves modified and repeated keys alone, and typing', () => {
+    for (const modifiers of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+      expect(commandForKey(press('Digit1', '1', modifiers), 'grid')).toBeNull();
+    }
+    expect(commandForKey(press('Digit1', '1', { repeat: true }), 'grid')).toBeNull();
+    expect(commandForKey(press('Digit1', '1'), 'grid', true)).toBeNull();
+    expect(commandForKey(press('Digit1', '&'), 'screen')).toEqual({ kind: 'rate', rating: 1 });
   });
 });

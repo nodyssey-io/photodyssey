@@ -16,6 +16,7 @@ export type Command =
   | { kind: 'undo' }
   | { kind: 'newRef' }
   | { kind: 'filter' }
+  | { kind: 'rate'; rating: number }
   | { kind: 'help' };
 
 export interface KeyStroke {
@@ -24,6 +25,9 @@ export interface KeyStroke {
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
+  /** The physical key, when the browser says it. */
+  code?: string;
+  repeat?: boolean;
 }
 
 /** Whether typing is possible in this element, where letters must keep their meaning. */
@@ -42,7 +46,25 @@ export function isSearchStroke({ key, shiftKey, ctrlKey, metaKey, altKey }: KeyS
   return (ctrlKey || metaKey) && !shiftKey && !altKey && ['p', 'f'].includes(key.toLowerCase());
 }
 
-/** Characters are compared, not physical keys: French keyboards place them elsewhere. */
+/**
+ * The number of stars a key asks for, 0 to remove them. The digit row is recognised by its place:
+ * without Shift, an AZERTY keyboard writes `& é " ' ( à` there. The number pad only counts while it
+ * gives digits, as without NumLock its keys move.
+ */
+export function ratingForKey(stroke: KeyStroke): number | null {
+  const { key, code, repeat, ctrlKey, metaKey, altKey } = stroke;
+  if (ctrlKey || metaKey || altKey || repeat) return null;
+  const digit = /^[0-5]$/.test(key) ? Number(key) : null;
+  if (!code) return digit;
+  const row = /^Digit([0-5])$/.exec(code);
+  if (row) return Number(row[1]);
+  return /^Numpad[0-5]$/.test(code) ? digit : null;
+}
+
+/**
+ * Characters are compared, not physical keys: French keyboards place them elsewhere. The keys of
+ * the rating are the exception.
+ */
 export function commandForKey(stroke: KeyStroke, view: View, typing = false): Command | null {
   const { key, shiftKey, ctrlKey, metaKey, altKey } = stroke;
   if (typing || altKey) return null;
@@ -74,6 +96,9 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
       return { kind: 'filter' };
   }
   if (shiftKey && key.toLowerCase() === 'f') return { kind: 'filter' };
+  // With or without Shift, which some keyboards need to write a digit.
+  const rating = ratingForKey(stroke);
+  if (rating !== null) return { kind: 'rate', rating };
   // Shift + Tab keeps its usual role: it is a way out of the photo area.
   if (shiftKey) return null;
   switch (key) {

@@ -1,4 +1,5 @@
 .cell {
+  container-type: inline-size;
   position: relative;
   flex: none;
   overflow: hidden;
@@ -85,11 +86,61 @@
   font-weight: 600;
 }
 
-/* Over a photo: the dark colours, whatever the theme. */
-.refMarks {
+/* The stars above the signs of the refs, in the bottom left corner. */
+.corner {
   position: absolute;
   bottom: 0.25rem;
   left: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+
+.corner > * {
+  pointer-events: auto;
+}
+
+/* White on a dark ground: read over light and dark photos alike. */
+.rating {
+  padding: 0 0.2rem;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.65rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.count {
+  display: none;
+}
+
+/* Too narrow for the stars beside the marks of a video: their number instead. */
+@container (max-width: 9rem) {
+  .stars {
+    display: none;
+  }
+
+  .count {
+    display: inline;
+  }
+}
+
+/* Too narrow even for that: above those marks. */
+@container (max-width: 5.5rem) {
+  .rating {
+    margin-bottom: 1.2rem;
+  }
+
+  .rating:not(:last-child) {
+    margin-bottom: 0;
+  }
+}
+
+/* Over a photo: the dark colours, whatever the theme. */
+.refMarks {
   display: flex;
   gap: 0.2rem;
   padding: 0.15rem 0.25rem;

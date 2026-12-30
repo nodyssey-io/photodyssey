@@ -344,6 +344,7 @@ impl Indexer {
             placeholder: Some(placeholder),
             rendering_version: RENDERING_VERSION,
             keywords: metadata::keywords(&read),
+            rating: metadata::rating(&read),
             metadata: read.to_string(),
         })
     }

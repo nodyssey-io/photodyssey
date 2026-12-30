@@ -15,7 +15,9 @@ use utoipa::{IntoParams, ToSchema};
 use super::super::{ApplicationState, Problem, ProblemCode};
 use super::refs::ref_identifier;
 use super::shapes::{AnnotatedText, MediaRefEntry, RefLabel, SortOrder};
-use crate::domain::{self, DateFilter, Folder, MediaIdentifier, MediaKind, MonthKey};
+use crate::domain::{
+    self, DateFilter, Folder, MAXIMUM_RATING, MediaIdentifier, MediaKind, MonthKey,
+};
 use crate::imaging::ImageSize;
 use crate::indexing::VideoState;
 use crate::services;
@@ -243,6 +245,9 @@ pub(super) struct TimelineItem {
     inherited_ref_types: Vec<String>,
     /// Its original is found nowhere.
     missing: bool,
+    /// Stars, 0 for none.
+    #[schema(minimum = 0, maximum = 5)]
+    rating: u8,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -301,6 +306,9 @@ pub(super) struct MediaDetail {
     caption_revision: i64,
     refs: Vec<MediaRefEntry>,
     never_shared: bool,
+    /// Stars, 0 for none.
+    #[schema(minimum = 0, maximum = 5)]
+    rating: u8,
     /// Refs with an unexpired share link through which guests see the item.
     shared_through: Vec<RefLabel>,
 }
@@ -340,6 +348,7 @@ pub(in crate::http) fn filter(
         // Guests share this reading of the address: folders are for admins to add.
         folder: None,
         missing: false,
+        rating: None,
         refs: refs
             .into_iter()
             .map(ref_identifier)
@@ -356,6 +365,9 @@ pub(super) struct AdminQuery {
     folder: Option<String>,
     /// Only the items whose original is found nowhere.
     missing: Option<bool>,
+    /// Only the items with at least this many stars, from 1 to 5.
+    #[param(minimum = 1, maximum = 5)]
+    rating: Option<i64>,
 }
 
 pub(super) fn folder(text: Option<&str>) -> Result<Option<Folder>, Problem> {
@@ -363,7 +375,21 @@ pub(super) fn folder(text: Option<&str>) -> Result<Option<Folder>, Problem> {
         .transpose()
 }
 
-/// The filter of an admin, which may also name a folder or ask for the missing originals.
+/// A number of stars between `least` and the most there can be.
+pub(super) fn stars(value: i64, least: u8) -> Result<u8, Problem> {
+    u8::try_from(value)
+        .ok()
+        .filter(|stars| (least..=MAXIMUM_RATING).contains(stars))
+        .ok_or_else(|| ProblemCode::MalformedRequest.into())
+}
+
+/// Asking for at least no star would filter nothing: it is refused.
+pub(super) fn rating_filter(value: Option<i64>) -> Result<Option<u8>, Problem> {
+    value.map(|value| stars(value, 1)).transpose()
+}
+
+/// The filter of an admin, which may also name a folder, or ask for the missing originals
+/// or a number of stars.
 pub(super) fn admin_filter(
     query: Result<Query<DateQuery>, QueryRejection>,
     admin_query: Result<Query<AdminQuery>, QueryRejection>,
@@ -372,6 +398,7 @@ pub(super) fn admin_filter(
     let admin = accepted(admin_query)?;
     filter.folder = folder(admin.folder.as_deref())?;
     filter.missing = admin.missing.unwrap_or(false);
+    filter.rating = rating_filter(admin.rating)?;
     Ok(filter)
 }
 
@@ -470,7 +497,11 @@ pub(super) async fn get_timeline(
     let filter = admin_filter(query, admin_query)?;
     let order = order(order_query)?;
     let with_days = accepted(days_query)?.days.unwrap_or(false);
-    let timeline = if filter.refs.is_empty() && filter.folder.is_none() && !filter.missing {
+    let timeline = if filter.refs.is_empty()
+        && filter.folder.is_none()
+        && !filter.missing
+        && filter.rating.is_none()
+    {
         state.library.timeline(&filter.date).await?
     } else {
         state.annotations.timeline(&filter).await?
@@ -539,7 +570,11 @@ pub(super) async fn get_timeline_month(
         MonthKey::parse(&month).ok_or_else(|| Problem::new(ProblemCode::MalformedRequest))?;
     let filter = admin_filter(query, admin_query)?;
     let order = order(order_query)?;
-    let items = if filter.refs.is_empty() && filter.folder.is_none() && !filter.missing {
+    let items = if filter.refs.is_empty()
+        && filter.folder.is_none()
+        && !filter.missing
+        && filter.rating.is_none()
+    {
         state
             .library
             .timeline_month(month, &filter.date, order)
@@ -552,6 +587,7 @@ pub(super) async fn get_timeline_month(
     };
     let mut types = state.annotations.ref_types_of(&items).await?;
     let missing = state.annotations.missing_among(&items).await?;
+    let ratings = state.annotations.ratings_of(&items).await?;
     Ok(Json(TimelineMonth {
         month: month.to_string(),
         items: items
@@ -562,6 +598,10 @@ pub(super) async fn get_timeline_month(
                     .unwrap_or_default();
                 TimelineItem {
                     missing: missing.contains(&item.identifier.to_string()),
+                    rating: ratings
+                        .get(&item.identifier.to_string())
+                        .copied()
+                        .unwrap_or_default(),
                     ref_types: carried.own,
                     inherited_ref_types: carried.inherited,
                     summary: item.into(),
@@ -635,6 +675,7 @@ pub(super) async fn media_detail(
         caption_revision: annotations.revision,
         refs: annotations.refs.into_iter().map(Into::into).collect(),
         never_shared: annotations.never_shared,
+        rating: annotations.rating,
         shared_through: annotations
             .shared_through
             .into_iter()

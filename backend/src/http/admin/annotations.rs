@@ -54,6 +54,9 @@ pub(super) enum MediaSelection {
         direct: bool,
         #[serde(default)]
         missing: bool,
+        /// At least this many stars.
+        #[schema(minimum = 1, maximum = 5)]
+        rating: Option<i64>,
         #[schema(value_type = Vec<uuid::Uuid>)]
         excluded: Vec<String>,
     },
@@ -93,6 +96,11 @@ pub(super) enum MediaAction {
     /// A local date and time without a zone: `2026-07-14T09:30:00`.
     SetDate {
         date: String,
+    },
+    /// Stars given by hand, 0 for none.
+    SetRating {
+        #[schema(minimum = 0, maximum = 5)]
+        rating: i64,
     },
 }
 
@@ -135,6 +143,9 @@ pub(super) struct SelectionSummary {
     pub ref_count: u64,
     pub refs: Vec<SelectionRef>,
     pub never_shared_count: u64,
+    /// The stars that every item has, if they all have the same.
+    #[schema(required = true, minimum = 0, maximum = 5)]
+    pub rating: Option<u8>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -176,6 +187,7 @@ impl MediaSelection {
                 refs,
                 direct,
                 missing,
+                rating,
                 excluded,
             } => services::ItemSelection::Filter {
                 filter: services::Filter {
@@ -185,6 +197,7 @@ impl MediaSelection {
                     refs: ref_identifiers(refs)?,
                     direct: *direct,
                     missing: *missing,
+                    rating: super::media::rating_filter(*rating)?,
                 },
                 excluded: media_identifiers(excluded)?,
             },
@@ -213,6 +226,9 @@ impl MediaAction {
             },
             Self::ShiftDate { minutes } => date_change(DateChange::shift(minutes))?,
             Self::SetDate { date } => date_change(DateChange::set(&date))?,
+            Self::SetRating { rating } => {
+                services::Action::SetRating(super::media::stars(rating, 0)?)
+            }
         })
     }
 }
@@ -285,6 +301,7 @@ pub(super) async fn summarize_selection(
             })
             .collect(),
         never_shared_count: summary.never_shared_count,
+        rating: summary.rating,
     }))
 }
 

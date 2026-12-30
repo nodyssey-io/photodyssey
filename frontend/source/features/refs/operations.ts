@@ -10,6 +10,7 @@ import {
 } from '../../generated';
 import { callApi } from '../account/api';
 import { invalidateAnnotations } from './api';
+import { showRating } from './showRating';
 
 export type OperationNotice =
   | {
@@ -103,12 +104,64 @@ export async function applyOperation(
   return true;
 }
 
+/** The ratings on their way, one after the other: the order of the keys is the one that counts. */
+const ratings = new Map<string, { queue: Promise<void>; pending: number }>();
+
+/**
+ * Rates without waiting: the stars are shown at once, and only a change of several photos is told,
+ * as each key pressed would otherwise bring a notice. Failures are always told.
+ */
+export function applyRating(
+  queryClient: QueryClient,
+  account: string,
+  selection: MediaSelection,
+  rating: number,
+): void {
+  const state = ratings.get(account) ?? { queue: Promise.resolve(), pending: 0 };
+  ratings.set(account, state);
+  state.pending += 1;
+  change(account, () => ({ notice: null }));
+  const shown = showRating(queryClient, selection, rating);
+  state.queue = state.queue.then(async () => {
+    await shown;
+    try {
+      const action = { kind: 'setRating' as const, rating };
+      const result = await callApi(applyMediaOperation({ body: { selection, action } }));
+      const { identifier, changedCount } = result;
+      if (identifier) {
+        change(account, (previous) => ({
+          undoable: [...previous.undoable, identifier],
+          ...(changedCount > 1
+            ? {
+                notice: {
+                  kind: 'applied' as const,
+                  identifier,
+                  changed: changedCount,
+                  stillCarried: 0,
+                  sharedThrough: [],
+                },
+              }
+            : {}),
+        }));
+      }
+    } catch (error) {
+      change(account, () => ({ notice: { kind: 'failed', error } }));
+    }
+    state.pending -= 1;
+    // Asked again once all have arrived: an earlier answer would take back the later stars.
+    if (state.pending === 0) void invalidateAnnotations(queryClient);
+  });
+}
+
 /** Takes back the last operation of this session, or the one named. */
 export async function undoOperation(
   queryClient: QueryClient,
   account: string,
-  identifier: string | undefined = read(account).undoable.at(-1),
+  named?: string,
 ): Promise<void> {
+  // A rating just given is the last operation, even while it is on its way.
+  if (ratings.get(account)?.pending) await ratings.get(account)?.queue;
+  const identifier = named ?? read(account).undoable.at(-1);
   if (!identifier || read(account).busy) return;
   const forget = (previous: State) => previous.undoable.filter((each) => each !== identifier);
   change(account, () => ({ busy: true, notice: null }));

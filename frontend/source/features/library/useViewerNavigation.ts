@@ -20,10 +20,10 @@ export function useViewerNavigation() {
   const depth = useRouterState({ select: (state) => state.location.state.viewerDepth ?? 0 });
   const view: View = search.photo ? (search.view ?? 'photo') : 'grid';
   const askedFullscreen = useRef(false);
-  const { folder, date, refs, direct, missing } = search;
+  const { folder, date, refs, direct, missing, rating } = search;
   const filter = useMemo(
-    () => libraryFilter({ folder, date, refs, direct, missing }),
-    [folder, date, refs, direct, missing],
+    () => libraryFilter({ folder, date, refs, direct, missing, rating }),
+    [folder, date, refs, direct, missing, rating],
   );
 
   const open = useCallback(

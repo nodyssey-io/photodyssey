@@ -4,7 +4,8 @@ use jiff::tz::TimeZone;
 use serde_json::Value;
 
 use crate::domain::{
-    CaptureDate, Exposure, VideoDateSources, camera_name, photo_capture_date, video_capture_date,
+    CaptureDate, Exposure, MAXIMUM_RATING, VideoDateSources, camera_name, photo_capture_date,
+    video_capture_date,
 };
 
 /// The first of `keys` that holds something, as text.
@@ -132,6 +133,34 @@ pub fn capture_date(metadata: &Value, video: bool, file_name: &str) -> CaptureDa
     ])
 }
 
+/// The stars given to a file, from 1 to 5, as `Lightroom` writes them in XMP, or as written
+/// in Exif. None for no star, for a rejected file (-1) and for anything else.
+///
+/// The migration that added ratings reads the stored metadata by the same rules.
+#[must_use]
+pub fn rating(metadata: &Value) -> Option<u8> {
+    let written = ["XMP-xmp:Rating", "IFD0:Rating"]
+        .into_iter()
+        .map(|key| &metadata[key])
+        .find(|value| !value.is_null())?;
+    let value = match written {
+        Value::Number(number) => number.as_f64()?,
+        Value::String(text) => {
+            // Digits and a point only, which SQL reads in the same way.
+            let text = text.trim_matches([' ', '\t', '\n', '\r']);
+            text.bytes()
+                .all(|byte| byte.is_ascii_digit() || byte == b'.')
+                .then(|| text.parse().ok())??
+        }
+        _ => return None,
+    };
+    let stars = value.round();
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // From 1 to 5.
+    (1.0..=f64::from(MAXIMUM_RATING))
+        .contains(&stars)
+        .then_some(stars as u8)
+}
+
 /// The keywords as `Lightroom` writes them, in IPTC and XMP, without duplicates.
 #[must_use]
 pub fn keywords(metadata: &Value) -> Vec<String> {
@@ -196,6 +225,31 @@ mod tests {
         assert_eq!(exposure.focal_length_millimetres, Some(21.0));
         assert_eq!(exposure.latitude, Some(48.5));
         assert_eq!(exposure.longitude, Some(-0.25));
+    }
+
+    #[test]
+    fn stars_are_read_from_one_to_five() {
+        for (written, expected) in [
+            (json!(1), Some(1)),
+            (json!(5), Some(5)),
+            (json!("4"), Some(4)),
+            (json!(" 2.6 "), Some(3)),
+            (json!(0), None),
+            (json!(-1), None),
+            (json!("-1"), None),
+            (json!(6), None),
+            (json!("3 stars"), None),
+            (json!("1.2.3"), None),
+            (json!(true), None),
+            (json!([3]), None),
+        ] {
+            let metadata = json!({ "XMP-xmp:Rating": written });
+            assert_eq!(rating(&metadata), expected, "{written}");
+        }
+        assert_eq!(rating(&json!({ "IFD0:Rating": 4 })), Some(4));
+        let both = json!({ "XMP-xmp:Rating": -1, "IFD0:Rating": 4 });
+        assert_eq!(rating(&both), None);
+        assert_eq!(rating(&json!({})), None);
     }
 
     #[test]

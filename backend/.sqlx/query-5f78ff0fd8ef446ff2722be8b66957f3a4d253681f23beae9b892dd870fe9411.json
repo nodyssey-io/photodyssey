@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE media_items SET rating = source.rating, rating_origin = 'manual'\n         FROM media_items AS source\n         WHERE media_items.identifier = ? AND source.identifier = ?\n           AND source.rating_origin = 'manual'\n           AND (media_items.rating_origin IS NOT 'manual'\n                OR source.rating > media_items.rating)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "5f78ff0fd8ef446ff2722be8b66957f3a4d253681f23beae9b892dd870fe9411"
+}

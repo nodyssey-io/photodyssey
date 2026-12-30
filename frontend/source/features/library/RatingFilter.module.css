@@ -1,0 +1,7 @@
+.active {
+  color: var(--color-accent);
+}
+
+.item[aria-checked='true'] {
+  font-weight: 700;
+}

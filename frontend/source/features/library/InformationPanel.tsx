@@ -18,6 +18,7 @@ import { ViewSummary, type ShownView } from '../refs/ViewSummary';
 import { mediaItemQuery, originalAddress } from './api';
 import styles from './InformationPanel.module.css';
 import { MediaFacts } from './MediaFacts';
+import { RatingSection } from './RatingSection';
 import { targetOf, type Subject } from './subject';
 import { useDateRange } from './useDateRange';
 
@@ -85,6 +86,7 @@ export function InformationPanel({
         />
       </p>
       <SelectionDates subject={subject} />
+      <SelectionRating subject={subject} />
       <SelectionRefs target={subject.target} />
     </div>
   );
@@ -118,6 +120,12 @@ function SelectionDates({ subject }: { subject: Extract<Subject, { kind: 'severa
   );
 }
 
+function SelectionRating({ subject }: { subject: Extract<Subject, { kind: 'several' }> }) {
+  const summary = useQuery(selectionSummaryQuery(subject.target.selection));
+  if (!summary.data) return null;
+  return <RatingSection target={subject.target} rating={summary.data.rating} />;
+}
+
 function ItemInformation({ identifier }: { identifier: string }) {
   const detail = useQuery(mediaItemQuery(identifier));
   const errorMessage = useErrorMessage();
@@ -140,6 +148,10 @@ function Detail({ item }: { item: MediaDetail }) {
 
   return (
     <div className={styles.information}>
+      <RatingSection
+        target={{ selection: { kind: 'list', identifiers: [item.identifier] }, count: 1 }}
+        rating={item.rating}
+      />
       <CaptionSection item={item} />
       <MediaRefs item={item} />
       <MediaSharingSection item={item} />

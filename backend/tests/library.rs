@@ -287,6 +287,7 @@ async fn dates_and_timeline() {
             "mediaKind",
             "missing",
             "placeholder",
+            "rating",
             "refTypes",
             "width",
         ]

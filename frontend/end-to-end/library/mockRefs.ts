@@ -46,6 +46,12 @@ interface Caption {
   revision: number;
 }
 
+interface Annotations {
+  attached: Set<string>;
+  caption: Caption;
+  rating: number;
+}
+
 interface Answer {
   status: number;
   body?: unknown;
@@ -78,9 +84,11 @@ export class MockRefs {
   /** Refs attached by hand, by item number. */
   private readonly attached = new Map<number, Set<string>>();
   private readonly captions = new Map<number, Caption>();
+  /** Stars by item number; none for the others. */
+  private readonly ratings = new Map<number, number>();
   private readonly operations = new Map<
     string,
-    { previous: Map<number, { attached: Set<string>; caption: Caption }>; undone: boolean }
+    { previous: Map<number, Annotations>; undone: boolean }
   >();
   private next = 100;
   /** Refs with a share link, and items that are never shared: kept by the mock of sharing. */
@@ -142,6 +150,15 @@ export class MockRefs {
 
   captionOf(number: number): Caption {
     return this.captions.get(number) ?? { raw: '', revision: 0 };
+  }
+
+  ratingOf(number: number): number {
+    return this.ratings.get(number) ?? 0;
+  }
+
+  /** As a file would say when indexed. */
+  rate(number: number, rating: number) {
+    this.ratings.set(number, rating);
   }
 
   /** As another admin would. */
@@ -270,9 +287,11 @@ export class MockRefs {
 
   filter(search: URLSearchParams): ((number: number) => boolean) | 'unknown' | undefined {
     const refs = search.get('refs')?.split(',') ?? [];
-    if (refs.length === 0) return undefined;
+    const rating = Number(search.get('rating') ?? 0);
+    if (refs.length === 0 && !rating) return undefined;
     if (refs.some((identifier) => !this.find(identifier))) return 'unknown';
-    return this.test(refs, search.get('direct') === 'true');
+    const carries = this.test(refs, search.get('direct') === 'true');
+    return (number) => carries(number) && this.ratingOf(number) >= rating;
   }
 
   private count(identifier: string): number {
@@ -320,6 +339,7 @@ export class MockRefs {
       ...this.library().detail(number),
       caption: this.annotate(caption.raw),
       captionRevision: caption.revision,
+      rating: this.ratingOf(number),
       neverShared: this.neverShared.has(number),
       sharedThrough: this.neverShared.has(number)
         ? []
@@ -333,8 +353,9 @@ export class MockRefs {
 
   selected(selection: MediaSelection): number[] {
     if (selection.kind === 'list') return selection.identifiers.map(numberOf);
-    const keep =
-      selection.refs.length > 0 ? this.test(selection.refs, selection.direct) : undefined;
+    const carries = this.test(selection.refs, selection.direct);
+    const keep = (number: number) =>
+      carries(number) && this.ratingOf(number) >= (selection.rating ?? 0);
     const excluded = new Set(selection.excluded);
     return this.library()
       .numbers(selection.date, keep)
@@ -358,6 +379,7 @@ export class MockRefs {
       }
     }
     const [common = ''] = captions;
+    const stars = new Set(numbers.map((number) => this.ratingOf(number)));
     const dates = numbers
       .flatMap((number) => this.library().item(number).capturedAtLocal ?? [])
       .sort();
@@ -365,6 +387,7 @@ export class MockRefs {
     const last = dates.at(-1);
     return {
       itemCount: numbers.length,
+      rating: stars.size === 1 ? [...stars][0] : null,
       captionedCount,
       neverSharedCount: numbers.filter((number) => this.neverShared.has(number)).length,
       commonCaption: captions.size === 1 && common ? this.annotate(common) : null,
@@ -384,15 +407,19 @@ export class MockRefs {
       throw new Error('Dates are only changed against the real backend');
     }
     this.applied.push({ selection, action });
-    const previous = new Map<number, { attached: Set<string>; caption: Caption }>();
+    const previous = new Map<number, Annotations>();
     let stillCarriedCount = 0;
     for (const number of this.selected(selection)) {
       const before = {
         attached: new Set(this.attached.get(number)),
         caption: this.captionOf(number),
+        rating: this.ratingOf(number),
       };
       let changed = false;
-      if (action.kind === 'caption') {
+      if (action.kind === 'setRating') {
+        changed = before.rating !== action.rating;
+        this.ratings.set(number, action.rating);
+      } else if (action.kind === 'caption') {
         const { raw } = before.caption;
         const text =
           action.mode === 'replace'
@@ -599,6 +626,7 @@ export class MockRefs {
       for (const [number, before] of operation.previous) {
         this.attached.set(number, before.attached);
         this.writeCaption(number, before.caption.raw);
+        this.ratings.set(number, before.rating);
       }
       return ok({ changedCount: operation.previous.size, skippedCount: 0 });
     }

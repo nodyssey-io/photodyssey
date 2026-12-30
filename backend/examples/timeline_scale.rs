@@ -254,6 +254,7 @@ async fn time_refs(
     let filter = |refs: &[RefIdentifier], date: &str, direct| Filter {
         folder: None,
         missing: false,
+        rating: None,
         date: DateFilter::parse((!date.is_empty()).then_some(date)).unwrap_or(DateFilter::All),
         refs: refs.to_vec(),
         direct,
@@ -389,6 +390,7 @@ async fn time_guests(
     let everything = Filter {
         folder: None,
         missing: false,
+        rating: None,
         date: DateFilter::All,
         refs: vec![large],
         direct: false,
@@ -461,6 +463,7 @@ async fn time_guest_routes(database: &Database, scope: &GuestScope) -> Result<()
     let all = Filter {
         folder: None,
         missing: false,
+        rating: None,
         date: DateFilter::All,
         refs: Vec::new(),
         direct: false,
@@ -573,6 +576,7 @@ async fn fill(database: &Database) -> Result<(), Box<dyn Error>> {
             rendering_version: 1,
             metadata: "{}".to_owned(),
             keywords: Vec::new(),
+            rating: None,
         };
         let hash = blake3::hash(&index.to_le_bytes());
         database

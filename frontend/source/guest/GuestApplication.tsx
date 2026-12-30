@@ -144,7 +144,11 @@ function createGuestRouter(identifier: string, history: RouterHistory | undefine
   const shareRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: `/share/${identifier}`,
-    validateSearch: validateLibrarySearch,
+    // Guests are not told of ratings, and cannot narrow the share by them.
+    validateSearch: (search: Record<string, unknown>) => ({
+      ...validateLibrarySearch(search),
+      rating: undefined,
+    }),
     component: GuestLibrary,
   });
   return createRouter({

@@ -29,6 +29,10 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     ['R', intl.formatMessage({ id: 'shortcuts.attach' })],
     ['N', intl.formatMessage({ id: 'shortcuts.newRef' })],
     ['C', intl.formatMessage({ id: 'shortcuts.caption' })],
+    [
+      intl.formatMessage({ id: 'shortcuts.ratingKeys' }),
+      intl.formatMessage({ id: 'shortcuts.rating' }),
+    ],
     [text.undo, intl.formatMessage({ id: 'shortcuts.undo' })],
     [text.search, intl.formatMessage({ id: 'shortcuts.search' })],
     [text.filter, intl.formatMessage({ id: 'shortcuts.filter' })],

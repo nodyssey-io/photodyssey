@@ -33,6 +33,8 @@ impl Origin {
 pub struct ItemAnnotations {
     pub caption: String,
     pub revision: i64,
+    /// Stars from 0 to 5.
+    pub rating: u8,
     /// One entry for each ref and origin, in the order of the refs then of the origins.
     pub refs: Vec<(RefNumber, Origin)>,
 }
@@ -441,6 +443,20 @@ pub(crate) async fn move_annotations(
     .execute(&mut *connection)
     .await?;
 
+    // A rating set by hand wins over one from the files; of two, the highest wins.
+    sqlx::query!(
+        "UPDATE media_items SET rating = source.rating, rating_origin = 'manual'
+         FROM media_items AS source
+         WHERE media_items.identifier = ? AND source.identifier = ?
+           AND source.rating_origin = 'manual'
+           AND (media_items.rating_origin IS NOT 'manual'
+                OR source.rating > media_items.rating)",
+        to,
+        from
+    )
+    .execute(&mut *connection)
+    .await?;
+
     // The item stays until it is collected: undoing an older operation must not give it
     // anything back.
     sqlx::query!(
@@ -453,6 +469,9 @@ pub(crate) async fn move_annotations(
         .execute(&mut *connection)
         .await?;
     sqlx::query!("DELETE FROM operation_dates WHERE media_item = ?", from)
+        .execute(&mut *connection)
+        .await?;
+    sqlx::query!("DELETE FROM operation_ratings WHERE media_item = ?", from)
         .execute(&mut *connection)
         .await?;
     sqlx::query!(
@@ -599,7 +618,8 @@ pub(crate) async fn undo(
         changed += 1;
     }
     let dates = undo_dates(connection, operation).await?;
-    Ok((changed + dates.0, skipped + dates.1))
+    let ratings = undo_ratings(connection, operation).await?;
+    Ok((changed + dates.0 + ratings.0, skipped + dates.1 + ratings.1))
 }
 
 /// The oldest and newest capture dates of the selected items; none when none has a date.
@@ -614,6 +634,80 @@ pub(crate) async fn date_range(
     .fetch_one(&mut *connection)
     .await?;
     Ok(first.zip(last))
+}
+
+/// Gives the selected items this rating by hand, and keeps what they had. Items that already
+/// had it by hand are left as they are; those that had it from their files are changed too,
+/// so that a later change of the files does not undo the choice. Returns the number of items
+/// changed.
+pub(crate) async fn set_rating(
+    connection: &mut SqliteConnection,
+    operation: i64,
+    rating: u8,
+) -> Result<u64, StorageError> {
+    sqlx::query(
+        "INSERT INTO operation_ratings (operation, media_item, previous, previous_origin, applied)
+         SELECT ?1, media_items.identifier, rating, rating_origin, ?2
+         FROM temp.selection CROSS JOIN media_items
+           ON media_items.identifier = selection.media_item
+         WHERE rating <> ?2 OR rating_origin IS NOT 'manual'",
+    )
+    .bind(operation)
+    .bind(rating)
+    .execute(&mut *connection)
+    .await?;
+    let changed = sqlx::query(
+        "UPDATE media_items SET rating = done.applied, rating_origin = 'manual'
+         FROM operation_ratings AS done
+         WHERE done.operation = ? AND done.media_item = media_items.identifier",
+    )
+    .bind(operation)
+    .execute(&mut *connection)
+    .await?;
+    Ok(changed.rows_affected())
+}
+
+/// Takes back the ratings an operation gave, where they are still as it left them. An item
+/// that had none by hand follows its files again, as they are now. Returns the number of
+/// items changed back, and of items left alone.
+async fn undo_ratings(
+    connection: &mut SqliteConnection,
+    operation: i64,
+) -> Result<(u64, u64), StorageError> {
+    let concerned: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM operation_ratings WHERE operation = ?")
+            .bind(operation)
+            .fetch_one(&mut *connection)
+            .await?;
+    let changed = sqlx::query(
+        "UPDATE media_items
+         SET rating = CASE WHEN done.previous_origin = 'manual' THEN done.previous
+                 ELSE COALESCE(media_items.file_rating, 0) END,
+             rating_origin = CASE WHEN done.previous_origin = 'manual' THEN 'manual'
+                 WHEN media_items.file_rating IS NOT NULL THEN 'metadata' END
+         FROM operation_ratings AS done
+         WHERE done.operation = ? AND done.media_item = media_items.identifier
+           AND media_items.rating = done.applied AND media_items.rating_origin = 'manual'",
+    )
+    .bind(operation)
+    .execute(&mut *connection)
+    .await?
+    .rows_affected();
+    Ok((changed, concerned.unsigned_abs() - changed))
+}
+
+/// The rating of the selected items, if they all have the same.
+pub(crate) async fn common_rating(
+    connection: &mut SqliteConnection,
+) -> Result<Option<u8>, StorageError> {
+    let (lowest, highest): (Option<u8>, Option<u8>) = sqlx::query_as(
+        "SELECT MIN(rating), MAX(rating)
+         FROM temp.selection CROSS JOIN media_items
+           ON media_items.identifier = selection.media_item",
+    )
+    .fetch_one(&mut *connection)
+    .await?;
+    Ok(lowest.filter(|_| lowest == highest))
 }
 
 /// The number of selected items with a caption, and the caption they all have, if any,
@@ -677,7 +771,7 @@ impl Database {
         item: &str,
     ) -> Result<Option<ItemAnnotations>, StorageError> {
         let Some(row) = sqlx::query!(
-            "SELECT caption, caption_revision FROM media_items WHERE identifier = ?",
+            "SELECT caption, caption_revision, rating FROM media_items WHERE identifier = ?",
             item
         )
         .fetch_optional(&mut *connection)
@@ -698,6 +792,7 @@ impl Database {
         Ok(Some(ItemAnnotations {
             caption: row.caption,
             revision: row.caption_revision,
+            rating: u8::try_from(row.rating).map_err(|_| StorageError::Corrupted("rating"))?,
             refs,
         }))
     }

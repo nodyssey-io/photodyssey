@@ -13,6 +13,8 @@ export interface LibrarySearch {
   direct?: string | undefined;
   /** "true" for the photos whose original is found nowhere. */
   missing?: string | undefined;
+  /** "1" to "5": at least this many stars. */
+  rating?: string | undefined;
   /** The photo open in full page. */
   photo?: string | undefined;
   /** "screen" when the open photo covers the whole window. */
@@ -80,6 +82,7 @@ export function validateLibrarySearch(search: Record<string, unknown>): LibraryS
     refs: text(search.refs),
     direct: text(search.direct),
     missing: text(search.missing),
+    rating: text(search.rating),
   });
   return {
     ...filterSearch(filter),

@@ -14,6 +14,7 @@ export function mediaSelection(selection: Selection, filter: LibraryFilter): Med
     refs: [...filter.refs],
     direct: filter.direct,
     ...(filter.missing ? { missing: true } : {}),
+    ...(filter.rating === undefined ? {} : { rating: filter.rating }),
     excluded: [...selection.excluded],
   };
 }

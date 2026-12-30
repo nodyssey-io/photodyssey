@@ -20,7 +20,9 @@ export type IconName =
   | 'warning'
   | 'missing'
   | 'comment'
-  | 'filter';
+  | 'filter'
+  | 'star'
+  | 'starEmpty';
 
 /** A decorative sign; the button that holds it names itself. */
 export function Icon({ name }: { name: IconName }) {
