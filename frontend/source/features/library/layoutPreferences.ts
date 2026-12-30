@@ -9,6 +9,18 @@ export const PHONE_COLUMNS = { minimum: 2, maximum: 8, initial: 3 };
 /** The percentage of a view that must have a type of ref for the other photos to be flagged. */
 export const ANOMALY_THRESHOLD = { minimum: 50, maximum: 95, initial: 80, step: 5 };
 
+/** What is laid over a photo shown large, in the order the modes follow each other. */
+export const PHOTO_INFORMATION_MODES = ['refs', 'full', 'none'] as const;
+export type PhotoInformation = (typeof PHOTO_INFORMATION_MODES)[number];
+
+export const isPhotoInformation = (value: unknown): value is PhotoInformation =>
+  PHOTO_INFORMATION_MODES.some((mode) => mode === value);
+
+export const nextPhotoInformation = (mode: PhotoInformation): PhotoInformation =>
+  PHOTO_INFORMATION_MODES[
+    (PHOTO_INFORMATION_MODES.indexOf(mode) + 1) % PHOTO_INFORMATION_MODES.length
+  ] ?? 'refs';
+
 /** With the order and grouping of the views without refs. */
 export interface LayoutPreferences extends Display {
   navigation: boolean;
@@ -21,6 +33,7 @@ export interface LayoutPreferences extends Display {
   /** Whether photos missing a type of ref are flagged on the grid. */
   anomalies: boolean;
   anomalyThreshold: number;
+  photoInformation: PhotoInformation;
 }
 
 const DEFAULTS: LayoutPreferences = {
@@ -32,6 +45,7 @@ const DEFAULTS: LayoutPreferences = {
   refHeader: true,
   anomalies: true,
   anomalyThreshold: ANOMALY_THRESHOLD.initial,
+  photoInformation: 'refs',
   ...DEFAULT_DISPLAY,
 };
 
@@ -59,6 +73,9 @@ export function readLayoutPreferences(
       refHeader: shown(stored.refHeader, defaults.refHeader),
       anomalies: shown(stored.anomalies, defaults.anomalies),
       anomalyThreshold: bounded(stored.anomalyThreshold, ANOMALY_THRESHOLD),
+      photoInformation: isPhotoInformation(stored.photoInformation)
+        ? stored.photoInformation
+        : defaults.photoInformation,
       sortOrder: stored.sortOrder === 'ascending' ? 'ascending' : 'descending',
       grouping: stored.grouping === 'day' || stored.grouping === 'none' ? stored.grouping : 'month',
     };

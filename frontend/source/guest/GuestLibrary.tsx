@@ -18,7 +18,11 @@ import { DisplayControls } from '../features/library/DisplayControls';
 import { resolveDisplay, type Display } from '../features/library/display';
 import { Grid, type CellPress, type GridHandle } from '../features/library/Grid';
 import { commandForKey, isTypingTarget, type Command } from '../features/library/keyboard';
-import { FOLDED_LAYOUT, useLayoutPreferences } from '../features/library/layoutPreferences';
+import {
+  FOLDED_LAYOUT,
+  nextPhotoInformation,
+  useLayoutPreferences,
+} from '../features/library/layoutPreferences';
 import styles from '../features/library/LibraryScreen.module.css';
 import { LibraryToolbar } from '../features/library/LibraryToolbar';
 import { NavigationPanel } from '../features/library/NavigationPanel';
@@ -190,6 +194,9 @@ export function GuestLibrary() {
     else if (total > 0) open(index ?? 0, true);
   };
   const panelsShown = preferences.navigation || preferences.information;
+  const cycleInformation = () => {
+    changePreferences({ photoInformation: nextPhotoInformation(preferences.photoInformation) });
+  };
   const run = (command: Command) => {
     switch (command.kind) {
       case 'move':
@@ -203,6 +210,9 @@ export function GuestLibrary() {
         break;
       case 'toggleScreen':
         leaveOrEnterScreen();
+        break;
+      case 'cycleInformation':
+        cycleInformation();
         break;
       case 'togglePanels':
         changePreferences({ navigation: !panelsShown, information: !panelsShown });
@@ -219,6 +229,7 @@ export function GuestLibrary() {
     'grid',
     'open',
     'toggleScreen',
+    'cycleInformation',
     'togglePanels',
     'back',
   ];
@@ -238,6 +249,14 @@ export function GuestLibrary() {
   };
 
   const empty = share.itemCount === 0;
+  const settings = (
+    <GuestSettings
+      photoInformation={preferences.photoInformation}
+      onPhotoInformationChange={(photoInformation) => {
+        changePreferences({ photoInformation });
+      }}
+    />
+  );
   const covered = view === 'screen' || (narrow && view === 'photo');
   const current = cursor?.identifier;
   const navigationPanel = <NavigationPanel filter={filter} onFilter={show} dates={captureDate} />;
@@ -266,14 +285,10 @@ export function GuestLibrary() {
             {/* Keys pressed on the photos inside reach this handler. */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
             <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
-              {empty && (
-                <div className={guestStyles.bar}>
-                  <GuestSettings />
-                </div>
-              )}
+              {empty && <div className={guestStyles.bar}>{settings}</div>}
               {!empty && (
                 <LibraryToolbar
-                  settings={<GuestSettings />}
+                  settings={settings}
                   filter={filter}
                   onFilter={step}
                   view={view}
@@ -403,6 +418,8 @@ export function GuestLibrary() {
                       screen={view === 'screen'}
                       narrow={narrow}
                       filmStrip={!narrow && preferences.filmStrip}
+                      information={preferences.photoInformation}
+                      onCycleInformation={cycleInformation}
                       onIndexChange={(position) => {
                         setCursor((previous) =>
                           previous?.index === position

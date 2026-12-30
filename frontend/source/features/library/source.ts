@@ -13,6 +13,7 @@ import type {
   VideoStatus,
 } from '../../generated';
 import { filterKey, filterQuery, type LibraryFilter } from '../navigationTrail/libraryFilter';
+import type { Facts } from './MediaFacts';
 
 /** A view with the order its photos are listed in, which gives each of them its position. */
 export type ListedFilter = LibraryFilter & { order: SortOrder };
@@ -57,9 +58,8 @@ export interface ShownTimelineMonth {
 }
 
 /** What both modes say of one photo, read by the components they share. */
-export interface ShownMediaDetail {
+export interface ShownMediaDetail extends Facts {
   identifier: string;
-  capturedAtLocal: string | null;
   caption?: { content: ContentNode[] } | null;
   /** Admins are also told how each ref came to the photo. */
   refs?: (ShownRefLabel | { refNode: ShownRefLabel })[];

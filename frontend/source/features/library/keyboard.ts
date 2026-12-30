@@ -8,6 +8,7 @@ export type Command =
   | { kind: 'grid' }
   | { kind: 'open' }
   | { kind: 'toggleScreen' }
+  | { kind: 'cycleInformation' }
   | { kind: 'togglePanels' }
   | { kind: 'back' }
   | { kind: 'selectAll' }
@@ -120,6 +121,9 @@ export function commandForKey(stroke: KeyStroke, view: View, typing = false): Co
     case 'f':
     case 'F':
       return { kind: 'toggleScreen' };
+    case 'i':
+    case 'I':
+      return view === 'grid' ? null : { kind: 'cycleInformation' };
     case 'Tab':
       return { kind: 'togglePanels' };
     case 'Escape':

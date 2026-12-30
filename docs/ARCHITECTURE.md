@@ -485,6 +485,7 @@ The rule: **a guest response depends only on shared photos, their visible refs a
 
 - **Left panel, navigation**: the directory tree (admins only), the `Year / Month / Day` tree, then one section per ref type, each expandable, with counts (section 11.2). Every section is folded at first. Choosing an entry filters the grid. Section 11.1 describes how views combine.
 - **Centre**: grid with thumbnail size control, or full page with film strip. A ref's text and cover appear above the grid. On a photo shown large, a ref that has a text, in the caption or listed under it, is followed by a speech bubble sign: hovering the ref or this sign shows the text (for an admin, above the two choices of section 11.1).
+- **Information on a large photo**, for admins and guests, three modes in turn: caption and refs (with the stars for admins); the same and a line for the shot (date and time, camera, lens, exposure), limited for guests to what the share sends; or the photo alone, the controls put away too until a tap or a click. `I`, a button among the controls and the settings change it; it is a preference of the device (for guests, of each link).
 - **Right panel, editing**: applies to the whole selection. For several photos it distinguishes refs carried by all from those carried by some. Hidden tags are listed here.
 - Both panels and the film strip fold; their state is remembered.
 
@@ -533,6 +534,7 @@ For a guest the first step is the share itself. It cannot be removed, and there 
 | `G` | Grid |
 | Enter or Space | Full page; on a video in full page, Space plays it |
 | `F` | Full screen, and back |
+| `I` | On a large photo: change what is shown on it |
 | Tab | Show or hide the panels |
 | Escape, or Command or Control + `D` | One step back: full screen, full page, grid, empty selection |
 | Command or Control + `A` | Select all |

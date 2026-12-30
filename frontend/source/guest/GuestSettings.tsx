@@ -8,11 +8,20 @@ import { Icon } from '../components/Icon';
 import { SelectField } from '../components/SelectField';
 import { changeTheme, isTheme, useTheme } from '../components/theme';
 import { useThemeOptions } from '../components/themeOptions';
+import { isPhotoInformation, type PhotoInformation } from '../features/library/layoutPreferences';
+import { usePhotoInformationOptions } from '../features/library/photoInformationOptions';
 import { useLocalization } from '../localization/context';
 import { LocalizationFields } from '../localization/LocalizationFields';
 import styles from './Guest.module.css';
 
-export function GuestSettings() {
+export function GuestSettings({
+  photoInformation,
+  onPhotoInformationChange,
+}: {
+  photoInformation: PhotoInformation;
+  onPhotoInformationChange: (chosen: PhotoInformation) => void;
+}) {
+  const photoInformationOptions = usePhotoInformationOptions();
   const intl = useIntl();
   const theme = useTheme();
   const themeOptions = useThemeOptions();
@@ -43,6 +52,14 @@ export function GuestSettings() {
             options={themeOptions}
             onChange={(chosen) => {
               if (isTheme(chosen)) changeTheme(chosen);
+            }}
+          />
+          <SelectField
+            label={intl.formatMessage({ id: 'settings.photoInformation' })}
+            value={photoInformation}
+            options={photoInformationOptions}
+            onChange={(chosen) => {
+              if (isPhotoInformation(chosen)) onPhotoInformationChange(chosen);
             }}
           />
           <LocalizationFields settings={storedSettings} onChange={changeStoredSettings} />

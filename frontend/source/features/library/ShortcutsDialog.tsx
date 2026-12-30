@@ -23,6 +23,7 @@ export function ShortcutsDialog({ isOpen, onClose }: { isOpen: boolean; onClose:
     [`${text.enter}, ${text.space}`, intl.formatMessage({ id: 'shortcuts.open' })],
     [text.space, intl.formatMessage({ id: 'shortcuts.playVideo' })],
     ['F', intl.formatMessage({ id: 'shortcuts.screen' })],
+    ['I', intl.formatMessage({ id: 'shortcuts.information' })],
     ['Tab', intl.formatMessage({ id: 'shortcuts.panels' })],
     [`${text.escape}, ${text.commandD}`, intl.formatMessage({ id: 'shortcuts.back' })],
     [text.command, intl.formatMessage({ id: 'shortcuts.selectAll' })],

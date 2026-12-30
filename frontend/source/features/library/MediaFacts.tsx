@@ -6,6 +6,7 @@ import type { CapturePrecision } from '../../generated';
 import { useLocalization } from '../../localization/context';
 import { parseLocalDateTime } from '../../localization/dates';
 import styles from './InformationPanel.module.css';
+import { useExposureValues } from './useExposureValues';
 
 const hemispheres: Record<'north' | 'south' | 'east' | 'west', MessageDescriptor> = defineMessages({
   north: { id: 'information.north' },
@@ -58,12 +59,7 @@ export function MediaFacts({
   const intl = useIntl();
   const { dates, numbers } = useLocalization();
   const captured = item.capturedAtLocal ? parseLocalDateTime(item.capturedAtLocal) : null;
-  const exposure = [
-    item.exposureTimeSeconds === null ? null : numbers.exposureTime(item.exposureTimeSeconds),
-    item.aperture === null ? null : numbers.aperture(item.aperture),
-    item.sensitivity === null ? null : numbers.sensitivity(item.sensitivity),
-    item.focalLengthMillimetres === null ? null : numbers.focalLength(item.focalLengthMillimetres),
-  ].filter((value) => value !== null);
+  const exposure = useExposureValues(item);
   const { latitude, longitude } = item;
 
   return (

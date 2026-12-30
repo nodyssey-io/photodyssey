@@ -67,6 +67,22 @@
     var(--corner) right bottom / 2px 5px;
 }
 
+/* A picture with lines of text at its foot. */
+.photoInformation {
+  --line: linear-gradient(currentcolor, currentcolor) no-repeat;
+
+  display: inline-block;
+  box-sizing: border-box;
+  width: 1.1rem;
+  height: 0.95rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 2px;
+  background:
+    var(--line) center bottom 4px / 70% 1.5px,
+    var(--line) center bottom 1px / 50% 1.5px;
+  vertical-align: middle;
+}
+
 /* Three dots. */
 .more {
   display: block;

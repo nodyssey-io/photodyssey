@@ -22,6 +22,8 @@ interface PhotoSwipeOptions {
   /** The gesture that leaves: swiping down, or pinching out. */
   onClose: () => void;
   onTap: () => void;
+  /** A click of a mouse that did not drag, which PhotoSwipe does not report on our images. */
+  onClick: () => void;
   imageAddress: LibrarySource['imageAddress'];
 }
 
@@ -143,8 +145,10 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
     instance.current = pswp;
 
     let pointer = '';
+    let pressedAt = { x: 0, y: 0 };
     const refreshOffset = (event: PointerEvent) => {
       pointer = event.pointerType;
+      pressedAt = { x: event.clientX, y: event.clientY };
       pswp.setScrollOffset(0, 0);
     };
     stage.addEventListener('pointerdown', refreshOffset, true);
@@ -157,6 +161,11 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       });
     };
     stage.addEventListener('dblclick', zoomThere);
+    const clicked = (event: MouseEvent) => {
+      const moved = Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y);
+      if (pointer === 'mouse' && moved < 10) latest.current.onClick();
+    };
+    stage.addEventListener('click', clicked);
     // Nothing scrolls here, yet Chromium may count a quick swipe as momentum, and then takes the next
     // tap, wherever it lands, as the one that stops it. A movement we consume leaves no momentum.
     const consumeMovement = (event: TouchEvent) => {
@@ -176,6 +185,7 @@ export function usePhotoSwipe(options: PhotoSwipeOptions) {
       observer?.disconnect();
       stage.removeEventListener('pointerdown', refreshOffset, true);
       stage.removeEventListener('dblclick', zoomThere);
+      stage.removeEventListener('click', clicked);
       stage.removeEventListener('touchmove', consumeMovement);
       instance.current = null;
       remembered.clear();

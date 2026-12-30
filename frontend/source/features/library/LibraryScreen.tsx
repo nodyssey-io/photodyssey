@@ -42,7 +42,7 @@ import { DisplayControls } from './DisplayControls';
 import { Grid, type GridHandle } from './Grid';
 import { InformationPanel } from './InformationPanel';
 import { commandForKey, isSearchStroke, isTypingTarget, type Command } from './keyboard';
-import { useLayoutPreferences } from './layoutPreferences';
+import { nextPhotoInformation, useLayoutPreferences } from './layoutPreferences';
 import styles from './LibraryScreen.module.css';
 import { LibraryToolbar } from './LibraryToolbar';
 import { AdminNavigationPanel } from './AdminNavigationPanel';
@@ -199,6 +199,9 @@ export function LibraryScreen() {
   };
 
   const panelsShown = preferences.navigation || preferences.information;
+  const cycleInformation = () => {
+    changePreferences({ photoInformation: nextPhotoInformation(preferences.photoInformation) });
+  };
 
   const attach = () => {
     const target = targetOf(subject);
@@ -238,6 +241,9 @@ export function LibraryScreen() {
         break;
       case 'toggleScreen':
         leaveOrEnterScreen();
+        break;
+      case 'cycleInformation':
+        cycleInformation();
         break;
       case 'togglePanels':
         changePreferences({ navigation: !panelsShown, information: !panelsShown });
@@ -542,6 +548,8 @@ export function LibraryScreen() {
                     screen={view === 'screen'}
                     narrow={narrow}
                     filmStrip={!narrow && preferences.filmStrip}
+                    information={preferences.photoInformation}
+                    onCycleInformation={cycleInformation}
                     onIndexChange={(position) => {
                       setCursor((previous) =>
                         previous?.index === position

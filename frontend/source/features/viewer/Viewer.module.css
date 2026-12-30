@@ -243,6 +243,20 @@
   color: rgb(255 255 255 / 0.6);
 }
 
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-3);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  list-style: none;
+}
+
 @media (pointer: coarse) {
   /* Further from the caption than the lines of refs are from each other. */
   .refs:not(:first-child) {

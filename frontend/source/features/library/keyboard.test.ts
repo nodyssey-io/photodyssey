@@ -156,3 +156,23 @@ describe('keys of the rating', () => {
     expect(commandForKey(press('Digit1', '&'), 'screen')).toEqual({ kind: 'rate', rating: 1 });
   });
 });
+
+describe('the information on a large photo', () => {
+  it.each(['i', 'I'])('changes with %j, in the full page and the full screen only', (key) => {
+    expect(commandForKey(stroke(key), 'photo')).toEqual({ kind: 'cycleInformation' });
+    expect(commandForKey(stroke(key), 'screen')).toEqual({ kind: 'cycleInformation' });
+    expect(commandForKey(stroke(key), 'grid')).toBeNull();
+  });
+
+  it('leaves the key alone with a modifier or while typing', () => {
+    for (const modifiers of [
+      { shiftKey: true },
+      { ctrlKey: true },
+      { metaKey: true },
+      { altKey: true },
+    ]) {
+      expect(commandForKey(stroke('i', modifiers), 'photo')).toBeNull();
+    }
+    expect(commandForKey(stroke('i'), 'photo', true)).toBeNull();
+  });
+});

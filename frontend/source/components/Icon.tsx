@@ -4,6 +4,7 @@ export type IconName =
   | 'menu'
   | 'settings'
   | 'information'
+  | 'photoInformation'
   | 'help'
   | 'cross'
   | 'more'
