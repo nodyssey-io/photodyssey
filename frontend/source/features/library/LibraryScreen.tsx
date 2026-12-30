@@ -369,20 +369,9 @@ export function LibraryScreen() {
           <h1 className="visually-hidden">
             <FormattedMessage id="library.title" />
           </h1>
-          {!narrow && preferences.navigation && !emptyLibrary && (
-            <aside
-              className={`${styles.panel ?? ''} ${styles.left ?? ''}`}
-              data-area="navigation"
-              inert={covered}
-              tabIndex={-1}
-              aria-label={intl.formatMessage({ id: 'library.navigation' })}
-            >
-              {navigationPanel}
-            </aside>
-          )}
-          {/* Keys pressed on the photos inside reach this handler. */}
+          {/* The toolbar spans the panels too; the shortcuts of the photos answer there as well. */}
           {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-          <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
+          <div onKeyDown={handleKey}>
             {!emptyLibrary && (
               <LibraryToolbar
                 filter={filter}
@@ -451,137 +440,154 @@ export function LibraryScreen() {
                 }}
               />
             )}
-            {lastRef && view === 'grid' && (
-              <RefHeader
-                identifier={lastRef}
-                folded={!preferences.refHeader}
-                onFold={(folded) => {
-                  changePreferences({ refHeader: !folded });
-                }}
-                selectedPhoto={selectedPhoto}
-                onClearSelection={() => {
-                  setSelection(EMPTY_SELECTION);
-                }}
-                onDeleted={(identifier) => {
-                  step(removeRefStep(filter, identifier), true);
-                }}
-                onMerged={(identifier, into) => {
-                  step(replaceRefStep(filter, identifier, into), true);
-                }}
-              />
-            )}
-            <div className={styles.photos}>
-              {timeline.isError && (
-                <div className={styles.message}>
-                  <Notice tone="error">{errorMessage(timeline.error)}</Notice>
-                  <Button onPress={() => void timeline.refetch()}>
-                    <FormattedMessage id="common.retry" />
-                  </Button>
-                </div>
-              )}
-              {timeline.isPending && (
-                <p role="status" className={styles.message}>
-                  <FormattedMessage id="common.loading" />
-                </p>
-              )}
-              {emptyLibrary && (
-                <div className={styles.message}>
-                  <p>
-                    <FormattedMessage id="library.empty" />
-                  </p>
-                  <p>
-                    <Link to="/settings">
-                      <FormattedMessage id="library.addSource" />
-                    </Link>
-                  </p>
-                </div>
-              )}
-              {timeline.data && !emptyLibrary && total === 0 && (
-                <p className={styles.message}>
-                  <FormattedMessage id="library.nothingMatches" />
-                </p>
-              )}
-              {months && total > 0 && (
-                <div
-                  className={view === 'grid' ? styles.gridHolder : styles.gridHidden}
-                  inert={view !== 'grid'}
-                >
-                  <Grid
-                    ref={grid}
-                    months={months}
-                    filter={listed}
-                    grouping={grouping ?? 'month'}
-                    expectedRefTypes={expectedRefTypes}
-                    selection={selection}
-                    cursor={index}
-                    narrow={narrow}
-                    thumbnailSize={preferences.thumbnailSize}
-                    phoneColumns={preferences.phoneColumns}
-                    onPhoneColumnsChange={(phoneColumns) => {
-                      changePreferences({ phoneColumns });
-                    }}
-                    onPress={actions.press}
-                    onOpen={(position, item) => {
-                      actions.open(position, item, false);
-                    }}
-                    onLongPress={actions.longPress}
-                    onClearSelection={() => {
-                      setSelection(EMPTY_SELECTION);
-                    }}
-                  />
-                </div>
-              )}
-              {months && view !== 'grid' && index !== null && total > 0 && (
-                <Suspense
-                  fallback={
-                    <p role="status" className={styles.message}>
-                      <FormattedMessage id="common.loading" />
-                    </p>
-                  }
-                >
-                  <Viewer
-                    ref={viewer}
-                    months={months}
-                    filter={listed}
-                    index={Math.min(index, total - 1)}
-                    selection={selection}
-                    screen={view === 'screen'}
-                    narrow={narrow}
-                    filmStrip={!narrow && preferences.filmStrip}
-                    information={preferences.photoInformation}
-                    onCycleInformation={cycleInformation}
-                    onIndexChange={(position) => {
-                      setCursor((previous) =>
-                        previous?.index === position
-                          ? previous
-                          : { index: position, identifier: items.itemAt(position)?.identifier },
-                      );
-                    }}
-                    onBack={navigation.toGrid}
-                    onToggleScreen={leaveOrEnterScreen}
-                    onToggleFilmStrip={() => {
-                      changePreferences({ filmStrip: !preferences.filmStrip });
-                    }}
-                    onShowInformation={() => {
-                      setDrawer('information');
-                    }}
-                  />
-                </Suspense>
-              )}
-              <OperationNotice />
-            </div>
           </div>
-          {!narrow && preferences.information && !emptyLibrary && (
-            <aside
-              className={`${styles.panel ?? ''} ${styles.right ?? ''}`}
-              data-area="information"
-              inert={covered}
-              tabIndex={-1}
-              aria-label={intl.formatMessage({ id: 'library.information' })}
-            >
-              {information}
-            </aside>
-          )}
+          <div className={styles.body}>
+            {!narrow && preferences.navigation && !emptyLibrary && (
+              <aside
+                className={`${styles.panel ?? ''} ${styles.left ?? ''}`}
+                data-area="navigation"
+                inert={covered}
+                tabIndex={-1}
+                aria-label={intl.formatMessage({ id: 'library.navigation' })}
+              >
+                {navigationPanel}
+              </aside>
+            )}
+            {/* Keys pressed on the photos inside reach this handler. */}
+            {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+            <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
+              {lastRef && view === 'grid' && (
+                <RefHeader
+                  identifier={lastRef}
+                  folded={!preferences.refHeader}
+                  onFold={(folded) => {
+                    changePreferences({ refHeader: !folded });
+                  }}
+                  selectedPhoto={selectedPhoto}
+                  onClearSelection={() => {
+                    setSelection(EMPTY_SELECTION);
+                  }}
+                  onDeleted={(identifier) => {
+                    step(removeRefStep(filter, identifier), true);
+                  }}
+                  onMerged={(identifier, into) => {
+                    step(replaceRefStep(filter, identifier, into), true);
+                  }}
+                />
+              )}
+              <div className={styles.photos}>
+                {timeline.isError && (
+                  <div className={styles.message}>
+                    <Notice tone="error">{errorMessage(timeline.error)}</Notice>
+                    <Button onPress={() => void timeline.refetch()}>
+                      <FormattedMessage id="common.retry" />
+                    </Button>
+                  </div>
+                )}
+                {timeline.isPending && (
+                  <p role="status" className={styles.message}>
+                    <FormattedMessage id="common.loading" />
+                  </p>
+                )}
+                {emptyLibrary && (
+                  <div className={styles.message}>
+                    <p>
+                      <FormattedMessage id="library.empty" />
+                    </p>
+                    <p>
+                      <Link to="/settings">
+                        <FormattedMessage id="library.addSource" />
+                      </Link>
+                    </p>
+                  </div>
+                )}
+                {timeline.data && !emptyLibrary && total === 0 && (
+                  <p className={styles.message}>
+                    <FormattedMessage id="library.nothingMatches" />
+                  </p>
+                )}
+                {months && total > 0 && (
+                  <div
+                    className={view === 'grid' ? styles.gridHolder : styles.gridHidden}
+                    inert={view !== 'grid'}
+                  >
+                    <Grid
+                      ref={grid}
+                      months={months}
+                      filter={listed}
+                      grouping={grouping ?? 'month'}
+                      expectedRefTypes={expectedRefTypes}
+                      selection={selection}
+                      cursor={index}
+                      narrow={narrow}
+                      thumbnailSize={preferences.thumbnailSize}
+                      phoneColumns={preferences.phoneColumns}
+                      onPhoneColumnsChange={(phoneColumns) => {
+                        changePreferences({ phoneColumns });
+                      }}
+                      onPress={actions.press}
+                      onOpen={(position, item) => {
+                        actions.open(position, item, false);
+                      }}
+                      onLongPress={actions.longPress}
+                      onClearSelection={() => {
+                        setSelection(EMPTY_SELECTION);
+                      }}
+                    />
+                  </div>
+                )}
+                {months && view !== 'grid' && index !== null && total > 0 && (
+                  <Suspense
+                    fallback={
+                      <p role="status" className={styles.message}>
+                        <FormattedMessage id="common.loading" />
+                      </p>
+                    }
+                  >
+                    <Viewer
+                      ref={viewer}
+                      months={months}
+                      filter={listed}
+                      index={Math.min(index, total - 1)}
+                      selection={selection}
+                      screen={view === 'screen'}
+                      narrow={narrow}
+                      filmStrip={!narrow && preferences.filmStrip}
+                      information={preferences.photoInformation}
+                      onCycleInformation={cycleInformation}
+                      onIndexChange={(position) => {
+                        setCursor((previous) =>
+                          previous?.index === position
+                            ? previous
+                            : { index: position, identifier: items.itemAt(position)?.identifier },
+                        );
+                      }}
+                      onBack={navigation.toGrid}
+                      onToggleScreen={leaveOrEnterScreen}
+                      onToggleFilmStrip={() => {
+                        changePreferences({ filmStrip: !preferences.filmStrip });
+                      }}
+                      onShowInformation={() => {
+                        setDrawer('information');
+                      }}
+                    />
+                  </Suspense>
+                )}
+                <OperationNotice />
+              </div>
+            </div>
+            {!narrow && preferences.information && !emptyLibrary && (
+              <aside
+                className={`${styles.panel ?? ''} ${styles.right ?? ''}`}
+                data-area="information"
+                inert={covered}
+                tabIndex={-1}
+                aria-label={intl.formatMessage({ id: 'library.information' })}
+              >
+                {information}
+              </aside>
+            )}
+          </div>
           {narrow && (
             <>
               <Dialog

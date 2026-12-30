@@ -271,20 +271,9 @@ export function GuestLibrary() {
         <main className={guestStyles.main}>
           <div className={styles.library}>
             <h1 className="visually-hidden">{share.refNode.name}</h1>
-            {!narrow && preferences.navigation && !empty && (
-              <aside
-                className={`${styles.panel ?? ''} ${styles.left ?? ''}`}
-                data-area="navigation"
-                inert={covered}
-                tabIndex={-1}
-                aria-label={intl.formatMessage({ id: 'library.navigation' })}
-              >
-                {navigationPanel}
-              </aside>
-            )}
-            {/* Keys pressed on the photos inside reach this handler. */}
+            {/* The toolbar spans the panels too; the shortcuts of the photos answer there as well. */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-            <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
+            <div onKeyDown={handleKey}>
               {empty && <div className={guestStyles.bar}>{settings}</div>}
               {!empty && (
                 <LibraryToolbar
@@ -336,121 +325,138 @@ export function GuestLibrary() {
                   onFullScreen={leaveOrEnterScreen}
                 />
               )}
-              {view === 'grid' && (
-                <GuestRefHeader
-                  identifier={filter.refs.at(-1)}
-                  count={
-                    filter.refs.length === 0 && !filter.date ? share.itemCount : months && total
-                  }
-                  folded={!preferences.refHeader}
-                  onFold={(folded) => {
-                    changePreferences({ refHeader: !folded });
-                  }}
-                />
-              )}
-              {view === 'grid' && !empty && (
-                <GuestViewRefs filter={filter} onChoose={refNavigation.addStep} />
-              )}
-              <div className={styles.photos}>
-                {timeline.isError && (
-                  <div className={styles.message}>
-                    <Notice tone="error">{errorMessage(timeline.error)}</Notice>
-                    <Button onPress={() => void timeline.refetch()}>
-                      <FormattedMessage id="common.retry" />
-                    </Button>
-                  </div>
-                )}
-                {timeline.isPending && (
-                  <p role="status" className={styles.message}>
-                    <FormattedMessage id="common.loading" />
-                  </p>
-                )}
-                {empty && (
-                  <p className={styles.message}>
-                    <FormattedMessage id="guest.empty" />
-                  </p>
-                )}
-                {timeline.data && !empty && total === 0 && (
-                  <p className={styles.message}>
-                    <FormattedMessage id="library.nothingMatches" />
-                  </p>
-                )}
-                {months && total > 0 && (
-                  <div
-                    className={view === 'grid' ? styles.gridHolder : styles.gridHidden}
-                    inert={view !== 'grid'}
-                  >
-                    <Grid
-                      ref={grid}
-                      months={months}
-                      filter={listed}
-                      grouping={grouping ?? 'month'}
-                      selection={EMPTY_SELECTION}
-                      selectable={false}
-                      cursor={index}
-                      narrow={narrow}
-                      thumbnailSize={preferences.thumbnailSize}
-                      phoneColumns={preferences.phoneColumns}
-                      onPhoneColumnsChange={(phoneColumns) => {
-                        changePreferences({ phoneColumns });
-                      }}
-                      onPress={press}
-                      // The first of the two clicks has opened the photo already.
-                      onOpen={() => undefined}
-                      onLongPress={ignoreLongPress}
-                    />
-                  </div>
-                )}
-                {months && view !== 'grid' && index !== null && total > 0 && (
-                  <Suspense
-                    fallback={
-                      <p role="status" className={styles.message}>
-                        <FormattedMessage id="common.loading" />
-                      </p>
-                    }
-                  >
-                    <Viewer
-                      ref={viewer}
-                      months={months}
-                      filter={listed}
-                      index={Math.min(index, total - 1)}
-                      selection={EMPTY_SELECTION}
-                      screen={view === 'screen'}
-                      narrow={narrow}
-                      filmStrip={!narrow && preferences.filmStrip}
-                      information={preferences.photoInformation}
-                      onCycleInformation={cycleInformation}
-                      onIndexChange={(position) => {
-                        setCursor((previous) =>
-                          previous?.index === position
-                            ? previous
-                            : { index: position, identifier: items.itemAt(position)?.identifier },
-                        );
-                      }}
-                      onBack={navigation.toGrid}
-                      onToggleScreen={leaveOrEnterScreen}
-                      onToggleFilmStrip={() => {
-                        changePreferences({ filmStrip: !preferences.filmStrip });
-                      }}
-                      onShowInformation={() => {
-                        setDrawer('information');
-                      }}
-                    />
-                  </Suspense>
-                )}
-              </div>
             </div>
-            {informationShown && (
-              <aside
-                className={`${styles.panel ?? ''} ${styles.right ?? ''}`}
-                data-area="information"
-                inert={covered}
-                tabIndex={-1}
-                aria-label={intl.formatMessage({ id: 'library.information' })}
-              >
-                {information}
-              </aside>
-            )}
+            <div className={styles.body}>
+              {!narrow && preferences.navigation && !empty && (
+                <aside
+                  className={`${styles.panel ?? ''} ${styles.left ?? ''}`}
+                  data-area="navigation"
+                  inert={covered}
+                  tabIndex={-1}
+                  aria-label={intl.formatMessage({ id: 'library.navigation' })}
+                >
+                  {navigationPanel}
+                </aside>
+              )}
+              {/* Keys pressed on the photos inside reach this handler. */}
+              {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+              <div className={styles.centre} data-area="photos" onKeyDown={handleKey}>
+                {view === 'grid' && (
+                  <GuestRefHeader
+                    identifier={filter.refs.at(-1)}
+                    count={
+                      filter.refs.length === 0 && !filter.date ? share.itemCount : months && total
+                    }
+                    folded={!preferences.refHeader}
+                    onFold={(folded) => {
+                      changePreferences({ refHeader: !folded });
+                    }}
+                  />
+                )}
+                {view === 'grid' && !empty && (
+                  <GuestViewRefs filter={filter} onChoose={refNavigation.addStep} />
+                )}
+                <div className={styles.photos}>
+                  {timeline.isError && (
+                    <div className={styles.message}>
+                      <Notice tone="error">{errorMessage(timeline.error)}</Notice>
+                      <Button onPress={() => void timeline.refetch()}>
+                        <FormattedMessage id="common.retry" />
+                      </Button>
+                    </div>
+                  )}
+                  {timeline.isPending && (
+                    <p role="status" className={styles.message}>
+                      <FormattedMessage id="common.loading" />
+                    </p>
+                  )}
+                  {empty && (
+                    <p className={styles.message}>
+                      <FormattedMessage id="guest.empty" />
+                    </p>
+                  )}
+                  {timeline.data && !empty && total === 0 && (
+                    <p className={styles.message}>
+                      <FormattedMessage id="library.nothingMatches" />
+                    </p>
+                  )}
+                  {months && total > 0 && (
+                    <div
+                      className={view === 'grid' ? styles.gridHolder : styles.gridHidden}
+                      inert={view !== 'grid'}
+                    >
+                      <Grid
+                        ref={grid}
+                        months={months}
+                        filter={listed}
+                        grouping={grouping ?? 'month'}
+                        selection={EMPTY_SELECTION}
+                        selectable={false}
+                        cursor={index}
+                        narrow={narrow}
+                        thumbnailSize={preferences.thumbnailSize}
+                        phoneColumns={preferences.phoneColumns}
+                        onPhoneColumnsChange={(phoneColumns) => {
+                          changePreferences({ phoneColumns });
+                        }}
+                        onPress={press}
+                        // The first of the two clicks has opened the photo already.
+                        onOpen={() => undefined}
+                        onLongPress={ignoreLongPress}
+                      />
+                    </div>
+                  )}
+                  {months && view !== 'grid' && index !== null && total > 0 && (
+                    <Suspense
+                      fallback={
+                        <p role="status" className={styles.message}>
+                          <FormattedMessage id="common.loading" />
+                        </p>
+                      }
+                    >
+                      <Viewer
+                        ref={viewer}
+                        months={months}
+                        filter={listed}
+                        index={Math.min(index, total - 1)}
+                        selection={EMPTY_SELECTION}
+                        screen={view === 'screen'}
+                        narrow={narrow}
+                        filmStrip={!narrow && preferences.filmStrip}
+                        information={preferences.photoInformation}
+                        onCycleInformation={cycleInformation}
+                        onIndexChange={(position) => {
+                          setCursor((previous) =>
+                            previous?.index === position
+                              ? previous
+                              : { index: position, identifier: items.itemAt(position)?.identifier },
+                          );
+                        }}
+                        onBack={navigation.toGrid}
+                        onToggleScreen={leaveOrEnterScreen}
+                        onToggleFilmStrip={() => {
+                          changePreferences({ filmStrip: !preferences.filmStrip });
+                        }}
+                        onShowInformation={() => {
+                          setDrawer('information');
+                        }}
+                      />
+                    </Suspense>
+                  )}
+                </div>
+              </div>
+              {informationShown && (
+                <aside
+                  className={`${styles.panel ?? ''} ${styles.right ?? ''}`}
+                  data-area="information"
+                  inert={covered}
+                  tabIndex={-1}
+                  aria-label={intl.formatMessage({ id: 'library.information' })}
+                >
+                  {information}
+                </aside>
+              )}
+            </div>
             {narrow && (
               <>
                 <Dialog

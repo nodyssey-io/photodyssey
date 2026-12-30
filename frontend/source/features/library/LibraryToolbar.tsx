@@ -1,4 +1,4 @@
-// Above the photos: the panels, the trail, the selection and the ways to show photos.
+// Above the panels and the photos: the panel buttons, the trail, the selection and the ways to show photos.
 
 import type { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -81,7 +81,7 @@ export function LibraryToolbar(properties: LibraryToolbarProps) {
             aria-label={intl.formatMessage({ id: 'library.clearSelection' })}
             onPress={() => properties.onClearSelection?.()}
           >
-            {/* Between both panels there is only room for a sign. */}
+            {/* Beside the information panel, which tells the selection, a sign is enough. */}
             {!narrow && properties.information ? (
               <span title={intl.formatMessage({ id: 'library.clearSelection' })}>
                 <Icon name="cross" />
